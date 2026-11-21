@@ -1,0 +1,385 @@
+<!-- HEADER MINIMALISTA — SÉ QUÉ REPUESTO NECESITO -->
+<header class="w-full pt-8 sm:pt-9 px-6 sm:px-12 z-50">
+  <div class="max-w-6xl mx-auto h-12 flex items-center justify-between">
+    <a routerLink="/" class="h-11 flex items-center gap-3 group px-1 min-w-0" aria-label="Volver al inicio">
+      <span class="w-10 h-10 rounded-2xl bg-[#171412] p-1 border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)] flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 group-hover:border-amber-400/40 transition-all duration-300">
+        <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-xl" />
+      </span>
+      <span class="text-base font-extrabold tracking-tight text-[#171412] group-hover:text-black transition leading-none truncate">
+        Toolbox Patagonia
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <a routerLink="/cliente" class="camino-user-pill min-h-11 flex items-center gap-2.5 pl-2 pr-3.5 rounded-full cursor-pointer">
+        <span class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-amber-600 via-orange-500 to-amber-300 p-0.5 flex items-center justify-center shrink-0">
+          <span class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-amber-300 font-bold text-xs font-mono">{{ iniciales }}</span>
+          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#14110F]" aria-hidden="true"></span>
+        </span>
+        <span class="hidden sm:flex flex-col text-left">
+          <span class="text-white text-xs font-bold leading-none truncate max-w-32">{{ nombreUsuario }}</span>
+          <span class="text-[9px] text-stone-400 font-mono tracking-wider uppercase leading-none mt-1">Panel Cliente</span>
+        </span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- CONTENIDO PRINCIPAL CENTRADO -->
+<main class="sug-main flex-1 flex flex-col justify-center items-center px-4 sm:px-6 pt-5 pb-24 max-w-4xl mx-auto w-full space-y-5">
+  @if (buscado()) {
+    <button type="button" (click)="volverAlBuscador()"
+            class="sug-link min-h-11 self-start inline-flex items-center px-1 text-[13px] font-bold text-[#3F2E24] hover:text-[#171412] cursor-pointer">
+      ← Volver al buscador
+    </button>
+  }
+
+  <!-- CONTEXTO ÚNICO DEL VEHÍCULO -->
+  <button type="button" (click)="volver()" class="nec-context-pill inline-flex items-center gap-2.5 min-h-11 px-4 py-2 rounded-full text-xs transition cursor-pointer group">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" aria-hidden="true"></span>
+    <span class="font-bold text-white">{{ auto().nombre }}</span>
+    <span class="text-stone-500 hidden sm:inline">·</span>
+    <span class="font-mono text-stone-300 hidden sm:inline">{{ auto().resumen }}</span>
+    <span class="text-stone-500 hidden sm:inline">·</span>
+    <span class="font-mono text-stone-300 hidden sm:inline">{{ auto().patente || '—' }}</span>
+    <span class="text-amber-300 font-semibold group-hover:underline">Cambiar</span>
+  </button>
+
+  @if (!buscado()) {
+    <!-- TÍTULO PROTAGÓNICO -->
+    <div class="text-center max-w-2xl space-y-2">
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#171412] leading-[1.08]">
+        ¿Qué repuesto buscás?
+      </h1>
+      <p class="text-sm sm:text-base font-semibold text-stone-900 leading-relaxed">
+        Escribí el nombre de la pieza o el código OEM y elegí el compatible con tu {{ auto().nombre }}.
+      </p>
+    </div>
+
+    <div class="w-full max-w-3xl space-y-5">
+      <!-- BUSCADOR DIRECTO DE PIEZA O CÓDIGO -->
+      <div class="jobs-monolith rounded-[2rem] p-3.5 sm:p-4">
+        <form (submit)="continuar($event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="flex-1 flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/[0.04] border border-white/10 min-h-12">
+            <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            <input
+              id="partSearch"
+              type="text"
+              [value]="filtro()"
+              (input)="onFiltro($event)"
+              placeholder="Nombre de la pieza o código (ej. Pastillas, 3C0 698 151)..."
+              class="w-full bg-transparent text-sm sm:text-base text-white placeholder-stone-400 focus:outline-none min-h-11"
+              autocomplete="off"
+            />
+          </div>
+          <button type="submit" class="sug-primary min-h-12 px-6 rounded-2xl text-[#171412] font-extrabold text-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+            <span>Continuar</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"></path>
+            </svg>
+          </button>
+        </form>
+        @if (error()) {
+          <p class="mt-3 px-1 text-xs font-mono text-rose-300">{{ error() }}</p>
+        }
+        <p class="mt-3 px-1 text-[11px] text-stone-400 leading-relaxed">
+          Buscamos en el catálogo real de la red y en tus publicaciones propias. No mostramos códigos de referencia inventados.
+        </p>
+      </div>
+
+      <!-- ASISTENTE PROGRESIVO: taxonomía real de 14 sistemas → repuesto → confirmación -->
+      <div class="jobs-monolith rounded-[2rem] overflow-hidden text-white tf-card">
+        <div class="tf-head">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="tf-step">PASO {{ paso() + 1 }} DE 3</span>
+              <p class="tf-subtitulo">
+                {{ paso() === 0 ? 'Elegí el sistema' : paso() === 1 ? 'Refiná la búsqueda' : 'Confirmá y cotizá' }}
+              </p>
+            </div>
+            @if (paso() > 0) {
+              <button type="button" (click)="volverPaso()" class="tf-back min-h-11 px-1">← Atrás</button>
+            }
+          </div>
+          <div class="tf-progress" aria-hidden="true">
+            <span [class.tf-on]="paso() >= 0"></span>
+            <span [class.tf-on]="paso() >= 1"></span>
+            <span [class.tf-on]="paso() >= 2"></span>
+          </div>
+        </div>
+
+        @if (cargandoOpciones()) {
+          <p class="tf-body text-center">Cargando la taxonomía real del catálogo…</p>
+        } @else if (paso() === 0) {
+          <div class="tf-body tf-anim">
+            <div class="tf-paso-head">
+              <h2 class="tf-pregunta">¿Qué parte del auto necesitás?</h2>
+              <p class="tf-ayuda">{{ arbol().length }} sistemas reales con {{ frecuentes().length }} piezas relevadas de la red Toolbox.</p>
+            </div>
+
+            <label class="tf-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+              </svg>
+              <input type="text" [value]="filtroOpciones()" (input)="onFiltroOpciones($event)"
+                     placeholder="Filtrar sistemas o repuestos" aria-label="Filtrar sistemas o repuestos" />
+            </label>
+
+            <div class="tf-grid">
+              @for (c of sistemas(); track c.slug) {
+                <button type="button" (click)="elegirSistema(c)" class="tf-sys-card tf-opcion min-h-14">
+                  <span class="tf-sys-icon">
+                    <app-icono-sistema [nombre]="c.icon || 'generico'" [tamano]="22" />
+                  </span>
+                  <span class="tf-opcion-copy">
+                    <span class="tf-opcion-titulo">{{ c.name }}</span>
+                    <span class="tf-opcion-sub">
+                      {{ c.subcategories.length }} categorías · {{ totalPorSistema().get(c.slug) || 0 }} en catálogo
+                    </span>
+                  </span>
+                  <span class="tf-flecha" aria-hidden="true">→</span>
+                </button>
+              }
+            </div>
+            @if (!sistemas().length) {
+              <p class="tf-empty-text">No hay sistemas con ese texto. Probá con “freno”, “aceite” o “eléctrico”.</p>
+            }
+            <button type="button" (click)="abrirIdentificacion()" class="tf-link min-h-11">No sé qué pieza es →</button>
+          </div>
+        } @else if (paso() === 1) {
+          <div class="tf-body tf-anim">
+            <div class="tf-paso-head">
+              <span class="tf-contexto">{{ sistemaSeleccionado()?.name }}</span>
+              <h2 class="tf-pregunta">¿Qué repuesto buscás?</h2>
+              <p class="tf-ayuda">Elegí una categoría y te muestro las coincidencias reales del catálogo.</p>
+            </div>
+
+            <label class="tf-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+              </svg>
+              <input type="text" [value]="filtroOpciones()" (input)="onFiltroOpciones($event)"
+                     placeholder="Filtrar repuestos" aria-label="Filtrar repuestos" />
+            </label>
+
+            <div class="tf-chips">
+              @for (s of subcategorias(); track s.slug) {
+                <button type="button" (click)="elegirSubcategoria(s)"
+                        [class.tf-chip-on]="subcategoriaSeleccionada()?.slug === s.slug"
+                        class="tf-chip min-h-11">
+                  <span>{{ s.name }}</span>
+                  @if (totalPorSubcategoria().get(s.slug); as total) {
+                    <span class="tf-chip-count">{{ total }}</span>
+                  }
+                </button>
+              }
+            </div>
+            @if (!subcategorias().length) {
+              <p class="tf-empty-text">No hay repuestos con ese texto en este sistema.</p>
+            }
+
+            @if (subcategoriaSeleccionada(); as sub) {
+              <div class="tf-preview">
+                <div class="tf-preview-head">
+                  <span class="tf-preview-titulo">Coincidencias reales · {{ sub.name }}</span>
+                  <span class="tf-preview-count">{{ piezasSugeridas().length }}</span>
+                </div>
+
+                @if (cargandoPiezasSugeridas()) {
+                  <p class="tf-preview-empty">Consultando el catálogo conectado…</p>
+                } @else if (piezasSugeridas().length) {
+                  <div class="tf-opciones">
+                    @for (p of piezasSugeridas(); track p.id) {
+                      <button type="button" (click)="elegirPieza(p)" class="tf-pieza min-h-14">
+                        <span class="tf-pieza-media">
+                          <span class="tf-ilustracion-label">Ilustración Toolbox</span>
+                          <app-ilustracion-repuesto [nombre]="p.nombre" [tamano]="76" />
+                        </span>
+                        <span class="tf-pieza-copy">
+                          <span class="tf-opcion-titulo">{{ p.nombre }}</span>
+                          <span class="tf-opcion-sub font-mono">{{ p.numeroOem || 'Sin código de referencia' }}</span>
+                          <span class="tf-ilus">Vista orientativa · no confirma compatibilidad</span>
+                        </span>
+                        <span class="tf-flecha" aria-hidden="true">→</span>
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <div class="tf-empty">
+                    <p>Sin coincidencias conectadas para «{{ sub.name }}».</p>
+                    <p class="tf-empty-note">Podés consultar igual: buscaremos en las fuentes reales sin mostrar piezas inventadas.</p>
+                    <button type="button" (click)="continuarConsulta()" class="sug-primary tf-confirmar">Consultar igual →</button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="tf-body tf-anim">
+            <div class="tf-paso-head">
+              <span class="tf-contexto">{{ sistemaSeleccionado()?.name }} · {{ subcategoriaSeleccionada()?.name }}</span>
+              <h2 class="tf-pregunta">¿Buscamos esta pieza?</h2>
+              <p class="tf-ayuda">Vamos a consultar el catálogo real y tus publicaciones propias.</p>
+            </div>
+            @if (piezaSeleccionada(); as p) {
+              <div class="tf-resumen">
+                <span class="tf-pieza-media">
+                  <span class="tf-ilustracion-label">Ilustración Toolbox</span>
+                  <app-ilustracion-repuesto [nombre]="p.nombre" [tamano]="76" />
+                </span>
+                <span class="tf-pieza-copy">
+                  <span class="tf-opcion-titulo">{{ p.nombre }}</span>
+                  <span class="tf-opcion-sub font-mono">{{ p.numeroOem || 'Sin código de referencia' }}</span>
+                  <span class="tf-ilus">Vista orientativa · no confirma compatibilidad</span>
+                </span>
+              </div>
+            } @else if (consultaLibre(); as consulta) {
+              <div class="tf-resumen tf-resumen-texto">
+                <span class="tf-opcion-titulo">Consulta abierta</span>
+                <span class="tf-opcion-sub">{{ consulta }}</span>
+              </div>
+            }
+            <div class="tf-acciones">
+              <button type="button" (click)="confirmarPieza()" class="sug-primary tf-confirmar">Ver resultados reales →</button>
+              <button type="button" (click)="volverPaso()" class="tf-otra">Elegir otra pieza</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <!-- TÍTULO PROTAGÓNICO DE RESULTADOS -->
+    <div class="text-center max-w-2xl space-y-2">
+      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#171412] leading-[1.05]">
+        Piezas compatibles con tu búsqueda.
+      </h1>
+      <p class="text-sm sm:text-base font-semibold text-[#171412]/80 leading-relaxed">
+        Para «{{ descripcion() }}», elegí cuáles sumar a tu lista.
+      </p>
+    </div>
+
+    <!-- MONOLITO ÚNICO DE RESULTADOS SUGERIDOS -->
+    <div class="w-full max-w-2xl jobs-monolith rounded-[2rem] overflow-hidden text-white">
+      <!-- CABECERA DEL MONOLITO -->
+      <div class="px-7 sm:px-8 py-4 bg-white/[0.025] border-b border-white/[0.08] flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399] shrink-0" aria-hidden="true"></span>
+          <span class="text-xs sm:text-sm font-semibold text-stone-200 truncate">
+            {{ totalCoincidencias() }} resultados · {{ categoria() }}
+          </span>
+        </div>
+        <button type="button" (click)="volverAlBuscador()" class="sug-link min-h-11 px-1 text-xs font-semibold text-stone-400 hover:text-white transition shrink-0">
+          Nueva búsqueda
+        </button>
+      </div>
+
+      @if (confianza()?.mensaje) {
+        <p class="px-7 sm:px-8 py-2.5 text-[11px] font-mono text-stone-400 border-b border-white/[0.06]">
+          {{ etiquetaConfianza() }} · {{ confianza()!.mensaje }}
+        </p>
+      }
+
+      <!-- LISTA DE PIEZAS SUGERIDAS: filas compactas con ilustración propia -->
+      @if (cargando()) {
+        <p class="px-7 sm:px-8 py-8 text-center text-xs font-mono text-stone-400">Buscando en el catálogo real…</p>
+      } @else if (!resultados().length) {
+        <div class="px-7 sm:px-8 py-8 text-center">
+          <p class="text-sm font-bold text-white">Sin resultados reales</p>
+          <p class="text-xs text-stone-400 mt-1">No hay piezas con ese nombre o código en las fuentes conectadas.</p>
+        </div>
+      } @else {
+        <div class="sug-list divide-y divide-white/[0.07]">
+          @for (p of resultados(); track p.id; let i = $index) {
+            <button type="button"
+                    (click)="alternar(p)"
+                    [attr.aria-pressed]="estaSeleccionada(p)"
+                    class="sug-row w-full px-5 sm:px-8 py-4 flex items-center justify-between gap-4 text-left cursor-pointer">
+              <span class="sug-row-media">
+                <app-ilustracion-repuesto [nombre]="p.nombre" [tamano]="76" />
+              </span>
+              <span class="sug-row-copy min-w-0 flex-1">
+                <span class="sug-row-title-line flex items-center gap-2.5 flex-wrap">
+                  <span class="sug-row-title">{{ p.nombre }}</span>
+                  @if (esMasProbable(i)) {
+                    <span class="sug-probable">Más probable</span>
+                  }
+                </span>
+                <span class="sug-row-sub">
+                  <span class="font-mono text-stone-300">{{ p.numeroOem || 'Sin código de referencia' }}</span> · {{ p.descripcionTecnica }}
+                </span>
+                <span class="sug-ilus-titulo">Ilustración Toolbox</span>
+                <span class="sug-ilus-nota">Vista orientativa · no confirma compatibilidad con tu vehículo</span>
+              </span>
+              <span class="sug-pill shrink-0" [class.sug-pill-on]="estaSeleccionada(p)">
+                {{ estaSeleccionada(p) ? 'En lista ✓' : '+ Sumar' }}
+              </span>
+            </button>
+          }
+        </div>
+      }
+
+      <!-- PIE DEL MONOLITO -->
+      <div class="px-6 sm:px-8 py-4 bg-white/[0.02] border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <button type="button" (click)="abrirIdentificacion()" class="sug-link min-h-11 px-1 text-xs font-semibold text-stone-400 hover:text-white transition cursor-pointer text-left">
+          No estoy seguro · Aclarar detalles
+        </button>
+        <button
+          type="button"
+          (click)="verLista()"
+          [disabled]="seleccionadas().length === 0"
+          class="sug-primary min-h-11 w-full sm:w-auto px-6 py-2.5 rounded-full text-[#171412] text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          <span>{{ seleccionadas().length ? 'Ver lista (' + seleccionadas().length + ')' : 'Elegí al menos 1 repuesto' }}</span>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  }
+</main>
+
+<!-- FOOTER MINIMALISTA -->
+<footer class="mt-auto shrink-0 w-full py-5 px-8 border-t border-stone-900/10 text-xs text-stone-950 font-mono font-medium">
+  <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+    <div class="font-bold text-stone-950">Toolbox Patagonia · Trelew &amp; Valle</div>
+    <div class="flex items-center gap-3 text-stone-950 font-semibold">
+      <span>Chasis verificado</span>
+      <span>·</span>
+      <span>Mostradores locales</span>
+    </div>
+  </div>
+</footer>
+
+<!-- MENÚ INFERIOR MÓVIL: dock flotante idéntico al del home/comprador -->
+@if (rol() === 'comprador') {
+  <div class="home-mobile-bar" role="navigation" aria-label="Navegación del comprador">
+    <div class="jobs-dock dock-inner">
+      <nav class="dock-nav" aria-label="Navegación del comprador">
+        <a routerLink="/cliente" class="nav-item nav-claro" aria-label="Inicio">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9M5 10v10h4v-6h6v6h4V10"></path></svg>
+          <span class="t-micro">Inicio</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'garaje' }" class="nav-item" aria-label="Garaje">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9L2 12v4c0 .6.4 1 1 1h2m14 0a2 2 0 100 4 2 2 0 000-4zm-14 0a2 2 0 100 4 2 2 0 000-4z"></path></svg>
+          <span class="t-micro">Garaje</span>
+        </a>
+        <a routerLink="/buscar" class="nav-item nav-solicitar" aria-label="Solicitar repuestos — ir al catálogo">
+          <span class="nav-circle">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"></path></svg>
+          </span>
+          <span class="t-micro">Solicitar</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'solicitudes' }" class="nav-item" aria-label="Solicitudes">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+          <span class="t-micro">Solicitudes</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'pedidos' }" class="nav-item" aria-label="Pedidos">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+          <span class="t-micro">Pedidos</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+}

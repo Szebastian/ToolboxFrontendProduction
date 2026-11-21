@@ -13,7 +13,17 @@ import { normalizarTexto } from '../../domain/models/repuesto.js';
 // por texto puro: código PR de frenos (1ZA/1ZB/1ZF/1ZE), código de motor (BKC/BXE/BWA/BGP),
 // medida física (280/288/312/345 mm), marca de cáliper (ATE/TRW/Bosch) y proveedor
 // de embrague (LuK vs Sachs).
-const FOTO = (archivo: string) => `https://cwezvfhytzxuyjndpiel.supabase.co/storage/v1/object/public/part-photos/${archivo}`;
+const FOTO = (archivo: string) => {
+  // Mapa de archivos Supabase → imágenes locales (evita CORS y dependencia de red)
+  const LOCAL: Record<string, string> = {
+    '4ce479568b744668bf791179929757fd.jpg': '/img/vendedor-discos.jpg',
+    '823d9b9d09eb437a847ab23634b63e7a.jpg': '/img/vendedor-pastillas.jpg',
+    '7ecef3c3669e42c3bd2db33c5597d759.jpg': '/img/vendedor-kit.jpg',
+    'e38c50d7653a40809e20942550b6dad0.jpg': '/img/vendedor-amortiguador.jpg',
+    '1345444b3b614aa1959419656ef8e14c.jpg': '/img/vendedor-filtro.jpg',
+  };
+  return LOCAL[archivo] ?? `https://cwezvfhytzxuyjndpiel.supabase.co/storage/v1/object/public/part-photos/${archivo}`;
+};
 
 const CATALOGO: RepuestoCandidato[] = [
   // ── SISTEMA DE FRENOS · el rubro de mayor fragmentación: 4 medidas de disco

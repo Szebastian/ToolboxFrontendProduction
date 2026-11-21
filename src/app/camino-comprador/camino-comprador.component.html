@@ -1,0 +1,153 @@
+<!-- HEADER MINIMALISTA -->
+<header class="w-full pt-8 sm:pt-9 px-6 sm:px-12 z-50">
+  <div class="max-w-6xl mx-auto h-12 flex items-center justify-between">
+    <a routerLink="/" class="h-11 flex items-center gap-3 group px-1 min-w-0" aria-label="Volver al inicio">
+      <span class="w-10 h-10 rounded-2xl bg-[#171412] p-1 border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)] flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 group-hover:border-amber-400/40 transition-all duration-300">
+        <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-xl" />
+      </span>
+      <span class="text-base font-extrabold tracking-tight text-[#171412] group-hover:text-black transition leading-none truncate">
+        Toolbox Patagonia
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <button type="button" (click)="volver()" class="hidden sm:inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-full bg-black/10 hover:bg-black/15 text-xs font-bold text-[#171412] transition cursor-pointer">
+        <span aria-hidden="true">←</span>
+        <span>Cambiar modo</span>
+      </button>
+
+      <a routerLink="/cliente" class="camino-user-pill min-h-11 flex items-center gap-2.5 pl-2 pr-3.5 rounded-full cursor-pointer">
+        <span class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-amber-600 via-orange-500 to-amber-300 p-0.5 flex items-center justify-center shrink-0">
+          <span class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-amber-300 font-bold text-xs font-mono">{{ iniciales }}</span>
+          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#14110F]"></span>
+        </span>
+        <span class="hidden sm:flex flex-col text-left">
+          <span class="text-white text-xs font-bold leading-none truncate max-w-32">{{ nombreUsuario }}</span>
+          <span class="text-[9px] text-stone-400 font-mono tracking-wider uppercase leading-none mt-1">Panel Cliente</span>
+        </span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- CONTENIDO PRINCIPAL CENTRADO: SELECCIONAR AUTO PRIMERO -->
+<main class="camino-main flex-1 flex flex-col justify-center items-center px-4 sm:px-6 pt-6 pb-24 max-w-4xl mx-auto w-full space-y-7">
+  <div class="text-center max-w-2xl space-y-2.5">
+    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#171412]">
+      Confirmá tu vehículo
+    </h1>
+    <p class="text-sm sm:text-base font-semibold text-stone-900 leading-relaxed">
+      Recuperamos automáticamente tu auto y su VIN registrado. No hace falta volver a cargar datos.
+    </p>
+  </div>
+
+  @if (cargando()) {
+    <p class="py-10 text-center text-xs font-mono text-stone-900 animate-pulse">Recuperando tu garaje…</p>
+  } @else if (error()) {
+    <p class="w-full max-w-xl p-4 rounded-2xl bg-rose-950/80 text-xs font-mono text-rose-200 text-center">{{ error() }}</p>
+  } @else if (autos().length) {
+    <!-- SELECTOR RÁPIDO EN 1 TOQUE: autos reales del garaje -->
+    <div class="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full bg-[#14110F] border border-white/15 shadow-[0_12px_30px_rgba(0,0,0,0.45)]" role="group" aria-label="Elegí el vehículo activo">
+      @for (a of autos(); track a.id; let i = $index) {
+        <button type="button" (click)="seleccionar(i)" [attr.aria-pressed]="indice() === i"
+          class="camino-pill min-h-11 px-4 py-1.5 rounded-full text-xs transition cursor-pointer"
+          [class.is-active]="indice() === i">
+          {{ a.corto }}
+        </button>
+      }
+    </div>
+
+    <!-- MONOLITO DEL VEHÍCULO RECUPERADO AUTOMÁTICAMENTE -->
+    @if (auto(); as a) {
+      <div class="w-full max-w-xl">
+        <div class="camino-monolith rounded-[2rem] p-7 sm:p-9 text-white space-y-7">
+          <div class="flex items-center gap-5">
+            <img [src]="a.img" [alt]="a.nombreLargo" class="w-24 h-16 sm:w-28 sm:h-20 rounded-2xl object-cover border border-white/15 shadow-2xl shrink-0" />
+            <div class="min-w-0 space-y-1.5">
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-emerald-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" aria-hidden="true"></span>
+                <span>Recuperado automáticamente</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">{{ a.nombreLargo }}</h2>
+              <p class="text-xs text-stone-300 font-medium">{{ a.resumen }}</p>
+            </div>
+          </div>
+
+          <!-- ESPECIFICACIONES EN LÍNEA LIMPIA (SIN CAJAS INTERNAS) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-white/10 py-4 border-y border-white/10 text-left">
+            <div class="sm:pr-4">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-stone-300">VIN / Chasis</div>
+              <div class="text-xs font-mono font-bold text-white mt-1 break-all">{{ a.vin }}</div>
+            </div>
+            <div class="sm:px-4">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-stone-300">Patente</div>
+              <div class="text-xs font-mono font-bold text-white mt-1">{{ a.patente }}</div>
+            </div>
+            <div class="sm:pl-4">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-stone-300">Motor</div>
+              <div class="text-xs font-mono font-bold text-white mt-1">{{ a.motor }}</div>
+            </div>
+          </div>
+
+          <!-- ACCIÓN ÚNICA PROTAGÓNICA -->
+          <button type="button" (click)="continuar()"
+            class="w-full min-h-12 py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#171412] font-extrabold text-sm flex items-center justify-between shadow-[0_12px_32px_rgba(251,191,36,0.32)] transition-colors cursor-pointer">
+            <span>Continuar con mi {{ a.corto }}</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="w-full max-w-xl p-7 rounded-[2rem] bg-[#14110F] border border-white/15 text-center space-y-4">
+      <p class="text-sm text-stone-300">Todavía no hay vehículos en tu garaje.</p>
+      <a routerLink="/registro" class="min-h-11 inline-flex items-center justify-center px-5 rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer">Cargar mi auto</a>
+    </div>
+  }
+</main>
+
+<!-- FOOTER MINIMALISTA -->
+<footer class="mt-auto shrink-0 w-full py-5 px-8 border-t border-stone-900/10 text-xs text-stone-950 font-mono font-medium">
+  <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+    <div class="font-bold text-stone-950">Toolbox Patagonia · Trelew &amp; Valle</div>
+    <div class="flex items-center gap-3 text-stone-950 font-semibold">
+      <span>Chasis verificado</span>
+      <span>·</span>
+      <span>Mostradores locales</span>
+    </div>
+  </div>
+</footer>
+
+<!-- MENÚ INFERIOR MÓVIL: dock flotante idéntico al del home/comprador -->
+@if (rol() === 'comprador') {
+  <div class="home-mobile-bar" role="navigation" aria-label="Navegación del comprador">
+    <div class="jobs-dock dock-inner">
+      <nav class="dock-nav" aria-label="Navegación del comprador">
+        <a routerLink="/cliente" class="nav-item nav-claro" aria-label="Inicio">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9M5 10v10h4v-6h6v6h4V10"></path></svg>
+          <span class="t-micro">Inicio</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'garaje' }" class="nav-item" aria-label="Garaje">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9L2 12v4c0 .6.4 1 1 1h2m14 0a2 2 0 100 4 2 2 0 000-4zm-14 0a2 2 0 100 4 2 2 0 000-4z"></path></svg>
+          <span class="t-micro">Garaje</span>
+        </a>
+        <a routerLink="/buscar" class="nav-item nav-solicitar" aria-label="Solicitar repuestos — ir al catálogo">
+          <span class="nav-circle">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"></path></svg>
+          </span>
+          <span class="t-micro">Solicitar</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'solicitudes' }" class="nav-item" aria-label="Solicitudes">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+          <span class="t-micro">Solicitudes</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'pedidos' }" class="nav-item" aria-label="Pedidos">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+          <span class="t-micro">Pedidos</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+}

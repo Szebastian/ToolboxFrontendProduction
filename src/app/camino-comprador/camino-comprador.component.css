@@ -1,0 +1,53 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100vh;
+  min-height: 100svh;
+  background-color: #C88E62;
+  background-image: radial-gradient(ellipse 95% 85% at 50% 25%, #DDA072 0%, #CE8E5E 50%, #BD7C4D 100%);
+  background-attachment: fixed;
+  color: #171412;
+  -webkit-font-smoothing: antialiased;
+}
+
+.camino-main {
+  min-height: calc(100svh - 220px);
+}
+
+.camino-user-pill {
+  background: #14110F;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.camino-user-pill:hover { border-color: rgba(251, 191, 36, 0.5); }
+
+.camino-pill {
+  color: #d5d5d4;
+  font-weight: 700;
+}
+.camino-pill:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.camino-pill.is-active {
+  background: #FBBF24;
+  color: #171412;
+  font-weight: 800;
+}
+
+.camino-monolith {
+  background: linear-gradient(180deg, #1F1B18 0%, #120F0D 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.7), inset 0 1px 1.5px rgba(255, 255, 255, 0.25);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.camino-monolith:focus-within {
+  border-color: rgba(251, 191, 36, 0.75);
+  box-shadow: 0 35px 85px -12px rgba(0, 0, 0, 0.8), 0 0 40px rgba(251, 191, 36, 0.2), inset 0 1px 2px rgba(255, 255, 255, 0.38);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camino-user-pill, .camino-monolith, .camino-pill { transition: none; }
+}

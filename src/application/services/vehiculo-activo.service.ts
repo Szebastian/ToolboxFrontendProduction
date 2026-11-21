@@ -6,6 +6,7 @@ export interface VehiculoActivo {
   nombreLargo: string;
   resumen: string;
   vin: string;
+  patente?: string;
   img?: string;
 }
 
@@ -82,6 +83,7 @@ export class VehiculoActivoService {
           nombreLargo: `${v.brand} ${modelo}`.trim(),
           resumen: [v.year, v.engine_details?.split(' · ')[0]].filter(Boolean).join(' · '),
           vin: v.vin ?? 'SIN VIN',
+          patente: v.license_plate ?? '',
         };
         this.activo.set(activo);
         // Queda cacheado para la próxima visita (stale-while-revalidate)

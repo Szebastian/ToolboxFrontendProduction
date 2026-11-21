@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { map, Observable } from 'rxjs';
+import { map, Observable, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 // Usuarios demo REALES: cada acceso rápido del home actúa como un usuario
@@ -114,7 +114,7 @@ export interface VehiculoDecodificado {
 
 export interface ResultadoBusqueda {
   title: string;
-  source: 'vendor_catalog' | 'mercado_libre' | 'tiendanube';
+  source: 'vendor_catalog' | 'mercado_libre' | 'tiendanube' | 'woocommerce';
   image_url: string | null;
   oem: string | null;
   price: number | null;
@@ -130,6 +130,63 @@ export interface BusquedaHibridaRespuesta {
   total: number;
   vehicle: VehiculoDecodificado | null;
   results: ResultadoBusqueda[];
+}
+
+// ── Motor de reglas (endpoint adicional; el buscador clásico sigue intacto) ──
+
+export interface AnalisisSinonimo {
+  term: string;
+  canonical: string;
+  category: string | null;
+  reason: string;
+}
+
+export interface AnalisisCategoria {
+  slug: string;
+  nombre: string;
+  motivo: string;
+}
+
+export interface AnalisisBusqueda {
+  original: string;
+  normalized: string;
+  tokens: string[];
+  synonyms: AnalisisSinonimo[];
+  categories: AnalisisCategoria[];
+  oemCodes: string[];
+  quantity: number | null;
+  positions: string[];
+  alternativeQueries: string[];
+  isProblemDescription: boolean;
+  notes: string[];
+}
+
+export interface ConfianzaBusqueda {
+  state: 'exacta' | 'probable' | 'ambigua' | 'sin_resultados';
+  mensaje: string;
+  perResult: { indice: number; nivel: string; razones: string[] }[];
+}
+
+export interface SugerenciaIA {
+  used: boolean;
+  motivo: string;
+  categorias: string[];
+  terminos: string[];
+  pregunta: string | null;
+  modelo: string | null;
+}
+
+export interface ResultadoBusquedaInteligente extends ResultadoBusqueda {
+  match_level?: 'exacta' | 'probable' | 'ambigua';
+  match_reasons?: string[];
+  query_variant?: string;
+}
+
+export interface BusquedaInteligenteRespuesta extends BusquedaHibridaRespuesta {
+  analysis: AnalisisBusqueda | null;
+  confidence: ConfianzaBusqueda | null;
+  ai: SugerenciaIA | null;
+  results: ResultadoBusquedaInteligente[];
 }
 
 export interface ParteCatalogoBackend {
@@ -200,6 +257,9 @@ export class DemoApiService {
 
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
+  /** Un VIN registrado no cambia durante la sesión: evitar repetir la llamada
+   *  al decodificador (tiene límite de 60 consultas/hora por IP). */
+  private readonly vinCache = new Map<string, VehiculoDecodificado>();
 
   /** ID del comprador: el usuario real del registro si existe, si no el demo. */
   get idComprador(): string {
@@ -290,8 +350,14 @@ export class DemoApiService {
   decodeVin(vin: string, engineNumber?: string): Observable<VehiculoDecodificado> {
     const params: Record<string, string> = { vin };
     if (engineNumber) params['engine_number'] = engineNumber;
+    const key = `${vin}|${engineNumber ?? ''}`;
+    const cached = this.vinCache.get(key);
+    if (cached) return of(cached);
     return this.http.get<RespuestaBackend<VehiculoDecodificado>>(`${this.base}/catalog/vin`, { params })
-      .pipe(map(r => r.data));
+      .pipe(
+        map(r => r.data),
+        tap(data => this.vinCache.set(key, data)),
+      );
   }
 
   buscarHibrido(q: string, opts: { vin?: string; engineNumber?: string; position?: string; limit?: number } = {}): Observable<BusquedaHibridaRespuesta> {
@@ -301,6 +367,24 @@ export class DemoApiService {
     if (opts.position) params['position'] = opts.position;
     if (opts.limit) params['limit'] = String(opts.limit);
     return this.http.get<RespuestaBackend<BusquedaHibridaRespuesta>>(`${this.base}/catalog/search`, { params })
+      .pipe(map(r => r.data));
+  }
+
+  /** Motor de reglas: mismo buscador real, con análisis y variantes canónicas.
+   *  Si el backend no tiene el endpoint, el servicio de catálogo cae al clásico. */
+  buscarInteligente(q: string, opts: {
+    vin?: string; engineNumber?: string; position?: string; limit?: number;
+    brand?: string; model?: string; userType?: 'buyer' | 'mechanic';
+  } = {}): Observable<BusquedaInteligenteRespuesta> {
+    const params: Record<string, string> = { q };
+    if (opts.vin) params['vin'] = opts.vin;
+    if (opts.engineNumber) params['engine_number'] = opts.engineNumber;
+    if (opts.position) params['position'] = opts.position;
+    if (opts.brand) params['brand'] = opts.brand;
+    if (opts.model) params['model'] = opts.model;
+    if (opts.userType) params['user_type'] = opts.userType;
+    if (opts.limit) params['limit'] = String(opts.limit);
+    return this.http.get<RespuestaBackend<BusquedaInteligenteRespuesta>>(`${this.base}/catalog/smart-search`, { params })
       .pipe(map(r => r.data));
   }
 

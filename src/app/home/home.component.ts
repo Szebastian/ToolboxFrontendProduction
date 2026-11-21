@@ -11,6 +11,8 @@ import { SearchQueryService } from '../../application/services/search-query.serv
 import { CatalogoRepuestosService } from '../../application/services/catalogo-repuestos.angular.service';
 import { SupabaseService, type RolSupabase } from '../../application/services/supabase.service';
 import { DemoApiService, type MecanicoBackend, setUsuarioSesion, usuarioSesion } from '../../application/services/demo-api.service';
+import { forkJoin } from 'rxjs';
+import { ARBOL_NECESIDAD, type NivelArbol, type OpcionArbol } from '../necesidad/arbol-necesidad';
 
 // Assets locales (public/img): las URLs externas originales (lh3.googleusercontent.com) devolvían 403.
 const URL_PASSAT = '/img/veh-passat.jpg';
@@ -39,6 +41,14 @@ const CARRITO_COMPRADOR: CarritoItem[] = [
   { id: 2, refId: null, categoria: 'Sistema de Frenos', nombre: 'Pastillas de freno', detalle: 'Juego delantero · Con cable sensor de desgaste (Pinza Lucas / TRW)', precio: '$26.800', comercio: 'Fontana', cantidad: 1, muestra: true, muestraSrc: URL_MUESTRA_PASTILLAS, img: URL_PASTILLAS_TRW, chipCatalogo: 'CATÁLOGO BOSCH', chipClase: 'cyan', notaCatalogo: 'Con cable de contacto eléctrico', refCatalogo: 'Especificación de fábrica para sistema de frenos delantero TRW.', hintMuestra: 'Etiqueta o pestañas', exitoMuestra: 'Pestañas y cable coinciden' },
 ];
 
+type PanelVista = 'mecanicos' | 'arbol' | 'delegado';
+
+interface PresupuestoResumen {
+  cantidad: number;
+  detalle: string;
+  solicitudId: string | null;
+}
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -61,13 +71,30 @@ export class HomeComponent {
   mostrarRegistro = signal(false);
   verCarrito = signal(false);
   verModalFoto = signal(false);
-  verToast = signal(true);
+  verToast = signal(false);
   // Testigo de notificaciones pendientes en el perfil (solo con sesión de comprador)
   notifPendientes = signal(0);
   drawerAbierto = signal(false);
   fotoPreview = signal<string | null>(null);
   piezaActiva = signal<string | null>(null);
   tabAuto = signal(0);
+
+  // ══ HOME DE DECISIÓN (prototipo adaptado) ══
+  panelDecisionAbierto = signal(false);
+  panelVista = signal<PanelVista>('mecanicos');
+  arbolRama = signal('inicio');
+  arbolPaso = signal(0);
+  arbolHistorial = signal<{ rama: string; paso: number }[]>([]);
+  solicitudGuardando = signal(false);
+  solicitudError = signal('');
+  presupuestos = signal<PresupuestoResumen | null>(null);
+  linkCopiado = signal(false);
+  private toastTimer?: ReturnType<typeof setTimeout>;
+
+  private readonly arbolNiveles: Record<string, NivelArbol[]> = ARBOL_NECESIDAD;
+
+  arbolNivelActual = computed<NivelArbol | null>(() =>
+    this.arbolNiveles[this.arbolRama()]?.[this.arbolPaso()] ?? null);
   private readonly catalogo = inject(CatalogoRepuestosService);
   private readonly api = inject(DemoApiService);
   resultados = this.catalogo.resultados;
@@ -134,8 +161,216 @@ export class HomeComponent {
   modoBusqueda = signal(false);
 
   elegirBuscarYo(): void {
-    this.modoBusqueda.set(true);
-    setTimeout(() => this.focoBuscador(), 60);
+    this.irAConfirmarVehiculo();
+  }
+
+  /** Camino A: primero confirmamos el vehículo recuperado, después el buscador real. */
+  irAConfirmarVehiculo(): void {
+    this.panelDecisionAbierto.set(false);
+    this.verMecanicos.set(false);
+    this.verCarrito.set(false);
+    this.router.navigate(['/camino-comprador']);
+  }
+
+  /** Destino real del camino comprador: el buscador inteligente ya entregado. */
+  irABuscar(query?: string): void {
+    const q = (query ?? this.busquedaRapida ?? '').trim();
+    this.q.set(q, q);
+    this.panelDecisionAbierto.set(false);
+    this.verMecanicos.set(false);
+    this.verCarrito.set(false);
+    this.listaAutosAbierta.set(false);
+    this.router.navigate(['/buscar'], { queryParams: q ? { q } : {} });
+  }
+
+  abrirArbolGuiado(): void {
+    this.verCarrito.set(false);
+    this.verMecanicos.set(false);
+    this.panelDecisionAbierto.set(true);
+    this.panelVista.set('arbol');
+    this.arbolRama.set('inicio');
+    this.arbolPaso.set(0);
+    this.arbolHistorial.set([]);
+  }
+
+  elegirArbolOpcion(op: OpcionArbol): void {
+    if (op.query !== undefined) {
+      this.irABuscar(op.query);
+      return;
+    }
+    if (!op.rama) return;
+    this.arbolHistorial.update(h => [...h, { rama: this.arbolRama(), paso: this.arbolPaso() }]);
+    this.arbolRama.set(op.rama);
+    this.arbolPaso.set(0);
+  }
+
+  volverArbol(): void {
+    const historial = this.arbolHistorial();
+    const anterior = historial[historial.length - 1];
+    if (!anterior) {
+      this.arbolRama.set('inicio');
+      this.arbolPaso.set(0);
+      return;
+    }
+    this.arbolRama.set(anterior.rama);
+    this.arbolPaso.set(anterior.paso);
+    this.arbolHistorial.set(historial.slice(0, -1));
+  }
+
+  abrirCarritoDrawer(): void {
+    this.panelDecisionAbierto.set(false);
+    this.verMecanicos.set(false);
+    this.solicitudError.set('');
+    this.verCarrito.set(true);
+  }
+
+  cerrarCarritoDrawer(): void {
+    this.verCarrito.set(false);
+    this.solicitudError.set('');
+  }
+
+  cerrarPanelDecision(): void {
+    if (this.panelVista() === 'delegado' || this.verMecanicos()) {
+      this.cerrarMecanicos();
+      return;
+    }
+    this.panelDecisionAbierto.set(false);
+    this.verMecanicos.set(false);
+  }
+
+  /** Genera una solicitud comercial real con la lista armada. */
+  irASolicitudComercial(): void {
+    if (!rolSesionGlobal()) {
+      this.cerrarCarritoDrawer();
+      this.alternarMenuSesion();
+      return;
+    }
+    if (!this.carrito().length) {
+      this.cerrarCarritoDrawer();
+      this.irABuscar();
+      return;
+    }
+    this.solicitudGuardando.set(true);
+    this.solicitudError.set('');
+    const ses = usuarioSesion();
+    const clienteId = ses?.id ?? this.api.idComprador;
+    this.api.garaje(clienteId).subscribe({
+      next: autos => {
+        const vehiculo = autos[0];
+        if (!vehiculo) {
+          this.solicitudGuardando.set(false);
+          this.solicitudError.set('No hay un vehículo registrado en tu garaje.');
+          return;
+        }
+        this.api.crearSolicitud({
+          customerId: clienteId,
+          vehicleId: vehiculo.id,
+          isDelegated: false,
+          urgencyLevel: 'STANDARD',
+          items: this.carrito().map(i => ({
+            partName: i.nombre,
+            partNumber: this.oemDe(i),
+            description: i.detalle,
+            quantity: i.cantidad,
+          })),
+        }).subscribe({
+          next: sol => {
+            this.solicitudGuardando.set(false);
+            this.verCarrito.set(false);
+            this.carrito.set([]);
+            if (ses) this.cargarCotizacionesReales(ses.id);
+            else this.mostrarPresupuestosDemo();
+          },
+          error: () => {
+            this.solicitudGuardando.set(false);
+            this.solicitudError.set('No se pudo crear la solicitud. Reintentá en un momento.');
+          },
+        });
+      },
+      error: () => {
+        this.solicitudGuardando.set(false);
+        this.solicitudError.set('No se pudo cargar tu garaje.');
+      },
+    });
+  }
+
+  /** Sólo cotizaciones realmente guardadas por mostradores para el comprador. */
+  private cargarCotizacionesReales(clienteId: string): void {
+    this.api.solicitudesAbiertas().subscribe({
+      next: solicitudes => {
+        const propias = solicitudes
+          .filter(s => s.customer_id === clienteId)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .slice(0, 3);
+        if (!propias.length) {
+          this.presupuestos.set(null);
+          this.verToast.set(false);
+          return;
+        }
+        forkJoin(propias.map(s => this.api.cotizacionesDeSolicitud(s.id))).subscribe({
+          next: listas => {
+            const todas = listas.flat();
+            if (!todas.length) {
+              this.presupuestos.set(null);
+              this.verToast.set(false);
+              return;
+            }
+            const menor = todas.reduce((a, b) => a.total_amount <= b.total_amount ? a : b);
+            this.presupuestos.set({
+              cantidad: todas.length,
+              detalle: `Desde ${this.formatoMoneda(menor.total_amount, menor.currency)} · ${propias.length} solicitud${propias.length === 1 ? '' : 'es'} en cotización`,
+              solicitudId: propias[0].id,
+            });
+            this.notifPendientes.set(todas.length);
+            this.mostrarToast();
+          },
+          error: () => { this.presupuestos.set(null); this.verToast.set(false); },
+        });
+      },
+      error: () => { this.presupuestos.set(null); this.verToast.set(false); },
+    });
+  }
+
+  /** La demo sin cuenta conserva el ejemplo del prototipo; nunca se presenta como real. */
+  private mostrarPresupuestosDemo(): void {
+    this.presupuestos.set({
+      cantidad: 2,
+      detalle: '$26.800 (Fontana) · $31.200 (Warnes)',
+      solicitudId: null,
+    });
+    this.notifPendientes.set(2);
+    this.mostrarToast();
+  }
+
+  private mostrarToast(): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.verToast.set(true);
+    this.toastTimer = setTimeout(() => this.verToast.set(false), 6000);
+  }
+
+  private formatoMoneda(valor: number, moneda: string): string {
+    try {
+      return new Intl.NumberFormat('es-AR', { style: 'currency', currency: moneda || 'ARS', maximumFractionDigits: 0 }).format(valor);
+    } catch {
+      return `$ ${Math.round(valor).toLocaleString('es-AR')}`;
+    }
+  }
+
+  async copiarLinkDelegacion(): Promise<void> {
+    const d = this.delegacionHecha();
+    if (!d) return;
+    try {
+      await navigator.clipboard.writeText(d.link);
+      this.linkCopiado.set(true);
+      setTimeout(() => this.linkCopiado.set(false), 1800);
+    } catch {
+      this.linkCopiado.set(false);
+    }
+  }
+
+  irASolicitudes(): void {
+    this.verToast.set(false);
+    this.abrirPanelCliente();
   }
 
   // ══ DELEGACIÓN DE LA LISTA A UN MECÁNICO HABILITADO ══
@@ -149,8 +384,10 @@ export class HomeComponent {
   delegacionHecha = signal<{ nombre: string; link: string; vence: string } | null>(null);
 
   abrirMecanicos(): void {
+    this.verCarrito.set(false);
     this.verMecanicos.set(true);
-    this.delegacionHecha.set(null);
+    this.panelDecisionAbierto.set(true);
+    this.panelVista.set(this.delegacionHecha() ? 'delegado' : 'mecanicos');
     this.delegarError.set('');
     if (!this.mecanicos().length) {
       this.mecanicosCargando.set(true);
@@ -163,15 +400,22 @@ export class HomeComponent {
 
   cerrarMecanicos(): void {
     this.verMecanicos.set(false);
+    this.panelDecisionAbierto.set(false);
     if (this.delegacionHecha()) {
-      // Delegó con éxito: la lista ya viajó al mecánico, el carrito queda vacío
+      // Delegó con éxito: la lista ya viajó al mecánico y sale del carrito local
       this.carrito.set([]);
-      this.delegacionHecha.set(null);
     }
   }
 
+  reiniciarDelegacion(): void {
+    this.delegacionHecha.set(null);
+    this.panelVista.set('mecanicos');
+    this.delegarError.set('');
+    this.linkCopiado.set(false);
+  }
+
   delegarA(m: MecanicoBackend): void {
-    if (this.delegando() || !this.carrito().length) return;
+    if (this.delegando()) return;
     if (!m.phone) { this.delegarError.set(m.full_name + ' no tiene teléfono cargado.'); return; }
     this.delegando.set(true);
     this.delegarError.set('');
@@ -213,6 +457,8 @@ export class HomeComponent {
               next: d => {
                 this.delegando.set(false);
                 this.delegacionHecha.set({ nombre: m.business_name || m.full_name, link: d.accessUrl, vence: d.expiresAt });
+                this.panelVista.set('delegado');
+                this.linkCopiado.set(false);
               },
               error: () => { this.delegando.set(false); this.delegarError.set('No se pudo crear la delegación.'); },
             });
@@ -516,8 +762,12 @@ export class HomeComponent {
         this.router.navigate(['/cotizacion']);
       }
     });
-    // Notificación de presupuestos: se muestra 5 segundos y desaparece sola
-    setTimeout(() => this.verToast.set(false), 5000);
+    // Notificación de presupuestos: real si hay cuenta; ejemplo only en la demo sin sesión
+    if (rolSesionGlobal() === 'comprador') {
+      const ses = usuarioSesion();
+      if (ses) this.cargarCotizacionesReales(ses.id);
+      else this.mostrarPresupuestosDemo();
+    }
   }
 
   abrirPanelCliente(): void {

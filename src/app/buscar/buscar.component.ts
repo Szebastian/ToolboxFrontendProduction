@@ -4,8 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CatalogoRepuestosService } from '../../application/services/catalogo-repuestos.angular.service';
-import { DemoApiService, usuarioSesion, VehiculoDecodificado } from '../../application/services/demo-api.service';
+import {
+  DemoApiService, MecanicoBackend, usuarioSesion, VehiculoDecodificado,
+} from '../../application/services/demo-api.service';
+import { ResultadosCatalogoComponent } from '../shared/resultados-catalogo.component';
 import { modeloBase, VehiculoActivoService } from '../../application/services/vehiculo-activo.service';
+import type { RepuestoCandidato } from '../../domain/models/repuesto';
+import { chipsDeAnalisis, preguntaGuiada, ChipSugerencia } from './analisis-view';
 
 // Autos del garage demo (mismos que el home): para re-filtrar los resultados
 const AUTOS = [
@@ -29,7 +34,7 @@ function datosVehiculo(nombreLargo: string): { marca: string; modelo: string } {
 @Component({
   selector: 'app-buscar',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ResultadosCatalogoComponent],
   styles: [`
     :host{display:block;min-height:100vh;min-height:100svh;background:radial-gradient(120% 90% at 50% -10%, #2A231D 0%, #17130F 50%, #0B0908 100%);font-family:'Plus Jakarta Sans',sans-serif;color:#fff}
     .shell{max-width:none;margin:0 auto;padding:0}
@@ -81,6 +86,7 @@ function datosVehiculo(nombreLargo: string): { marca: string; modelo: string } {
     .idle-chips{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
     .idle-chip{min-height:44px;padding:12px 16px;border-radius:999px;background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.3);color:#FDE68A;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;cursor:pointer;transition:all .18s}
     .idle-chip:hover{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.5)}
+    /* Estilos de la interpretación typeform y del resumen: styles.css (global) */
     /* ── MENÚ INFERIOR MÓVIL: idéntico al panel del comprador (mismo ícono activo: Solicitudes) ── */
     .mobile-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:stretch;justify-content:space-between;gap:4px;padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom));background:linear-gradient(to top,#14110E 0%,rgba(20,17,14,.96) 80%,rgba(20,17,14,0) 100%);border-top:1px solid rgba(255,255,255,.08)}
     .mb-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;min-width:0;min-height:52px;color:#A8A29E;text-decoration:none;border-radius:.8rem;transition:all .15s}
@@ -134,8 +140,14 @@ function datosVehiculo(nombreLargo: string): { marca: string; modelo: string } {
            ni mostrarlo: la app decide el contexto del vehículo automáticamente. -->
       <div class="search-row">
         <svg style="width:18px;height:18px;color:#FBBF24;flex-shrink:0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <input #input type="text" [(ngModel)]="texto" (keyup.enter)="buscarAhora()" placeholder="Repuesto + código o medida (pastillas TRW, discos 312, kit BKC, bimasa LuK)..." autocomplete="off" />
+        <input #input type="text" [(ngModel)]="texto" (ngModelChange)="onTextoChange($event)" (keyup.enter)="buscarAhora()" placeholder="Repuesto + código o medida (pastillas TRW, discos 312, kit BKC, bimasa LuK)..." autocomplete="off" />
         <button class="btn-buscar" (click)="buscarAhora()">Buscar</button>
+      </div>
+
+      <!-- Mismo motor para comprador y mecánico: cambia el lenguaje, no la búsqueda. -->
+      <div class="tipo-row" role="group" aria-label="Tipo de búsqueda">
+        <button type="button" class="tipo-btn" [class.tipo-activo]="!modoMecanico()" (click)="toggleModoMecanico(false)">Busco yo</button>
+        <button type="button" class="tipo-btn" [class.tipo-activo]="modoMecanico()" (click)="toggleModoMecanico(true)">Soy mecánico</button>
       </div>
 
       <!-- Sin VIN aplicado, el auto activo define la compatibilidad. Con VIN del
@@ -173,7 +185,11 @@ function datosVehiculo(nombreLargo: string): { marca: string; modelo: string } {
         <div class="encabezado">
           <h1 class="titulo">Resultados para “<span style="color:#FCD34D">{{ texto }}</span>”</h1>
           @if (resultados().length) {
-            <p class="sub">✓ {{ resultados().length }} resultado{{ resultados().length === 1 ? '' : 's' }} del catálogo real para {{ etiquetaVehiculo() }} — foto, precio y stock de fuentes verificables</p>
+            @if (catalogoAmpliado()) {
+              <p class="sub">Sin coincidencias para “{{ texto }}”. Mostramos tu catálogo real para {{ etiquetaVehiculo() }} — foto, precio y stock.</p>
+            } @else {
+              <p class="sub">✓ {{ resultados().length }} resultado{{ resultados().length === 1 ? '' : 's' }} del catálogo real para {{ etiquetaVehiculo() }} — foto, precio y stock de fuentes verificables</p>
+            }
           }
           @if (mercadoLibreUrl()) {
             <a class="ml-link" [href]="mercadoLibreUrl()" target="_blank" rel="noopener noreferrer"
@@ -181,66 +197,100 @@ function datosVehiculo(nombreLargo: string): { marca: string; modelo: string } {
               Ver listado completo en Mercado Libre ↗
             </a>
           }
+          @if (resultados().length) {
+            <p class="tf-nota">Cada dibujo es una ilustración orientativa creada por Toolbox. No confirma compatibilidad.</p>
+          }
         </div>
       }
 
-      <!-- Lista de resultados: filas cómodas, sin precios -->
-      @if (buscado()) {
-      @if (cargando()) {
-        <p class="cargando">Buscando en el catálogo…</p>
-      } @else if (resultados().length) {
-        <div class="grid">
-          @for (p of resultados(); track p.id) {
-            <div class="fila">
-              <img [src]="p.imagen" [alt]="p.nombre" onerror="this.style.display='none'" />
-              <div class="fila-info">
-                <div class="head">
-                  <p class="nombre">{{ p.nombre }}</p>
-                  @if (p.fuente === 'toolbox-backend') {
-                    <span class="source source-toolbox" title="Pieza real publicada en la red Toolbox">
-                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12l4 4 6-6"></path></svg>
-                      Toolbox
-                    </span>
-                  } @else if (p.fuente === 'mercado_libre') {
-                    <span class="source source-oem" title="Tu publicación en Mercado Libre">ML propio</span>
-                  } @else if (p.fuente === 'tiendanube') {
-                    <span class="source source-tn" title="Catálogo público real de tu tienda Tiendanube">Tienda</span>
-                  } @else if (p.fuente === 'mercadolibre') {
-                    <span class="source source-oem" title="Catálogo de referencia OEM">OEM ref.</span>
-                  }
-                </div>
-                <div class="chips">
-                  <span class="chip chip-marca">{{ p.marca }}</span>
-                  @if (p.numeroOem) { <span class="chip">Cód. {{ p.numeroOem }}</span> }
-                  @if (p.stockDisponible != null) { <span class="chip chip-stock">Stock {{ p.stockDisponible }}</span> }
-                </div>
-                <p class="tecnico">{{ p.descripcionTecnica }}</p>
-                @if (p.precioRango) {
-                  <p class="precio">{{ p.precioRango }}</p>
-                }
-                @if (p.permalink) {
-                  <a class="ver-fuente" [href]="p.permalink" target="_blank" rel="noopener noreferrer">Ver en la fuente ↗</a>
-                }
-                @if (p.compatibilidad.length) {
-                  <div class="compat">
-                    <span class="etiqueta">Compatible con</span>
-                    @for (v of p.compatibilidad; track v) { <span class="pill">{{ v }}</span> }
-                  </div>
-                }
-              </div>
+      <!-- Interpretación: el motor de reglas explica qué entendió y ofrece
+           alternativas. Una sola pregunta, como en typeform; se puede corregir. -->
+      @if (buscado() && !cargando() && analisis()) {
+        <section class="interpretacion" aria-label="Interpretación de la búsqueda">
+          <p class="tf-paso">Paso 1 · Así lo interpreté</p>
+          @if (pregunta()) {
+            <p class="tf-pregunta">{{ pregunta() }}</p>
+          } @else {
+            <p class="tf-pregunta">¿Buscás <span class="tf-normal">{{ analisis()!.normalized }}</span>?</p>
+          }
+          @if (analisis()!.notes.length) {
+            <p class="tf-nota">{{ analisis()!.notes[0] }}</p>
+          }
+          @if (chipsSugeridos().length) {
+            <div class="tf-chips">
+              @for (chip of chipsSugeridos(); track chip.consulta) {
+                <button type="button" class="tf-chip" (click)="usarChip(chip)">
+                  <span>{{ chip.tipo }}</span>{{ chip.etiqueta }}
+                </button>
+              }
             </div>
           }
-        </div>
-      } @else {
-        <div class="vacio">
-          Sin repuestos compatibles con {{ etiquetaVehiculo() }} para “{{ texto }}”.
-          <br />Podés pedir cotización igual: los repuesteros cotizan por descripción y foto, y el catálogo crece con cada cotización.
-          <br /><a routerLink="/cliente" class="cta">Ir al panel del comprador →</a>
-        </div>
+          @if (confianza()?.mensaje) {
+            <span class="tf-estado">{{ confianza()!.mensaje }}</span>
+          }
+        </section>
       }
+
+      <!-- Grilla de resultados con filtros: datos reales del catálogo -->
+      @if (buscado()) {
+        <app-resultados-catalogo
+          [resultados]="resultados()"
+          [cargando]="cargando()"
+          [consulta]="texto"
+          [etiquetaConfianza]="etiquetaConfianza()"
+          [mensajeConfianza]="confianza()?.mensaje || ''"
+          mensajeVacio="Sin repuestos compatibles con tu búsqueda. Podés pedir cotización por descripción y foto: el catálogo crece con cada cotización."
+          (elegir)="elegir($event)" />
       }
 
     </div>
+
+    @if (confirmacion()) {
+      <div class="aviso-ok" role="status">{{ confirmacion() }}</div>
+    }
+    @if (errorSolicitud()) {
+      <div class="aviso-error" role="alert">{{ errorSolicitud() }}</div>
+    }
+
+    <!-- Resumen confirmable: nada se envía hasta que el comprador lo apruebe. -->
+    @if (resumenAbierto()) {
+      <div class="sheet-backdrop" (click)="cerrarResumen()">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="Resumen de la solicitud" (click)="$event.stopPropagation()">
+          <p class="tf-paso">Paso 2 · Confirmá antes de enviar</p>
+          <h2>¿Es este el repuesto?</h2>
+          <div class="sheet-resumen">
+            <p><strong>{{ seleccionado()?.nombre }}</strong></p>
+            @if (seleccionado()?.numeroOem) { <p>Código: {{ seleccionado()?.numeroOem }}</p> }
+            <p>Auto: {{ etiquetaVehiculo() }}</p>
+            <p>Cantidad: {{ analisis()?.quantity ?? 1 }}</p>
+            <p>Interpretación: {{ analisis()?.normalized || texto }}</p>
+            @if (fotoPreview()) { <img class="mini-foto" [src]="fotoPreview()" alt="Foto de muestra adjunta" /> }
+          </div>
+
+          <label class="tf-nota" for="foto-muestra">Adjuntá una foto de muestra (opcional)</label>
+          <input id="foto-muestra" type="file" accept="image/*" (change)="onFotoPieza($event)" />
+
+          <p class="tf-nota">¿Quién la busca?</p>
+          <div class="tipo-row">
+            <button type="button" class="tipo-btn" [class.tipo-activo]="destino() === 'comprador'" (click)="destino.set('comprador')">Yo</button>
+            <button type="button" class="tipo-btn" [class.tipo-activo]="destino() === 'mecanico'" (click)="cambiarDestino('mecanico')">Mi mecánico</button>
+          </div>
+          @if (destino() === 'mecanico') {
+            <select aria-label="Elegí el mecánico" [ngModel]="mecanicoId()" (ngModelChange)="mecanicoId.set($event)">
+              @for (m of mecanicos(); track m.id) {
+                <option [value]="m.id">{{ m.business_name || m.full_name }}</option>
+              }
+            </select>
+            @if (!mecanicos().length) { <p class="tf-nota">No hay mecánicos disponibles en este momento.</p> }
+          }
+
+          <button type="button" class="sheet-accion" [disabled]="enviando()" (click)="confirmarSolicitud()">
+            {{ enviando() ? 'Enviando…' : 'Confirmar y enviar solicitud' }}
+          </button>
+          <button type="button" class="sheet-secundaria" (click)="cerrarResumen()">Volver a corregir</button>
+        </section>
+      </div>
+    }
 
     <!-- MENÚ INFERIOR MÓVIL (coincide con el panel del comprador; icono activo = Solicitudes) -->
     <nav class="mobile-bar" aria-label="Navegación del comprador">
@@ -283,6 +333,7 @@ export class BuscarComponent implements OnInit {
   texto = '';
   resultados = this.catalogo.resultados;
   cargando = this.catalogo.cargando;
+  catalogoAmpliado = this.catalogo.catalogoAmpliado;
   /** true una vez que el usuario disparó una búsqueda (evita mostrar "Resultados para ''" al aterrizar) */
   buscado = signal(false);
   readonly sugerencias = ['pastillas de freno', 'discos 312', 'filtro de aceite', 'filtro de aire', 'bomba de agua', 'kit de distribución'];
@@ -292,6 +343,25 @@ export class BuscarComponent implements OnInit {
   motorVin = '';
   modeloVin = '';
   vehiculoVin = signal<VehiculoDecodificado | null>(null);
+
+  // ── Motor de reglas / experiencia typeform ──
+  analisis = this.catalogo.analisis;
+  confianza = this.catalogo.confianza;
+  chipsSugeridos = signal<ChipSugerencia[]>([]);
+  pregunta = signal<string | null>(null);
+  modoMecanico = signal(false);
+  vehiculoId = '';
+
+  seleccionado = signal<RepuestoCandidato | null>(null);
+  resumenAbierto = signal(false);
+  enviando = signal(false);
+  confirmacion = signal('');
+  errorSolicitud = signal('');
+  destino = signal<'comprador' | 'mecanico'>('comprador');
+  mecanicos = signal<MecanicoBackend[]>([]);
+  mecanicoId = signal('');
+  fotoArchivo: File | null = null;
+  fotoPreview = signal('');
 
   ngOnInit(): void {
     // La query viene del home: /buscar?q=discos+312 (o de un link con ?vin=…)
@@ -306,7 +376,14 @@ export class BuscarComponent implements OnInit {
 
     if (vin) {
       this.vin = this.limpiarVin(vin);
-      if (q) void this.buscarAhora();
+      // El VIN del link manda, pero el modelo del garaje se rescata igual: el
+      // decodificador de este chasis solo devuelve la marca y, sin modelo, el
+      // filtro de compatibilidad dejaría la búsqueda vacía.
+      if (usuarioSesion()) {
+        void this.cargarVehiculoRegistrado(q, false);
+      } else {
+        if (q) void this.buscarAhora();
+      }
       return;
     }
 
@@ -321,7 +398,7 @@ export class BuscarComponent implements OnInit {
 
   /** Toma el primer vehículo con VIN válido del garaje del usuario y dispara
    *  la búsqueda por chasis. Si no hay VIN usable, cae al modo texto. */
-  private async cargarVehiculoRegistrado(q: string): Promise<void> {
+  private async cargarVehiculoRegistrado(q: string, usarVinDelGaraje = true): Promise<void> {
     try {
       const vehiculos = await firstValueFrom(this.api.garaje(this.api.idComprador));
       const v = vehiculos.find(item => this.limpiarVin(item.vin ?? '').length === 17);
@@ -329,7 +406,8 @@ export class BuscarComponent implements OnInit {
         if (q && !this.buscado()) this.buscarAhora();
         return;
       }
-      this.vin = this.limpiarVin(v.vin ?? '');
+      if (usarVinDelGaraje) this.vin = this.limpiarVin(v.vin ?? '');
+      this.vehiculoId = v.id;
       this.motorVin = v.engine_details ?? '';
       this.modeloVin = modeloBase(v.model) || this.activoSvc.activo().nombreLargo;
       if (q) await this.buscarAhora();
@@ -353,6 +431,16 @@ export class BuscarComponent implements OnInit {
     return `${this.autoActual().nombreLargo} ${this.autoActual().resumen}`.trim();
   }
 
+  etiquetaConfianza(): string {
+    switch (this.confianza()?.state) {
+      case 'exacta': return 'Coincidencia exacta';
+      case 'probable': return 'Coincidencia probable';
+      case 'ambigua': return 'Coincidencia ambigua';
+      case 'sin_resultados': return 'Sin coincidencias';
+      default: return 'Repuestos sugeridos';
+    }
+  }
+
   /** Link al listado público real de ML para la pieza + auto activo (se abre en otra pestaña). */
   mercadoLibreUrl(): string {
     const q = (this.texto || '').trim();
@@ -372,6 +460,25 @@ export class BuscarComponent implements OnInit {
     return `https://listado.mercadolibre.com.ar/${sufijo}#D[A:${encodeURIComponent(`${pieza} ${modelo}`)}]`;
   }
 
+  /** Con el buscador vacío no se muestra ningún resultado: volvemos al estado
+   *  inicial y limpiamos la query de la URL para no dejar búsquedas huérfanas. */
+  onTextoChange(valor: string): void {
+    this.texto = valor;
+    if (valor.trim()) return;
+    this.buscado.set(false);
+    this.resultados.set([]);
+    this.catalogoAmpliado.set(false);
+    this.analisis.set(null);
+    this.confianza.set(null);
+    this.chipsSugeridos.set([]);
+    this.pregunta.set(null);
+    this.seleccionado.set(null);
+    this.resumenAbierto.set(false);
+    this.confirmacion.set('');
+    this.errorSolicitud.set('');
+    this.router.navigate([], { queryParams: {}, replaceUrl: true });
+  }
+
   /** Un único buscador: si hay VIN del garaje se aplica por detrás; si no,
    *  se usa el auto activo. El usuario nunca ve ni tipea el VIN. */
   buscarAhora(): void {
@@ -384,7 +491,11 @@ export class BuscarComponent implements OnInit {
     }
     this.vehiculoVin.set(null);
     this.router.navigate([], { queryParams: { q }, replaceUrl: true });
-    this.catalogo.buscar(q, datosVehiculo(this.autoActual().nombreLargo));
+    void this.catalogo.buscar(
+      q,
+      datosVehiculo(this.autoActual().nombreLargo),
+      { userType: this.modoMecanico() ? 'mechanic' : 'buyer' },
+    ).then(() => this.actualizarAnalisis());
   }
 
   buscarSugerencia(s: string): void {
@@ -405,12 +516,20 @@ export class BuscarComponent implements OnInit {
         modelo: this.modeloVin.trim() || dec.model || undefined,
         anio: dec.year ?? undefined,
         motorCodigo: dec.engine?.prefix ?? undefined,
-      }, { vin: this.vin, engineNumber: motor });
+      }, { vin: this.vin, engineNumber: motor, userType: this.modoMecanico() ? 'mechanic' : 'buyer' });
+      this.actualizarAnalisis();
       this.router.navigate([], { queryParams: { q: pieza, vin: this.vin }, replaceUrl: true });
     } catch {
       // Si falla la decodificación, la búsqueda libre sigue funcionando.
+      // Se espera a que termine: si no, el indicador de carga se apaga antes
+      // de que lleguen los resultados y la pantalla queda vacía un instante.
       this.vehiculoVin.set(null);
-      this.catalogo.buscar(pieza, datosVehiculo(this.autoActual().nombreLargo));
+      await this.catalogo.buscar(
+        pieza,
+        datosVehiculo(this.autoActual().nombreLargo),
+        { userType: this.modoMecanico() ? 'mechanic' : 'buyer' },
+      );
+      this.actualizarAnalisis();
       this.router.navigate([], { queryParams: { q: pieza }, replaceUrl: true });
     } finally {
       this.cargando.set(false);
@@ -426,5 +545,143 @@ export class BuscarComponent implements OnInit {
     this.vin = '';
     this.vehiculoVin.set(null);
     if (this.texto.trim()) this.buscarAhora();
+  }
+
+  private actualizarAnalisis(): void {
+    this.chipsSugeridos.set(chipsDeAnalisis(this.analisis()));
+    this.pregunta.set(preguntaGuiada(this.analisis()));
+    this.confirmacion.set('');
+    this.errorSolicitud.set('');
+  }
+
+  usarChip(chip: ChipSugerencia): void {
+    this.texto = chip.consulta;
+    this.buscarAhora();
+  }
+
+  toggleModoMecanico(modo: boolean): void {
+    if (this.modoMecanico() === modo) return;
+    this.modoMecanico.set(modo);
+    if (this.texto.trim()) this.buscarAhora();
+  }
+
+  elegir(p: RepuestoCandidato): void {
+    this.seleccionado.set(p);
+    this.confirmacion.set('');
+    this.errorSolicitud.set('');
+    this.resumenAbierto.set(true);
+  }
+
+  cerrarResumen(): void {
+    this.resumenAbierto.set(false);
+  }
+
+  async cambiarDestino(destino: 'comprador' | 'mecanico'): Promise<void> {
+    this.destino.set(destino);
+    if (destino === 'mecanico' && !this.mecanicos().length) {
+      try {
+        const lista = await firstValueFrom(this.api.mecanicos());
+        this.mecanicos.set(lista);
+        if (lista.length) this.mecanicoId.set(lista[0].id);
+      } catch {
+        this.mecanicos.set([]);
+      }
+    }
+  }
+
+  onFotoPieza(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0] ?? null;
+    if (!archivo) {
+      this.fotoArchivo = null;
+      this.fotoPreview.set('');
+      return;
+    }
+    if (archivo.size > 10 * 1024 * 1024) {
+      this.errorSolicitud.set('La foto supera 10 MB. Elegí una más chica.');
+      input.value = '';
+      return;
+    }
+    this.fotoArchivo = archivo;
+    const reader = new FileReader();
+    reader.onload = () => this.fotoPreview.set(String(reader.result ?? ''));
+    reader.readAsDataURL(archivo);
+  }
+
+  /** Nada se envía sin el resumen confirmado. Reutiliza los endpoints reales
+   *  de solicitudes, subida de fotos y delegación ya existentes. */
+  async confirmarSolicitud(): Promise<void> {
+    const pieza = this.seleccionado();
+    if (!pieza) {
+      this.cerrarResumen();
+      return;
+    }
+    this.enviando.set(true);
+    this.errorSolicitud.set('');
+    try {
+      let vehiculoId = this.vehiculoId;
+      if (!vehiculoId) {
+        const garage = await firstValueFrom(this.api.garaje(this.api.idComprador));
+        vehiculoId = garage[0]?.id ?? '';
+      }
+      if (!vehiculoId) throw new Error('No hay un vehículo registrado para la solicitud.');
+
+      const fotoUrl = this.fotoArchivo
+        ? await firstValueFrom(this.api.subirFoto(this.fotoArchivo))
+        : undefined;
+      const descripcion = [
+        this.analisis()?.normalized ? `Interpretación: ${this.analisis()!.normalized}` : '',
+        this.confianza()?.state ? `Coincidencia: ${this.confianza()!.state}` : '',
+        `Fuente: ${pieza.fuente}`,
+      ].filter(Boolean).join(' · ');
+
+      const solicitud = await firstValueFrom(this.api.crearSolicitud({
+        customerId: this.api.idComprador,
+        vehicleId: vehiculoId,
+        isDelegated: this.destino() === 'mecanico',
+        urgencyLevel: 'STANDARD',
+        items: [{
+          partName: pieza.nombre,
+          partNumber: pieza.numeroOem,
+          description: descripcion,
+          quantity: this.analisis()?.quantity ?? 1,
+          samplePhotoUrl: fotoUrl,
+        }],
+      }));
+
+      if (this.destino() === 'mecanico') {
+        const mecanico = this.mecanicos().find(m => m.id === this.mecanicoId()) ?? this.mecanicos()[0];
+        if (!mecanico) throw new Error('Elegí un mecánico para delegar la solicitud.');
+        await firstValueFrom(this.api.delegar({
+          partsRequestId: solicitud.id,
+          mechanicName: mecanico.business_name || mecanico.full_name,
+          mechanicPhone: mecanico.phone ?? '',
+        }));
+      }
+
+      this.confirmacion.set(this.destino() === 'mecanico'
+        ? 'Solicitud enviada a tu mecánico. Te compartimos el link de acceso.'
+        : 'Solicitud enviada. Los repuesteros van a cotizarte con foto y precio.');
+      this.resumenAbierto.set(false);
+      this.fotoArchivo = null;
+      this.fotoPreview.set('');
+    } catch (e) {
+      this.errorSolicitud.set(
+        e instanceof Error ? e.message : 'No se pudo enviar la solicitud. Intentá de nuevo.',
+      );
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  /** Fallback cuando la foto no carga: muestra un placeholder genérico en lugar de ocultar el elemento. */
+  onImgError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    // Evitar bucle infinito si el placeholder también falla
+    if (!img.src.endsWith('/img/rep-filtro.jpg')) {
+      img.src = '/img/rep-filtro.jpg';
+    } else {
+      img.style.opacity = '0.3';
+    }
   }
 }

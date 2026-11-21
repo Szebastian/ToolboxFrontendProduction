@@ -1,0 +1,148 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100vh;
+  min-height: 100svh;
+  background-color: #C88E62;
+  background-image: radial-gradient(ellipse 95% 85% at 50% 25%, #DDA072 0%, #CE8E5E 50%, #BD7C4D 100%);
+  background-attachment: fixed;
+  color: #171412;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sug-main { min-height: calc(100svh - 220px); }
+
+.ilustracion-inline {
+  width: fit-content;
+  padding: 5px 10px 5px 6px;
+  border-radius: 14px;
+  background: rgba(251, 191, 36, 0.05);
+  border: 1px solid rgba(251, 191, 36, 0.14);
+}
+
+.camino-user-pill {
+  background: #14110F;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.camino-user-pill:hover { border-color: rgba(251, 191, 36, 0.5); }
+
+.nec-context-pill {
+  background: #14110F;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.nec-context-pill:hover { border-color: rgba(251, 191, 36, 0.5); }
+
+.jobs-monolith {
+  background: linear-gradient(180deg, #1F1B18 0%, #120F0D 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.7), inset 0 1px 1.5px rgba(255, 255, 255, 0.25);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.jobs-monolith:focus-within {
+  border-color: rgba(251, 191, 36, 0.75);
+  box-shadow: 0 35px 85px -12px rgba(0, 0, 0, 0.8), 0 0 40px rgba(251, 191, 36, 0.2), inset 0 1px 2px rgba(255, 255, 255, 0.38);
+}
+
+.part-row {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: inherit;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.part-row:hover {
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.45);
+  transform: translateY(-1px);
+}
+
+.sug-input {
+  min-height: 48px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.sug-input:focus { border-color: rgba(251, 191, 36, 0.6); }
+.sug-input::placeholder { color: #A8A29E; }
+
+.sug-primary { background: #FBBF24; }
+.sug-primary:hover:not(:disabled) { background: #FCD34D; }
+
+.sug-link { text-decoration: none; }
+.sug-link:hover { text-decoration: underline; }
+
+.sug-part-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #D6D3D1;
+}
+.sug-part-btn:hover { background: rgba(251, 191, 36, 0.15); border-color: rgba(251, 191, 36, 0.45); color: #FCD34D; }
+.sug-part-btn.sug-part-on {
+  background: rgba(52, 211, 153, 0.15);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6EE7B7;
+  font-weight: 800;
+}
+
+/* Filas compactas de resultados sugeridos (formato piezas compatibles). */
+.sug-row {
+  background: transparent;
+  color: inherit;
+  min-height: 108px;
+  transition: background 0.2s ease;
+}
+.sug-row:hover { background: rgba(255, 255, 255, 0.03); }
+.sug-row[aria-pressed="true"] { background: rgba(52, 211, 153, 0.05); }
+.sug-row-media {
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+}
+.sug-row-copy { display: flex; flex-direction: column; gap: 3px; }
+.sug-row-title { font-size: 14px; font-weight: 700; color: #fff; letter-spacing: -0.01em; line-height: 1.3; }
+.sug-probable { font-size: 11px; font-weight: 600; color: #34D399; white-space: nowrap; }
+.sug-row-sub { font-size: 12px; line-height: 1.4; color: #A8A29E; }
+.sug-ilus-titulo {
+  font: 800 10px 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #FCD34D;
+}
+.sug-ilus-nota { font-size: 10px; line-height: 1.3; color: #A8A29E; }
+.sug-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: #D6D3D1;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.18s ease;
+}
+.sug-pill:hover { background: rgba(251, 191, 36, 0.15); }
+.sug-pill-on {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(52, 211, 153, 0.15);
+  color: #6EE7B7;
+  font-weight: 800;
+}
+.sug-list { animation: sugIn 0.25s ease-out; }
+@keyframes sugIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .camino-user-pill, .nec-context-pill, .jobs-monolith, .part-row, .sug-part-btn, .sug-primary, .sug-row, .sug-pill { transition: none; }
+  .sug-lista { animation: none; }
+}

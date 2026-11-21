@@ -1,4 +1,4 @@
-﻿import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { SupabaseService } from '../../../application/services/supabase.service';
@@ -2611,7 +2611,7 @@ export class CompradorMovilComponent {
       key: 'pastillas',
       name: 'Pastillas de Freno Delanteras',
       spec: 'Sistema Lucas/TRW · VW Passat 2.0 TDI',
-      img: '/img/rep-pastillas.jpg',
+      img: '/img/vendedor-pastillas.jpg',
       items: [
         {
           id: 'frasle_trelew',
@@ -2661,7 +2661,7 @@ export class CompradorMovilComponent {
       key: 'filtro',
       name: 'Filtro de Aceite Blindado',
       spec: 'Motor BKP 2.0 TDI 16V (140 CV)',
-      img: '/img/rep-filtro.jpg',
+      img: '/img/vendedor-filtro.jpg',
       items: [
         {
           id: 'filtro_wega',
@@ -2698,7 +2698,7 @@ export class CompradorMovilComponent {
       key: 'discos',
       name: 'Discos de Freno 312mm (Par)',
       spec: 'Ventilados 5x112 · Passat B6 Sedán',
-      img: '/img/muestra-pastillas.jpg',
+      img: '/img/vendedor-discos.jpg',
       items: [
         {
           id: 'discos_fremax',

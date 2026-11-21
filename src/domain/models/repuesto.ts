@@ -8,7 +8,7 @@ export interface RepuestoCandidato {
   stockLocal: boolean;
   stockDisponible?: number;
   precioRango: string;
-  fuente: 'mock-demo' | 'mercadolibre' | 'whatsapp-local' | 'toolbox-backend' | 'mercado_libre' | 'tiendanube';
+  fuente: 'mock-demo' | 'mercadolibre' | 'whatsapp-local' | 'toolbox-backend' | 'mercado_libre' | 'tiendanube' | 'woocommerce';
   imagen?: string;
   permalink?: string;
 }
