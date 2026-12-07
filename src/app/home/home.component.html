@@ -119,16 +119,16 @@
       }
       } @else {
         <!-- SIN SESIÓN: REGISTRARME + INICIAR SESIÓN (DROPDOWN) -->
-        <button (click)="abrirRegistro()" class="btn-steve hidden sm:flex items-center gap-1.5 px-4 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 font-black shadow-md shadow-amber-500/20 transition cursor-pointer select-none" title="Crear cuenta de comprador">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 8v6M22 11h-6"></path></svg>
-          <span>Registrarme</span>
+        <button (click)="abrirRegistro()" class="btn-steve flex items-center gap-1.5 px-3.5 sm:px-4 min-h-11 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 text-[11px] sm:text-[13px] font-black shadow-md shadow-amber-500/20 transition cursor-pointer select-none" title="Crear cuenta de comprador">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 8v6M22 11h-6"></path></svg>
+          <span class="whitespace-nowrap">Registrarme</span>
         </button>
 
         <div class="relative">
-          <button (click)="alternarMenuSesion()" class="btn-steve flex items-center gap-2 px-4 py-2 sm:py-2.5 rounded-full bg-[#171412] hover:bg-black text-amber-300 hover:text-amber-200 border border-amber-500/30 shadow-lg font-bold transition cursor-pointer select-none" title="Iniciar sesión con tu cuenta">
-            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-            <span class="hidden sm:inline">Iniciar Sesión</span>
-            <svg class="w-3.5 h-3.5 text-amber-400 transition-transform duration-200" [class.rotate-180]="menuSesionAbierto()" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          <button (click)="alternarMenuSesion()" class="btn-steve flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 min-h-11 rounded-full bg-[#171412] hover:bg-black text-amber-300 hover:text-amber-200 border border-amber-500/30 shadow-lg text-[11px] sm:text-[13px] font-bold transition cursor-pointer select-none" title="Iniciar sesión con tu cuenta">
+            <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            <span class="whitespace-nowrap">Iniciar Sesión</span>
+            <svg class="w-3.5 h-3.5 text-amber-400 transition-transform duration-200 shrink-0" [class.rotate-180]="menuSesionAbierto()" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
           </button>
 
           @if (menuSesionAbierto()) {
