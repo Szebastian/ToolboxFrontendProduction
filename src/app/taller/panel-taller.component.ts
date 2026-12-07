@@ -1,6 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { DemoApiService, type MecanicoBackend } from '../../application/services/demo-api.service';
 
 // ── Modelos del panel (datos demo del taller; el cableado al backend viene después) ──
 
@@ -14,6 +15,8 @@ interface PiezaElegida {
 
 interface AutoTaller {
   id: string;
+  backendVehicleId?: string;
+  ownerId?: string;
   patente: string;
   titulo: string;
   duenio: string;
@@ -77,9 +80,52 @@ const AUTOS_DEMO: AutoTaller[] = [
   templateUrl: './panel-taller.component.html',
   styleUrl: './panel-taller.component.css',
 })
-export class PanelTallerComponent {
+export class PanelTallerComponent implements OnInit {
 
   private readonly router = inject(Router);
+  private readonly api = inject(DemoApiService);
+
+  ngOnInit(): void {
+    // Identidad real del taller elegido en el home (si no, cae al mecánico demo).
+    const tallerId = sessionStorage.getItem('toolbox-mecanico-id');
+    this.api.mecanicos().subscribe({
+      next: ms => {
+        const elegido = (tallerId && ms.find(m => m.id === tallerId))
+          || ms.find(m => m.id === this.api.idMecanico)
+          || ms[0]
+          || null;
+        this.mecanicoSel.set(elegido);
+      },
+      error: () => {},
+    });
+
+    // Vincula los vehículos reales del backend (UUIDs) con las tarjetas del taller.
+    this.api.garaje(this.api.idComprador).subscribe({
+      next: vehiculos => {
+        if (!vehiculos.length) return;
+        this.autos.update(list => list.map((a, idx) => {
+          const match = vehiculos.find(v => v.license_plate.toUpperCase() === a.patente.toUpperCase()) ?? vehiculos[idx];
+          return match ? { ...a, backendVehicleId: match.id, ownerId: match.owner_id } : a;
+        }));
+      },
+      error: () => {},
+    });
+  }
+
+  // ── Identidad del taller habilitado ──
+  mecanicoSel = signal<MecanicoBackend | null>(null);
+  mecanicoId = computed(() => this.mecanicoSel()?.id ?? this.api.idMecanico);
+  mecanicoNombre = computed(() => this.mecanicoSel()?.business_name || this.mecanicoSel()?.full_name || 'Taller demo');
+  mecanicoPersona = computed(() => this.mecanicoSel()?.full_name || 'Mecánico');
+  mecanicoCiudad = computed(() => this.mecanicoSel()?.city || 'Trelew');
+  mecanicoIniciales = computed(() => {
+    const palabras = this.mecanicoNombre()
+      .split(/\s+/)
+      .map(p => p.replace(/[^\p{L}\p{N}]/gu, ''))
+      .filter(p => p.length > 1);
+    return palabras.length ? palabras.slice(0, 2).map(p => p[0]!.toUpperCase()).join('') : 'TB';
+  });
+  mecanicoPrimerNombre = computed(() => this.mecanicoPersona().split(/\s+/)[0] || 'Mecánico');
 
   // ── Estado del taller ──
   autos = signal<AutoTaller[]>(AUTOS_DEMO.map(a => ({ ...a, piezas: a.piezas.map(p => ({ ...p })) })));
@@ -225,14 +271,39 @@ export class PanelTallerComponent {
     if (duenio.length < 3) { this.agError.set('Ingresá el nombre del dueño del vehículo.'); return; }
     if (this.autos().some(a => a.patente === patente)) { this.agError.set('Ese auto ya está en la agenda del taller.'); return; }
     const id = 'auto-' + Date.now();
-    this.autos.update(list => [...list, {
-      id, patente, titulo: modelo || patente, duenio,
-      ubicacion: this.agUbicacion(),
-      estado: 'Pendiente de permiso', estadoClase: 'bg-cyan-500/20 text-cyan-300',
-      motor: modelo, img: null, piezas: [],
-    }]);
-    this.agendaAbierto.set(false);
-    this.mostrarToast('Pedido de permiso enviado a ' + duenio + '. Cuando acepte desde su teléfono, se habilita la lista.');
+    const [brand, ...rest] = (modelo || 'Vehículo Demo').split(' ');
+    const model = rest.join(' ') || brand;
+    this.api.altaTemporalVehiculo({
+      mechanicId: this.mecanicoId(),
+      ownerName: duenio,
+      city: this.mecanicoCiudad(),
+      licensePlate: patente,
+      brand,
+      model,
+      year: 2018,
+    }).subscribe({
+      next: res => {
+        this.autos.update(list => [...list, {
+          id, backendVehicleId: res.vehicle.id, ownerId: res.vehicle.owner_id,
+          patente, titulo: modelo || patente, duenio,
+          ubicacion: this.agUbicacion(),
+          estado: 'Recién ingresado', estadoClase: 'bg-blue-500/20 text-blue-300',
+          motor: modelo, img: null, piezas: [],
+        }]);
+        this.agendaAbierto.set(false);
+        this.mostrarToast('Alta temporal registrada con permiso activo para ' + duenio + '.');
+      },
+      error: () => {
+        this.autos.update(list => [...list, {
+          id, patente, titulo: modelo || patente, duenio,
+          ubicacion: this.agUbicacion(),
+          estado: 'Pendiente de permiso', estadoClase: 'bg-cyan-500/20 text-cyan-300',
+          motor: modelo, img: null, piezas: [],
+        }]);
+        this.agendaAbierto.set(false);
+        this.mostrarToast('Pedido de permiso enviado a ' + duenio + '. Cuando acepte desde su teléfono, se habilita la lista.');
+      },
+    });
   }
 
   /** El cliente aceptó la notificación en su teléfono → se habilita el armado de la lista */
@@ -310,6 +381,33 @@ export class PanelTallerComponent {
     if (!act) return;
     if (!act.piezas.length) {
       this.mostrarToast('Agregá al menos 1 repuesto antes de disparar la cotización.');
+      return;
+    }
+    if (act.backendVehicleId) {
+      this.api.crearSolicitud({
+        customerId: act.ownerId ?? this.api.idComprador,
+        vehicleId: act.backendVehicleId,
+        mechanicId: this.mecanicoId(),
+        originCity: this.mecanicoCiudad(),
+        urgencyLevel: 'STANDARD',
+        items: act.piezas.map(p => ({
+          partName: p.nombre,
+          description: p.sub,
+          quantity: 1,
+          samplePhotoUrl: p.fotoMuestra ?? undefined,
+          variantSpec: p.sub,
+        })),
+      }).subscribe({
+        next: () => {
+          this.autos.update(list => list.map(a => a.id === act.id ? { ...a, estado: 'Lista enviada', estadoClase: 'bg-emerald-500/20 text-emerald-300' } : a));
+          this.pedidoEnviado.set(true);
+        },
+        error: err => {
+          this.mostrarToast(err?.error?.detail ?? 'No se pudo enviar al backend; queda en cola local.');
+          this.autos.update(list => list.map(a => a.id === act.id ? { ...a, estado: 'Lista enviada', estadoClase: 'bg-emerald-500/20 text-emerald-300' } : a));
+          this.pedidoEnviado.set(true);
+        },
+      });
       return;
     }
     this.autos.update(list => list.map(a => a.id === act.id ? { ...a, estado: 'Lista enviada', estadoClase: 'bg-emerald-500/20 text-emerald-300' } : a));

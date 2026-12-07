@@ -3,8 +3,8 @@ import { Component, EventEmitter, Input, Output, computed, signal } from '@angul
 import type { RepuestoCandidato } from '../../domain/models/repuesto';
 import { IlustracionRepuestoComponent } from './ilustracion-repuesto.component';
 import {
-  conteos, filtrarYOrdenar, precioDe, proveedorDe,
-  type FiltrosResultados, type OrdenResultados,
+  conteos, filtrarYOrdenar, proveedorDe,
+  type FiltrosResultados,
 } from './resultados-view';
 
 /** Grilla de resultados con filtros, inspirada en el formato de búsqueda de
@@ -44,11 +44,6 @@ import {
                 @for (c of filtros().proveedores; track c) {
                   <button type="button" class="rc-chip-on" (click)="toggleProveedor(c)">{{ c }} ✕</button>
                 }
-                @if (filtros().min != null || filtros().max != null) {
-                  <button type="button" class="rc-chip-on" (click)="limpiarPrecio()">
-                    \${{ filtros().min ?? 0 }} – {{ filtros().max != null ? '$' + filtros().max : '∞' }} ✕
-                  </button>
-                }
               </div>
             }
 
@@ -74,20 +69,6 @@ import {
                   <span>{{ c.etiqueta }}</span><span class="rc-num">{{ c.total }}</span>
                 </button>
               }
-            </div>
-
-            <div class="rc-group">
-              <h4>Rango de precio</h4>
-              <div class="rc-precios">
-                <label>MÍN
-                  <input type="number" min="0" inputmode="numeric" placeholder="0"
-                         [value]="filtros().min ?? ''" (input)="onMin($event)" />
-                </label>
-                <label>MÁX
-                  <input type="number" min="0" inputmode="numeric" placeholder="Any"
-                         [value]="filtros().max ?? ''" (input)="onMax($event)" />
-                </label>
-              </div>
             </div>
           </div>
         </aside>
@@ -116,16 +97,11 @@ import {
           }
 
           <div class="rc-orden">
-            <label for="rc-orden-select">Ordenar por</label>
-            <select id="rc-orden-select" [value]="orden()" (change)="onOrden($event)">
-              <option value="relevancia">Relevancia</option>
-              <option value="precio-asc">Precio: menor a mayor</option>
-              <option value="precio-desc">Precio: mayor a menor</option>
-            </select>
+            <span class="rc-orden-label">Ordenados por relevancia</span>
           </div>
 
           @if (cargando) {
-            <p class="rc-estado">Buscando en el catálogo real…</p>
+            <p class="rc-estado">Buscando en el catálogo…</p>
           } @else if (!visibles().length) {
             <div class="rc-vacio">
               <p class="rc-vacio-titulo">Sin resultados con estos filtros</p>
@@ -133,7 +109,7 @@ import {
               <button type="button" class="rc-accion rc-accion-clara" (click)="limpiar()">Limpiar filtros</button>
             </div>
           } @else {
-            <div [class.rc-grid]="!modoLista" [class.rc-lista]="modoLista">
+            <div [class.rc-grid]="presentacion === 'grid'" [class.rc-lista]="presentacion === 'lista'">
               @for (p of visibles(); track p.id) {
                 <article class="rc-card">
                   <div class="rc-media">
@@ -141,7 +117,7 @@ import {
                          (error)="onImgError($event)" loading="lazy" />
                   </div>
                   <div class="rc-diagrama">
-                    <app-ilustracion-repuesto [nombre]="p.nombre" [tamano]="76"
+                    <app-ilustracion-repuesto [nombre]="p.nombre" [tamano]="presentacion === 'lista' ? 48 : 76"
                                               class="rc-diagrama-img" />
                     <div class="rc-diagrama-copy">
                       <p class="rc-diagrama-titulo">Ilustración Toolbox</p>
@@ -154,7 +130,6 @@ import {
                     <p class="rc-desc">{{ p.descripcionTecnica }}</p>
                     <div class="rc-meta">
                       <span class="rc-source">{{ proveedorDe(p) }}</span>
-                      <span class="rc-price">{{ precioDe(p) != null ? p.precioRango : 'A cotizar' }}</span>
                     </div>
                     @if (p.permalink) {
                       <a class="rc-fuente" [href]="p.permalink" target="_blank" rel="noopener noreferrer">Ver en la fuente ↗</a>
@@ -193,7 +168,10 @@ export class ResultadosCatalogoComponent {
   @Input() consulta = '';
   @Input() etiquetaConfianza = '';
   @Input() mensajeConfianza = '';
-  @Input() mensajeVacio = 'Probá con otra categoría, otro proveedor o limpiá el rango de precio.';
+  @Input() mensajeVacio = 'Probá con otra categoría, otro proveedor o limpiá los filtros.';
+  /** `lista` muestra una fila por resultado (requisito de `/buscar`). */
+  @Input() presentacion: 'grid' | 'lista' = 'grid';
+  /** Cambia el CTA a «+ Sumar a lista» y emite `alternar`. */
   @Input() modoLista = false;
   /** `/repuestos-sugeridos` muestra la lista directa, sin panel de refinamiento. */
   @Input() mostrarFiltros = true;
@@ -205,19 +183,17 @@ export class ResultadosCatalogoComponent {
   readonly filtros = signal<FiltrosResultados>({
     categorias: [], proveedores: [], min: null, max: null,
   });
-  readonly orden = signal<OrdenResultados>('relevancia');
 
   readonly categorias = computed(() => conteos(this.resultadosInternos(), 'categoria'));
   readonly proveedores = computed(() => conteos(this.resultadosInternos(), 'proveedor'));
   readonly visibles = computed(() =>
-    filtrarYOrdenar(this.resultadosInternos(), this.filtros(), this.orden()));
+    filtrarYOrdenar(this.resultadosInternos(), this.filtros(), 'relevancia'));
   readonly hayFiltros = computed(() => {
     const f = this.filtros();
-    return f.categorias.length > 0 || f.proveedores.length > 0 || f.min != null || f.max != null;
+    return f.categorias.length > 0 || f.proveedores.length > 0;
   });
 
   proveedorDe = proveedorDe;
-  precioDe = precioDe;
 
   toggleCategoria(etiqueta: string): void {
     this.filtros.update(f => ({
@@ -233,27 +209,8 @@ export class ResultadosCatalogoComponent {
     }));
   }
 
-  onMin(event: Event): void {
-    const valor = Number((event.target as HTMLInputElement).value);
-    this.filtros.update(f => ({ ...f, min: valor > 0 ? valor : null }));
-  }
-
-  onMax(event: Event): void {
-    const valor = Number((event.target as HTMLInputElement).value);
-    this.filtros.update(f => ({ ...f, max: valor > 0 ? valor : null }));
-  }
-
-  limpiarPrecio(): void {
-    this.filtros.update(f => ({ ...f, min: null, max: null }));
-  }
-
   limpiar(): void {
     this.filtros.set({ categorias: [], proveedores: [], min: null, max: null });
-    this.orden.set('relevancia');
-  }
-
-  onOrden(event: Event): void {
-    this.orden.set((event.target as HTMLSelectElement).value as OrdenResultados);
   }
 
   estaSeleccionada(p: RepuestoCandidato): boolean {

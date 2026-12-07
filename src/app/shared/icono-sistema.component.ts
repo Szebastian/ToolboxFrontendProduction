@@ -23,6 +23,11 @@ import { Component, Input } from '@angular/core';
           <circle cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="3" />
           <path d="M4 9h3v6H4M20 9h-3v6h3" />
         }
+        @case ('steering') {
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="2.2" />
+          <path d="M12 3v6.8M4.4 16.5l6-3.3M19.6 16.5l-6-3.3" />
+        }
         @case ('suspension') {
           <path d="M12 3v3M8 6h8M9 8l6 2-6 2 6 2-6 2 6 2-6 2h6M12 21v-1" />
         }

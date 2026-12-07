@@ -116,7 +116,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 mb-0.5">
                     <span class="px-2 py-0.5 rounded bg-cyan-400 text-stone-950 text-[9px] font-mono font-black">OEM BOSCH GERMANY</span>
-                    <span class="text-[10px] font-mono text-emerald-400 font-bold">Stock en Mano</span>
+                    <span class="text-[10px] font-mono text-emerald-400 font-bold">Retiro en local</span>
                   </div>
                   <h3 class="text-base sm:text-lg font-bold text-white tracking-tight truncate">Pastillas de Freno Delanteras Bosch</h3>
                   <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-stone-400 mt-1">
@@ -214,11 +214,11 @@ import { COMPRADOR_STYLES } from './comprador-styles';
                 </div>
 
                 <div class="pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs">
-                  <span class="text-stone-400 text-[11px]">¿Transferiste por celular?</span>
-                  <a href="https://wa.me/?text=Hola%20Toolbox%20Patagonia,%20adjunto%20comprobante%20de%20$29.000%20para%20despacho%20de%20pastillas%20Passat" target="_blank" class="text-emerald-400 hover:text-emerald-300 font-mono text-[11px] font-bold flex items-center gap-1 transition">
-                    <span>Avisar por WhatsApp</span>
+                  <span class="text-stone-400 text-[11px]">El comprobante se valida en este panel.</span>
+                  <span class="text-emerald-400 font-mono text-[11px] font-bold flex items-center gap-1">
+                    <span>Sin canales externos</span>
                     <span>→</span>
-                  </a>
+                  </span>
                 </div>
               </div>
 

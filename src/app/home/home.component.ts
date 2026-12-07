@@ -9,7 +9,7 @@ import { modeloBase, VehiculoActivoService } from '../../application/services/ve
 import { VehiculoGarajeService } from '../../application/services/vehiculo-garaje.angular.service';
 import { SearchQueryService } from '../../application/services/search-query.service';
 import { CatalogoRepuestosService } from '../../application/services/catalogo-repuestos.angular.service';
-import { SupabaseService, type RolSupabase } from '../../application/services/supabase.service';
+import { SupabaseService, type RolSupabase, type TiendaHabilitada } from '../../application/services/supabase.service';
 import { DemoApiService, type MecanicoBackend, setUsuarioSesion, usuarioSesion } from '../../application/services/demo-api.service';
 import { forkJoin } from 'rxjs';
 import { ARBOL_NECESIDAD, type NivelArbol, type OpcionArbol } from '../necesidad/arbol-necesidad';
@@ -782,11 +782,135 @@ export class HomeComponent {
 
   rolesSesion = [
     { id: 'comprador' as const, nombre: 'Comprador de Repuestos', detalle: 'Lucas R. · Cliente particular · Trelew', desc: 'Presupuestos y compras de repuestos', inicial: 'LR', destino: '/cliente', color: 'text-amber-300', chip: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
-    { id: 'repuestero' as const, nombre: 'Vendedor de repuestos', detalle: 'Repuestos Centro Trelew · San Martín 450', desc: 'Cotizaciones en 3 clicks y stock', inicial: 'RC', destino: '/mostrador', color: 'text-emerald-300', chip: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+    { id: 'repuestero' as const, nombre: 'Vendedor de repuestos', detalle: 'Tienda habilitada · elegís al entrar', desc: 'Cotizaciones en 3 clicks', inicial: 'RC', destino: '/mostrador', color: 'text-emerald-300', chip: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
     { id: 'repartidor' as const, nombre: 'Repartidor', detalle: 'Flota Toolbox · Cadete en 30 min', desc: 'Rutas, entregas y cobros en viaje', inicial: 'RP', destino: '/repartidor', color: 'text-cyan-300', chip: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
-    { id: 'mecanico' as const, nombre: 'Mecánico / Taller', detalle: 'Taller Don Bosco · Rivadavia 890', desc: 'Fichas técnicas y listas de repuestos', inicial: 'TDB', destino: '/taller', color: 'text-lime-300', chip: 'bg-lime-500/20 text-lime-300 border-lime-500/30' },
+    { id: 'mecanico' as const, nombre: 'Mecánico / Taller', detalle: 'Taller habilitado · elegís al entrar', desc: 'Fichas técnicas y listas de repuestos', inicial: 'MEC', destino: '/taller', color: 'text-lime-300', chip: 'bg-lime-500/20 text-lime-300 border-lime-500/30' },
     { id: 'admin' as const, nombre: 'Administrador', detalle: 'Consola global · Marketplace Toolbox', desc: 'Auditoría, altas manuales y métricas', inicial: 'AD', destino: '/admin', color: 'text-rose-300', chip: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
   ];
+
+  // ── Perfiles de tiendas habilitadas (entrada al mostrador) ──
+  perfilesTiendaAbiertos = signal(false);
+  tiendasVendedor = signal<TiendaHabilitada[]>([]);
+  cargandoTiendasVendedor = signal(false);
+  errorTiendasVendedor = signal('');
+
+  /** Cada rol con varios perfiles elige cuál probar antes de entrar. */
+  seleccionarRol(rol: 'comprador' | 'repuestero' | 'repartidor' | 'admin' | 'mecanico', destino: string): void {
+    if (rol === 'repuestero') {
+      void this.abrirPerfilesTienda();
+      return;
+    }
+    if (rol === 'mecanico') {
+      void this.abrirPerfilesMecanico();
+      return;
+    }
+    this.iniciarSesionComo(rol, destino);
+  }
+
+  async abrirPerfilesTienda(): Promise<void> {
+    this.cerrarMenuSesion();
+    this.perfilesTiendaAbiertos.set(true);
+    this.errorTiendasVendedor.set('');
+    if (this.tiendasVendedor().length) return;
+    await this.cargarTiendasVendedor();
+  }
+
+  async cargarTiendasVendedor(): Promise<void> {
+    this.cargandoTiendasVendedor.set(true);
+    this.errorTiendasVendedor.set('');
+    try {
+      const lista = await this.supa.tiendasAprobadas();
+      this.tiendasVendedor.set(lista);
+      if (!lista.length) this.errorTiendasVendedor.set('No hay tiendas habilitadas para mostrar.');
+    } catch {
+      this.errorTiendasVendedor.set('No se pudieron cargar las tiendas habilitadas.');
+    } finally {
+      this.cargandoTiendasVendedor.set(false);
+    }
+  }
+
+  cerrarPerfilesTienda(): void {
+    this.perfilesTiendaAbiertos.set(false);
+  }
+
+  entrarATienda(t: TiendaHabilitada): void {
+    // El panel lee esta tienda al iniciar y muestra su identidad real.
+    sessionStorage.setItem('toolbox-tienda-id', t.id);
+    setRolSesion('repuestero');
+    this.vaciarDatosUsuario();
+    this.cerrarPerfilesTienda();
+    this.router.navigate(['/mostrador']);
+  }
+
+  inicialesTienda(nombre: string): string {
+    const palabras = (nombre || '')
+      .split(/\s+/)
+      .map(p => p.replace(/[^\p{L}\p{N}]/gu, ''))
+      .filter(p => p.length > 1);
+    if (!palabras.length) return 'TB';
+    return palabras.slice(0, 2).map(p => p[0]!.toUpperCase()).join('');
+  }
+
+  /** Dato real de la tienda, sin inventar categorías comerciales. */
+  perfilTienda(t: TiendaHabilitada): string {
+    return t.owner_id ? 'Vendedor asignado' : 'Perfil demo';
+  }
+
+  // ── Perfiles de talleres/mecánicos habilitados (entrada al panel del taller) ──
+  perfilesMecanicoAbiertos = signal(false);
+  talleresHabilitados = signal<MecanicoBackend[]>([]);
+  cargandoTalleres = signal(false);
+  errorTalleres = signal('');
+
+  async abrirPerfilesMecanico(): Promise<void> {
+    this.cerrarMenuSesion();
+    this.perfilesMecanicoAbiertos.set(true);
+    this.errorTalleres.set('');
+    if (this.talleresHabilitados().length) return;
+    await this.cargarTalleres();
+  }
+
+  cargarTalleres(): Promise<void> {
+    this.cargandoTalleres.set(true);
+    this.errorTalleres.set('');
+    return new Promise(resolve => {
+      this.api.mecanicos().subscribe({
+        next: ms => {
+          this.talleresHabilitados.set(ms);
+          if (!ms.length) this.errorTalleres.set('No hay talleres habilitados para mostrar.');
+          this.cargandoTalleres.set(false);
+          resolve();
+        },
+        error: () => {
+          this.errorTalleres.set('No se pudieron cargar los talleres habilitados.');
+          this.cargandoTalleres.set(false);
+          resolve();
+        },
+      });
+    });
+  }
+
+  cerrarPerfilesMecanico(): void {
+    this.perfilesMecanicoAbiertos.set(false);
+  }
+
+  entrarATaller(m: MecanicoBackend): void {
+    // El panel del taller lee este id al iniciar y muestra su identidad real.
+    sessionStorage.setItem('toolbox-mecanico-id', m.id);
+    setRolSesion('mecanico');
+    this.vaciarDatosUsuario();
+    this.cerrarPerfilesMecanico();
+    this.router.navigate(['/taller']);
+  }
+
+  inicialesTaller(nombre: string): string {
+    const palabras = (nombre || '')
+      .split(/\s+/)
+      .map(p => p.replace(/[^\p{L}\p{N}]/gu, ''))
+      .filter(p => p.length > 1);
+    if (!palabras.length) return 'TB';
+    return palabras.slice(0, 2).map(p => p[0]!.toUpperCase()).join('');
+  }
 
   alternarMenuSesion(): void {
     this.menuSesionAbierto.update(v => !v);
@@ -891,7 +1015,7 @@ export class HomeComponent {
 
   irPaso2(): void {
     if (!this.regNombre.trim() || !this.regWhatsapp.trim()) {
-      alert('Por favor completá tu nombre y WhatsApp para crear tu cuenta.');
+      alert('Por favor completá tu nombre y teléfono para crear tu cuenta.');
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(this.regEmail.trim())) {

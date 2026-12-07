@@ -13,7 +13,7 @@
           <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Panel de Taller</h1>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-mono font-semibold">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]"></span>
-            Trelew Online
+            {{ mecanicoCiudad() }} Online
           </span>
         </div>
         <p class="text-xs text-stone-300 mt-0.5">Armá la lista de repuestos del auto en 3 toques simples.</p>
@@ -35,15 +35,15 @@
       <!-- Sesión del mecánico (demo) -->
       <div class="flex items-center gap-2.5 pl-2 pr-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-amber-400/50 shadow-md transition shrink-0" title="Sesión del Mecánico">
         <div class="relative w-8 h-8 rounded-full bg-gradient-to-tr from-lime-600 via-emerald-500 to-lime-300 p-0.5 shrink-0">
-          <div class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-lime-300 font-bold text-[10px] font-mono">TDB</div>
+          <div class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-lime-300 font-bold text-[10px] font-mono">{{ mecanicoIniciales() }}</div>
           <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#151210] shadow-[0_0_6px_#34D399]"></span>
         </div>
         <div class="flex flex-col text-left">
           <div class="flex items-center gap-1.5">
-            <span class="text-white text-xs font-bold leading-none">Gustavo</span>
+            <span class="text-white text-xs font-bold leading-none">{{ mecanicoPrimerNombre() }}</span>
             <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[8px] font-mono font-bold">MECÁNICO</span>
           </div>
-          <span class="text-[9px] text-stone-300 tracking-wide leading-none mt-1">Taller Don Bosco · Trelew</span>
+          <span class="text-[9px] text-stone-300 tracking-wide leading-none mt-1">{{ mecanicoNombre() }} · {{ mecanicoCiudad() }}</span>
         </div>
       </div>
 
@@ -328,7 +328,7 @@
               </div>
               <div class="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-center">
                 <span class="text-[9px] font-mono uppercase text-stone-400 block leading-none">Mostradores</span>
-                <span class="text-xs font-bold text-emerald-300 leading-tight mt-1.5 block">4 en Trelew</span>
+                <span class="text-xs font-bold text-emerald-300 leading-tight mt-1.5 block">4 en {{ mecanicoCiudad() }}</span>
               </div>
             </div>
 
@@ -383,7 +383,7 @@
                 <span class="w-5 h-5 rounded-md bg-amber-400 text-stone-950 font-black text-xs flex items-center justify-center shrink-0">3</span>
                 <span>Foto de Muestra &amp; Pedido</span>
               </span>
-              <span class="text-[10px] font-mono text-stone-400">4 mostradores Trelew</span>
+              <span class="text-[10px] font-mono text-stone-400">4 mostradores {{ mecanicoCiudad() }}</span>
             </div>
 
             <div class="flex flex-col sm:flex-row items-center gap-3">
@@ -409,7 +409,7 @@
               <span>Pedir Cotización de estos Repuestos a los Mostradores</span>
             </button>
             <p class="text-[11px] text-center text-stone-300 mt-2.5">
-              Se envían números de pieza y muestras a 4 repuesteras de Trelew para recibir precios de inmediato.
+              Se envían números de pieza y muestras a los mostradores de {{ mecanicoCiudad() }} para recibir precios de inmediato.
             </p>
           </div>
 
@@ -430,7 +430,7 @@
   </main>
 
   <footer class="text-center py-2 text-xs font-mono text-[#1F1916]">
-    Toolbox Patagonia · Panel de Mecánico Profesional · Trelew, Chubut
+    Toolbox Patagonia · Panel de Mecánico Profesional · {{ mecanicoCiudad() }}, Chubut
   </footer>
 
 </div>

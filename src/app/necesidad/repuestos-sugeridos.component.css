@@ -142,7 +142,74 @@
 .sug-list { animation: sugIn 0.25s ease-out; }
 @keyframes sugIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
+/* Alternativas secundarias del buscador protagonista. */
+.sug-alternativas {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 12px; padding: 2px 6px 0;
+}
+.sug-alt {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 2px; border: 0;
+  background: none; color: #D6D3D1; font-size: 11px; font-weight: 600; text-decoration: none;
+  cursor: pointer; transition: color .18s ease;
+}
+.sug-alt svg { width: 14px; height: 14px; color: #FBBF24; }
+.sug-alt:hover { color: #FCD34D; }
+.sug-alt-sep { color: #57534E; font-size: 11px; }
+.sug-alt-dest {
+  padding: 0 2px; border: 0; background: none; color: #FCD34D;
+  font-size: 11px; font-weight: 700; cursor: pointer; transition: color .18s ease;
+}
+.sug-alt-dest:hover { color: #FDE68A; }
+.sug-nota { margin: 0; padding: 0 6px; font-size: 11px; line-height: 1.5; color: #A8A29E; }
+
+/* Barra de pasos tipo Stitch: círculos numerados + barras de progreso. */
+.sug-step-head { padding: 18px 24px 0; }
+.sug-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.sug-step { display: flex; align-items: center; gap: 6px; min-width: 0; color: #A8A29E; font-size: 11px; font-weight: 700; }
+.sug-step-num {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 999px; border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.08); font: 800 10px 'JetBrains Mono', monospace;
+}
+.sug-step-on { color: #FCD34D; }
+.sug-step-on .sug-step-num { background: #FBBF24; border-color: #FBBF24; color: #171412; }
+.sug-step-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sug-step-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.sug-step-bars span { height: 4px; border-radius: 999px; background: rgba(255,255,255,.12); transition: background .3s ease; }
+.sug-step-bars span.sug-bar-on { background: #FBBF24; box-shadow: 0 0 10px rgba(251,191,36,.45); }
+
+/* Exploración por sistemas: 6 primeros + "Ver las 14", filtro siempre abierto. */
+.sug-explorar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.sug-explorar-head .tf-pregunta { font-size: 18px; }
+.sug-explorar-head .tf-ayuda { margin: 6px 0 0; }
+.sug-toggle { padding: 0 12px; color: #FCD34D; white-space: nowrap; }
+.sys-chip { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+.sys-chip:hover { background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.45); color: #FCD34D; }
+.sys-tile { background: rgba(255,255,255,.035); border-color: rgba(255,255,255,.09); }
+.sys-tile:hover { background: rgba(251,191,36,.09); border-color: rgba(251,191,36,.45); transform: translateY(-1px); }
+.sug-sys-count {
+  align-self: flex-start; color: #6EE7B7;
+  font: 800 10px 'JetBrains Mono', monospace; letter-spacing: .04em;
+}
+.sug-journey {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+  margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08);
+}
+.sug-journey-item { display: flex; align-items: flex-start; gap: 10px; }
+.sug-journey-num {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 999px;
+  background: rgba(251,191,36,.15); border: 1px solid rgba(251,191,36,.4);
+  color: #FCD34D; font: 800 10px 'JetBrains Mono', monospace;
+}
+.sug-journey b { display: block; font-size: 11px; font-weight: 800; color: #fff; }
+.sug-journey-item > span > span { display: block; font-size: 11px; line-height: 1.4; color: #A8A29E; }
+@media (min-width: 640px) {
+  .sug-journey { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .camino-user-pill, .nec-context-pill, .jobs-monolith, .part-row, .sug-part-btn, .sug-primary, .sug-row, .sug-pill { transition: none; }
+  .camino-user-pill, .nec-context-pill, .jobs-monolith, .part-row, .sug-part-btn, .sug-primary, .sug-row, .sug-pill,
+  .sug-alt, .sug-alt-dest, .sug-toggle, .sys-tile, .sys-chip, .sug-step-bars span { transition: none; }
   .sug-lista { animation: none; }
 }

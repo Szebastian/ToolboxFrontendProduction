@@ -4,12 +4,13 @@ import { SearchQueryService } from '../../application/services/search-query.serv
 import { VehiculoActivoService } from '../../application/services/vehiculo-activo.service';
 import { usuarioSesion } from '../../application/services/demo-api.service';
 import { rolSesion } from '../sesion';
+import { IconoSistemaComponent } from '../shared/icono-sistema.component';
 import { ARBOL_NECESIDAD, type NivelArbol, type OpcionArbol } from './arbol-necesidad';
 
 @Component({
   selector: 'app-identificacion-necesidad',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, IconoSistemaComponent],
   templateUrl: './identificacion-necesidad.component.html',
   styleUrl: './identificacion-necesidad.component.css',
 })
@@ -35,6 +36,23 @@ export class IdentificacionNecesidadComponent {
   readonly arbolRama = signal('inicio');
   readonly arbolPaso = signal(0);
   readonly arbolHistorial = signal<{ rama: string; paso: number }[]>([]);
+
+  /** Para el título humano: "VW Passat" → "Passat". */
+  readonly nombreCorto = computed(() =>
+    this.auto().nombre.replace(/^(Volkswagen|VW)\s+/i, '').trim() || this.auto().nombre);
+
+  private readonly iconosSistema: Record<string, string> = {
+    'Motor': 'engine',
+    'Frenos': 'brake_disc',
+    'Suspensión': 'suspension',
+    'Dirección': 'steering',
+    'Transmisión': 'transmission',
+    'Service / Otros': 'bolt',
+  };
+
+  iconoDe(etiqueta: string): string {
+    return this.iconosSistema[etiqueta] ?? 'generico';
+  }
 
   readonly nivelActual = computed<NivelArbol | null>(() =>
     this.arbolRama() === 'inicio'
@@ -89,6 +107,16 @@ export class IdentificacionNecesidadComponent {
     this.router.navigate([this.rutaResultados()], { queryParams: { q: texto } });
   }
 
+  /** Atajos de síntomas: completan el campo y dejan el foco listo para buscar. */
+  usarSintoma(texto: string): void {
+    this.descripcion.set(texto);
+    this.error.set('');
+    queueMicrotask(() => {
+      const input = document.getElementById('needInput') as HTMLInputElement | null;
+      input?.focus();
+    });
+  }
+
   seleccionarOpcion(op: OpcionArbol): void {
     if (op.query !== undefined) {
       this.irABuscar(op.query);
@@ -98,6 +126,15 @@ export class IdentificacionNecesidadComponent {
     this.arbolHistorial.update(h => [...h, { rama: this.arbolRama(), paso: this.arbolPaso() }]);
     this.arbolRama.set(op.rama);
     this.arbolPaso.set(0);
+    // En móvil el subpaso queda debajo de la grilla: lo acercamos sin saltear el contexto.
+    setTimeout(() => {
+      const panel = document.querySelector('.sys-subpanel');
+      if (!panel) return;
+      const r = panel.getBoundingClientRect();
+      if (r.top > window.innerHeight - 80) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
   }
 
   volverArbol(): void {

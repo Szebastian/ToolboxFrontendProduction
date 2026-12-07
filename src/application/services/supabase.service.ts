@@ -5,6 +5,16 @@ import { environment } from '../../environments/environment';
 // Roles tal como viven en la tabla public.profiles (ver /supabase/01_schema.sql)
 export type RolSupabase = 'admin' | 'vendor' | 'customer' | 'mechanic' | 'courier';
 
+/** Tienda aprobada por el administrador: es la unidad real del panel vendedor. */
+export interface TiendaHabilitada {
+  id: string;
+  owner_id: string | null;
+  name: string;
+  address: string;
+  city: string;
+  status: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
   readonly client: SupabaseClient = createClient(
@@ -55,9 +65,50 @@ export class SupabaseService {
     await this.client.auth.signOut();
   }
 
+  /** Usuario autenticado actual (null si se entró con un acceso demo sin login). */
+  async usuarioActual(): Promise<{ id: string; email: string } | null> {
+    const { data } = await this.client.auth.getUser();
+    const user = data.user;
+    return user ? { id: user.id, email: user.email ?? '' } : null;
+  }
+
+  /** Tiendas habilitadas (status approved) que pueden operar en el mostrador. */
+  async tiendasAprobadas(): Promise<TiendaHabilitada[]> {
+    const { data, error } = await this.client
+      .from('stores')
+      .select('id, owner_id, name, address, city, status')
+      .eq('status', 'approved')
+      .order('name');
+    if (error) throw error;
+    return (data ?? []) as TiendaHabilitada[];
+  }
+
   /** ¿Hay sesión de Supabase activa? (persistida en localStorage) */
   async sesionActiva(): Promise<boolean> {
     const { data } = await this.client.auth.getSession();
     return !!data.session;
+  }
+
+  /**
+   * Suscripción Realtime a cambios en tablas públicas de Supabase (#63).
+   * Agrupa ráfagas de cambios (350 ms) y devuelve la función de limpieza para ngOnDestroy.
+   */
+  suscribirTablas(canal: string, tablas: string[], onCambio: () => void): () => void {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const disparar = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => onCambio(), 350);
+    };
+
+    const ch = this.client.channel(canal);
+    for (const table of tablas) {
+      ch.on('postgres_changes', { event: '*', schema: 'public', table }, disparar);
+    }
+    ch.subscribe();
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      void this.client.removeChannel(ch);
+    };
   }
 }

@@ -36,6 +36,9 @@ export interface ItemSolicitudBackend {
   quantity: number;
   sample_photo_url: string | null;
   is_technical_specified: boolean;
+  position_side?: string | null;
+  variant_spec?: string | null;
+  mounting_note?: string | null;
 }
 
 export interface SolicitudBackend {
@@ -45,6 +48,11 @@ export interface SolicitudBackend {
   status: string;
   is_delegated: boolean;
   urgency_level: string;
+  origin_city?: string | null;
+  current_broadcast_wave?: number;
+  mechanic_id?: string | null;
+  payer_id?: string | null;
+  receiver_id?: string | null;
   items: ItemSolicitudBackend[];
   created_at: string;
 }
@@ -52,13 +60,129 @@ export interface SolicitudBackend {
 export interface CotizacionBackend {
   id: string;
   parts_request_id: string;
-  vendor_id: string;
+  /** Proyección pública: el comprador nunca recibe la identidad del local. */
   total_amount: number;
   currency: string;
+  validity_hours?: number;
   status: string;
   notes: string | null;
   item_photo_url: string | null;
+  part_brand?: string | null;
+  item_condition?: string | null;
+  package_size?: 'standard' | 'oversized';
+  oversized_surcharge?: number;
+  prep_confirmed_at?: string | null;
+  stock_issue_reported_at?: string | null;
+  is_expired?: boolean;
+  branch_city?: string | null;
   expires_at: string;
+  created_at: string;
+}
+
+export interface AclaracionBackend {
+  id: string;
+  parts_request_id: string;
+  sender_role: 'buyer' | 'mechanic' | 'vendor';
+  sender_id: string | null;
+  question_code: string;
+  question_text: string;
+  answer_text: string | null;
+  answer_photo_url: string | null;
+  answered_at: string | null;
+  created_at: string;
+}
+
+export interface ReembolsoBackend {
+  id: string;
+  order_id: string;
+  buyer_id: string | null;
+  resolution_type: 'refund_transfer' | 'store_credit';
+  reason: 'stock_break' | 'no_offers' | 'overpayment' | 'discrepancy' | 'cancelled';
+  amount: number;
+  status: 'pending' | 'approved' | 'rejected' | 'completed';
+  proof_url: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface AutorizacionMecanicoBackend {
+  id: string;
+  vehicle_id: string;
+  owner_id: string;
+  mechanic_id: string;
+  status: 'active' | 'revoked' | 'expired';
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface TramoEnvioBackend {
+  id: string;
+  order_id: string;
+  batch_id: string | null;
+  leg_number: 1 | 2 | 3;
+  leg_type: 'origin_pickup' | 'intercity_transit' | 'destination_delivery';
+  origin_city: string;
+  destination_city: string;
+  courier_id: string | null;
+  status: 'pending' | 'in_progress' | 'blocked_discrepancy' | 'arrived_city' | 'delivered' | 'frozen' | 'rescheduled';
+  origin_check_ok: boolean | null;
+  origin_discrepancy_reason: string | null;
+  door_arrived_at: string | null;
+  door_wait_limit_minutes: number;
+  delivery_photo_url: string | null;
+  no_return_confirmed: boolean;
+  delivered_at: string | null;
+  orders?: {
+    id: string;
+    total_amount: number;
+    delivery_city: string | null;
+    authorized_receiver_name: string | null;
+    authorized_receiver_dni: string | null;
+    status: string;
+  } | null;
+}
+
+export interface MetricasAdminBackend {
+  requestsTotal: number;
+  quotesTotal: number;
+  ordersTotal: number;
+  ordersPaidOrDelivered: number;
+  gmvTotal: number;
+  shippingTotal: number;
+  estimatedCommission: number;
+  oversizedQuotes: number;
+  demandByCity: { city: string; count: number }[];
+  topParts: { partName: string; count: number }[];
+}
+
+export interface ParametroAdminBackend {
+  key: string;
+  value_json: { value: unknown };
+  description: string | null;
+}
+
+export interface LiquidacionAdminBackend {
+  id: string;
+  vendor_id: string;
+  period_label: string;
+  gross_amount: number;
+  commission_amount: number;
+  freight_deduction: number;
+  net_amount: number;
+  orders_count: number;
+  status: 'pending' | 'paid';
+  created_at: string;
+}
+
+export interface IncidenteRepartoBackend {
+  id: string;
+  leg_id: string | null;
+  batch_id: string | null;
+  order_id: string | null;
+  incident_type: 'crash' | 'robbery' | 'breakdown' | 'door_absent' | 'store_closed';
+  is_critical: boolean;
+  notes: string | null;
   created_at: string;
 }
 
@@ -68,9 +192,79 @@ export interface PedidoBackend {
   parts_request_id: string;
   buyer_id: string;
   total_amount: number;
+  shipping_cost?: number;
   status: string;
   paid_at: string | null;
+  payment_verified_at?: string | null;
+  delivery_city?: string | null;
+  batch_id?: string | null;
+  latest_proof_status?: 'pending' | 'verified' | 'rejected' | null;
+  latest_proof_reason?: string | null;
   created_at: string | null;
+}
+
+export interface ComprobanteBackend {
+  id: string;
+  order_id: string;
+  proof_url: string;
+  amount: number;
+  reference: string | null;
+  transferred_at: string | null;
+  status: 'pending' | 'verified' | 'rejected';
+  rejection_reason: string | null;
+  verified_at: string | null;
+  created_at: string | null;
+}
+
+export interface PagoPendienteBackend extends ComprobanteBackend {
+  orders?: {
+    id: string;
+    buyer_id: string;
+    total_amount: number;
+    status: string;
+    delivery_city: string | null;
+    created_at: string | null;
+  };
+  buyer?: { id: string; full_name: string; email: string; phone: string | null } | null;
+}
+
+export interface EventoOrdenBackend {
+  id: string;
+  order_id: string;
+  event_type: string;
+  actor_type: string | null;
+  detail: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface CorteBackend {
+  city: string;
+  window: 'morning' | 'afternoon';
+  windowLabel: string;
+  cutoffAt: string;
+  dispatchAt: string;
+  minutesRemaining: number;
+}
+
+export interface ArancelBackend {
+  origin: string;
+  destination: string;
+  weightKg: number;
+  baseFare: number;
+  perKg: number;
+  estimatedHours: number;
+  total: number;
+}
+
+export interface TandaBackend {
+  id: string;
+  city: string;
+  dispatch_date: string;
+  dispatch_window: 'morning' | 'afternoon';
+  cutoff_at: string;
+  capacity: number;
+  used: number;
+  status: string;
 }
 
 // ── Taxonomía / catálogo inteligente / búsqueda híbrida ─────────────────────
@@ -204,12 +398,14 @@ export interface MecanicoBackend {
   full_name: string;
   business_name: string | null;
   phone: string | null;
+  city: string | null;
 }
 
 export interface DelegacionBackend {
   tokenId: string;
   accessUrl: string;
   expiresAt: string;
+  notificationChannel?: 'panel';
 }
 
 // El backend envuelve todo en { success: true, data: ... }
@@ -300,15 +496,61 @@ export class DemoApiService {
   // ── Solicitudes de repuestos ──
   crearSolicitud(dto: {
     customerId: string; vehicleId: string; urgencyLevel?: string; isDelegated?: boolean;
-    items: { partName: string; partNumber?: string; description?: string; quantity?: number; samplePhotoUrl?: string }[];
+    originCity?: string; mechanicId?: string; payerId?: string; receiverId?: string;
+    requiresOwnerApproval?: boolean;
+    items: {
+      partName: string; partNumber?: string; description?: string; quantity?: number;
+      samplePhotoUrl?: string; positionSide?: string; variantSpec?: string; mountingNote?: string;
+    }[];
   }): Observable<SolicitudBackend> {
     return this.http.post<RespuestaBackend<SolicitudBackend>>(`${this.base}/parts-requests/`, dto)
       .pipe(map(r => r.data));
   }
 
-  /** Todas las solicitudes OPEN_FOR_QUOTING (el vendedor las ve; el comprador filtra por customer_id) */
-  solicitudesAbiertas(): Observable<SolicitudBackend[]> {
-    return this.http.get<RespuestaBackend<SolicitudBackend[]>>(`${this.base}/parts-requests/open`)
+  /** Todas las solicitudes OPEN_FOR_QUOTING (opcionalmente filtradas por ciudad / Ola 1-2). */
+  solicitudesAbiertas(vendorCity?: string): Observable<SolicitudBackend[]> {
+    const params: Record<string, string> = {};
+    if (vendorCity) params['vendorCity'] = vendorCity;
+    return this.http.get<RespuestaBackend<SolicitudBackend[]>>(`${this.base}/parts-requests/open`, { params })
+      .pipe(map(r => r.data));
+  }
+
+  solicitudesComprador(customerId: string): Observable<SolicitudBackend[]> {
+    return this.http.get<RespuestaBackend<SolicitudBackend[]>>(`${this.base}/parts-requests/customer/${customerId}`)
+      .pipe(map(r => r.data));
+  }
+
+  expandirOlaSolicitud(requestId: string): Observable<SolicitudBackend> {
+    return this.http.post<RespuestaBackend<SolicitudBackend>>(`${this.base}/parts-requests/${requestId}/expand-wave`, {})
+      .pipe(map(r => r.data));
+  }
+
+  guardarBorradorSolicitud(requestId: string, draftPayload: Record<string, unknown>): Observable<unknown> {
+    return this.http.patch<RespuestaBackend<unknown>>(`${this.base}/parts-requests/${requestId}/draft`, { draftPayload })
+      .pipe(map(r => r.data));
+  }
+
+  aprobarListaMecanico(requestId: string, approved: boolean): Observable<{ id: string; status: string }> {
+    return this.http.post<RespuestaBackend<{ id: string; status: string }>>(
+      `${this.base}/parts-requests/${requestId}/owner-approval`, { approved })
+      .pipe(map(r => r.data));
+  }
+
+  aclaraciones(requestId: string): Observable<AclaracionBackend[]> {
+    return this.http.get<RespuestaBackend<AclaracionBackend[]>>(`${this.base}/parts-requests/${requestId}/clarifications`)
+      .pipe(map(r => r.data));
+  }
+
+  crearAclaracion(requestId: string, dto: {
+    senderRole: 'buyer' | 'mechanic' | 'vendor'; senderId?: string; questionCode: string; questionText: string;
+  }): Observable<AclaracionBackend> {
+    return this.http.post<RespuestaBackend<AclaracionBackend>>(`${this.base}/parts-requests/${requestId}/clarifications`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  responderAclaracion(clarificationId: string, dto: { answerText?: string; answerPhotoUrl?: string }): Observable<AclaracionBackend> {
+    return this.http.post<RespuestaBackend<AclaracionBackend>>(
+      `${this.base}/parts-requests/clarifications/${clarificationId}/answer`, dto)
       .pipe(map(r => r.data));
   }
 
@@ -318,11 +560,42 @@ export class DemoApiService {
       .pipe(map(r => r.data));
   }
 
+  /** Todas las cotizaciones del comprador en una sola consulta (refresco del panel). */
+  cotizacionesDeComprador(customerId: string): Observable<CotizacionBackend[]> {
+    return this.http.get<RespuestaBackend<CotizacionBackend[]>>(`${this.base}/quotes/customer/${customerId}`)
+      .pipe(map(r => r.data));
+  }
+
+  misCotizaciones(vendorId: string): Observable<CotizacionBackend[]> {
+    return this.http.get<RespuestaBackend<CotizacionBackend[]>>(`${this.base}/quotes/vendor/${vendorId}`)
+      .pipe(map(r => r.data));
+  }
+
   cotizar(dto: {
     partsRequestId: string; vendorId: string; totalAmount: number;
     currency?: string; validityHours?: number; notes?: string; itemPhotoUrl?: string;
+    partBrand?: string; itemCondition?: string;
+    packageSize?: 'standard' | 'oversized'; oversizedSurcharge?: number;
   }): Observable<CotizacionBackend> {
     return this.http.post<RespuestaBackend<CotizacionBackend>>(`${this.base}/quotes/`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  actualizarCotizacion(quoteId: string, dto: {
+    totalAmount?: number; validityHours?: number; notes?: string;
+    packageSize?: 'standard' | 'oversized'; oversizedSurcharge?: number;
+  }): Observable<CotizacionBackend> {
+    return this.http.patch<RespuestaBackend<CotizacionBackend>>(`${this.base}/quotes/${quoteId}`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  confirmarPreparacion(quoteId: string): Observable<CotizacionBackend> {
+    return this.http.post<RespuestaBackend<CotizacionBackend>>(`${this.base}/quotes/${quoteId}/confirm-prep`, {})
+      .pipe(map(r => r.data));
+  }
+
+  reportarQuiebreStock(quoteId: string, notes: string): Observable<CotizacionBackend> {
+    return this.http.post<RespuestaBackend<CotizacionBackend>>(`${this.base}/quotes/${quoteId}/report-stock-issue`, { notes })
       .pipe(map(r => r.data));
   }
 
@@ -389,9 +662,12 @@ export class DemoApiService {
   }
 
   // ── Fotos (Supabase Storage vía backend) ──
-  subirFoto(file: File): Observable<string> {
+  /** `kind=part`: foto pública (escaneada contra teléfonos/enlaces).
+   *  `kind=proof`: comprobante privado (solo se limpian metadatos). */
+  subirFoto(file: File, kind: 'part' | 'proof' = 'part'): Observable<string> {
     const form = new FormData();
     form.append('file', file);
+    form.append('kind', kind);
     return this.http.post<RespuestaBackend<{ url: string; path: string }>>(`${this.base}/uploads/photo`, form)
       .pipe(map(r => r.data.url));
   }
@@ -414,13 +690,218 @@ export class DemoApiService {
       .pipe(map(r => r.data));
   }
 
-  // ── Mecánicos habilitados (delegación de lista de compra) ──
+  // ── Comprobantes, verificación y tanda ──
+  subirComprobante(dto: {
+    orderId: string; proofUrl: string; amount: number; reference?: string;
+    deliveryCity?: string; uploadedBy?: string;
+  }): Observable<ComprobanteBackend> {
+    return this.http.post<RespuestaBackend<ComprobanteBackend>>(`${this.base}/payments/proofs`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  comprobantesPendientes(): Observable<PagoPendienteBackend[]> {
+    return this.http.get<RespuestaBackend<PagoPendienteBackend[]>>(`${this.base}/payments/proofs/pending`)
+      .pipe(map(r => r.data));
+  }
+
+  verificarComprobante(proofId: string, dto: { approved: boolean; reason?: string; adminId?: string }) {
+    return this.http
+      .post<RespuestaBackend<{ proof: ComprobanteBackend; batch: unknown }>>(
+        `${this.base}/payments/proofs/${proofId}/verify`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  lineaDeTiempo(orderId: string): Observable<EventoOrdenBackend[]> {
+    return this.http.get<RespuestaBackend<EventoOrdenBackend[]>>(`${this.base}/payments/orders/${orderId}/timeline`)
+      .pipe(map(r => r.data));
+  }
+
+  proximoCorte(city: string): Observable<CorteBackend> {
+    return this.http.get<RespuestaBackend<CorteBackend>>(`${this.base}/logistics/cutoff`, { params: { city } })
+      .pipe(map(r => r.data));
+  }
+
+  arancel(origin: string, destination: string, weightKg = 1): Observable<ArancelBackend> {
+    return this.http.get<RespuestaBackend<ArancelBackend>>(`${this.base}/logistics/tariff`, {
+      params: { origin, destination, weightKg: String(weightKg) },
+    }).pipe(map(r => r.data));
+  }
+
+  tandas(city?: string, date?: string): Observable<TandaBackend[]> {
+    const params: Record<string, string> = {};
+    if (city) params['city'] = city;
+    if (date) params['date'] = date;
+    return this.http.get<RespuestaBackend<TandaBackend[]>>(`${this.base}/logistics/batches`, { params })
+      .pipe(map(r => r.data));
+  }
+
+  // ── Reparto: hoja de ruta, 3 tramos e incidentes ──
+  hojaDeRuta(filtros: { courierId?: string; batchId?: string; status?: string } = {}): Observable<TramoEnvioBackend[]> {
+    const params: Record<string, string> = {};
+    if (filtros.courierId) params['courierId'] = filtros.courierId;
+    if (filtros.batchId) params['batchId'] = filtros.batchId;
+    if (filtros.status) params['status'] = filtros.status;
+    return this.http.get<RespuestaBackend<TramoEnvioBackend[]>>(`${this.base}/logistics/routes`, { params })
+      .pipe(map(r => r.data));
+  }
+
+  chequeoOrigen(legId: string, dto: { ok: boolean; photoUrl?: string; discrepancyReason?: string }): Observable<TramoEnvioBackend> {
+    return this.http.post<RespuestaBackend<TramoEnvioBackend>>(`${this.base}/logistics/legs/${legId}/origin-check`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  marcarArriboCiudad(legId: string): Observable<TramoEnvioBackend> {
+    return this.http.post<RespuestaBackend<TramoEnvioBackend>>(`${this.base}/logistics/legs/${legId}/arrived-city`, {})
+      .pipe(map(r => r.data));
+  }
+
+  marcarLlegadaPuerta(legId: string): Observable<TramoEnvioBackend> {
+    return this.http.post<RespuestaBackend<TramoEnvioBackend>>(`${this.base}/logistics/legs/${legId}/door-arrived`, {})
+      .pipe(map(r => r.data));
+  }
+
+  entregarSinDevolucion(legId: string, dto: { photoUrl: string; noReturnConfirmed: boolean; notes?: string }): Observable<TramoEnvioBackend> {
+    return this.http.post<RespuestaBackend<TramoEnvioBackend>>(`${this.base}/logistics/legs/${legId}/deliver`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  reportarIncidente(dto: {
+    legId?: string; batchId?: string; orderId?: string; courierId?: string;
+    incidentType: 'crash' | 'robbery' | 'breakdown' | 'door_absent' | 'store_closed';
+    photoUrl?: string; notes?: string;
+  }): Observable<IncidenteRepartoBackend> {
+    return this.http.post<RespuestaBackend<IncidenteRepartoBackend>>(`${this.base}/logistics/incidents`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  incidentesReparto(): Observable<IncidenteRepartoBackend[]> {
+    return this.http.get<RespuestaBackend<IncidenteRepartoBackend[]>>(`${this.base}/logistics/incidents`)
+      .pipe(map(r => r.data));
+  }
+
+  autorizarReceptor(orderId: string, dto: { name: string; dni: string }): Observable<unknown> {
+    return this.http.post<RespuestaBackend<unknown>>(`${this.base}/logistics/orders/${orderId}/authorized-receiver`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  overrideTanda(batchId: string, dto: { status: 'open' | 'closed' | 'dispatched' | 'frozen'; reason: string }): Observable<TandaBackend> {
+    return this.http.post<RespuestaBackend<TandaBackend>>(`${this.base}/logistics/batches/${batchId}/override`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  // ── Gobierno, parámetros dinámicos, auditoría y telemetría (#38, #50–#53) ──
+  parametrosOperativos(): Observable<ParametroAdminBackend[]> {
+    return this.http.get<RespuestaBackend<ParametroAdminBackend[]>>(`${this.base}/governance/settings`)
+      .pipe(map(r => r.data));
+  }
+
+  guardarParametro(key: string, value: unknown): Observable<ParametroAdminBackend> {
+    return this.http.put<RespuestaBackend<ParametroAdminBackend>>(`${this.base}/governance/settings/${key}`, {
+      valueJson: { value },
+    }).pipe(map(r => r.data));
+  }
+
+  arancelesAdmin(): Observable<{ id: string; origin_city: string; destination_city: string; base_fare: number; per_kg: number; estimated_hours: number }[]> {
+    return this.http.get<RespuestaBackend<{ id: string; origin_city: string; destination_city: string; base_fare: number; per_kg: number; estimated_hours: number }[]>>(`${this.base}/governance/tariffs`)
+      .pipe(map(r => r.data));
+  }
+
+  actualizarArancel(tariffId: string, dto: { baseFare: number; perKg: number; estimatedHours: number }): Observable<unknown> {
+    return this.http.put<RespuestaBackend<unknown>>(`${this.base}/governance/tariffs/${tariffId}`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  auditoriaAdmin(): Observable<{ logs: unknown[]; incidents: IncidenteRepartoBackend[]; temporaryProfiles: unknown[] }> {
+    return this.http.get<RespuestaBackend<{ logs: unknown[]; incidents: IncidenteRepartoBackend[]; temporaryProfiles: unknown[] }>>(`${this.base}/governance/audit`)
+      .pipe(map(r => r.data));
+  }
+
+  registrarSancion(dto: { eventType: string; actorId?: string; actorRole?: string; severity: 'info' | 'warning' | 'critical'; detail: Record<string, unknown> }): Observable<unknown> {
+    return this.http.post<RespuestaBackend<unknown>>(`${this.base}/governance/audit/sanctions`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  metricasAdmin(): Observable<MetricasAdminBackend> {
+    return this.http.get<RespuestaBackend<MetricasAdminBackend>>(`${this.base}/governance/metrics`)
+      .pipe(map(r => r.data));
+  }
+
+  liquidacionesAdmin(): Observable<LiquidacionAdminBackend[]> {
+    return this.http.get<RespuestaBackend<LiquidacionAdminBackend[]>>(`${this.base}/governance/settlements`)
+      .pipe(map(r => r.data));
+  }
+
+  generarLiquidacion(dto: { vendorId: string; periodLabel: string; commissionPct?: number }): Observable<LiquidacionAdminBackend> {
+    return this.http.post<RespuestaBackend<LiquidacionAdminBackend>>(`${this.base}/governance/settlements/generate`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  // ── Reembolsos y saldos a favor ──
+  crearReembolso(dto: {
+    orderId: string; buyerId?: string; resolutionType: 'refund_transfer' | 'store_credit';
+    reason: 'stock_break' | 'no_offers' | 'overpayment' | 'discrepancy' | 'cancelled';
+    amount: number; notes?: string;
+  }): Observable<ReembolsoBackend> {
+    return this.http.post<RespuestaBackend<ReembolsoBackend>>(`${this.base}/payments/refunds`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  reembolsosPendientes(): Observable<ReembolsoBackend[]> {
+    return this.http.get<RespuestaBackend<ReembolsoBackend[]>>(`${this.base}/payments/refunds/pending`)
+      .pipe(map(r => r.data));
+  }
+
+  resolverReembolso(refundId: string, dto: {
+    status: 'approved' | 'rejected' | 'completed'; proofUrl?: string; notes?: string;
+  }): Observable<ReembolsoBackend> {
+    return this.http.post<RespuestaBackend<ReembolsoBackend>>(`${this.base}/payments/refunds/${refundId}/resolve`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  // ── Mecánicos habilitados, permisos y alta temporal ──
   mecanicos(): Observable<MecanicoBackend[]> {
     return this.http.get<RespuestaBackend<MecanicoBackend[]>>(`${this.base}/mechanics/`)
       .pipe(map(r => r.data));
   }
 
-  /** Crea un token de acceso de 48h y le avisa al mecánico (WhatsApp simulado). */
+  crearMecanico(dto: {
+    email: string; password: string; fullName: string; businessName?: string; phone?: string; city?: string;
+  }): Observable<MecanicoBackend> {
+    return this.http.post<RespuestaBackend<MecanicoBackend>>(`${this.base}/mechanics/`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  autorizacionesMecanico(filtros: { ownerId?: string; mechanicId?: string; vehicleId?: string } = {}): Observable<AutorizacionMecanicoBackend[]> {
+    const params: Record<string, string> = {};
+    if (filtros.ownerId) params['ownerId'] = filtros.ownerId;
+    if (filtros.mechanicId) params['mechanicId'] = filtros.mechanicId;
+    if (filtros.vehicleId) params['vehicleId'] = filtros.vehicleId;
+    return this.http.get<RespuestaBackend<AutorizacionMecanicoBackend[]>>(`${this.base}/mechanics/authorizations`, { params })
+      .pipe(map(r => r.data));
+  }
+
+  otorgarAutorizacion(dto: { vehicleId: string; ownerId?: string; mechanicId: string; hours?: number }): Observable<AutorizacionMecanicoBackend> {
+    return this.http.post<RespuestaBackend<AutorizacionMecanicoBackend>>(`${this.base}/mechanics/authorizations`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  revocarAutorizacion(authId: string, ownerId?: string): Observable<AutorizacionMecanicoBackend> {
+    const params: Record<string, string> = ownerId ? { ownerId } : {};
+    return this.http.post<RespuestaBackend<AutorizacionMecanicoBackend>>(`${this.base}/mechanics/authorizations/${authId}/revoke`, {}, { params })
+      .pipe(map(r => r.data));
+  }
+
+  altaTemporalVehiculo(dto: {
+    mechanicId?: string; ownerName: string; ownerPhone?: string; city?: string;
+    licensePlate: string; brand: string; model: string; year: number;
+    vin?: string; engineDetails?: string; greenCardUrl?: string; hours?: number;
+  }): Observable<{ owner: unknown; vehicle: VehiculoBackend; authorization: AutorizacionMecanicoBackend }> {
+    return this.http.post<RespuestaBackend<{ owner: unknown; vehicle: VehiculoBackend; authorization: AutorizacionMecanicoBackend }>>(
+      `${this.base}/mechanics/temporary-vehicles`, dto)
+      .pipe(map(r => r.data));
+  }
+
+  /** Crea un token de acceso de 48h y deja el aviso dentro del panel. */
   delegar(dto: {
     partsRequestId: string; mechanicName: string; mechanicPhone: string; durationHours?: number;
   }): Observable<DelegacionBackend> {

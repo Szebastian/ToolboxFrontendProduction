@@ -115,6 +115,9 @@ export class RepuestosSugeridosComponent implements OnInit {
 
   readonly seleccionadas = this.q.piezasSeleccionadas;
 
+  /** Foto de muestra que adjuntó el cliente en el flujo de necesidad. */
+  readonly fotoCliente = this.q.fotoCliente;
+
   /** Catálogo real de la red: base del flujo progresivo por categorías. */
   readonly frecuentes = signal<RepuestoCandidato[]>([]);
   readonly cargandoFrecuentes = signal(true);
@@ -132,6 +135,7 @@ export class RepuestosSugeridosComponent implements OnInit {
   readonly filtroOpciones = signal('');
   readonly piezasSugeridas = signal<RepuestoCandidato[]>([]);
   readonly cargandoPiezasSugeridas = signal(false);
+  readonly mostrarTodosSistemas = signal(false);
 
   readonly totalCoincidencias = computed(() => this.catalogo.resultados().length);
 
@@ -144,6 +148,15 @@ export class RepuestosSugeridosComponent implements OnInit {
       normalizarTexto(c.name).includes(texto)
       || c.subcategories.some(s => normalizarTexto(s.name).includes(texto)));
   });
+
+  /** Progresivo: 6 sistemas principales; el filtro siempre muestra todas las coincidencias. */
+  readonly sistemasVisibles = computed(() => {
+    if (this.filtroOpciones().trim() || this.mostrarTodosSistemas()) return this.sistemas();
+    return this.sistemas().slice(0, 6);
+  });
+
+  readonly etiquetaVerSistemas = computed(() =>
+    this.mostrarTodosSistemas() ? 'Ver menos ↑' : `Ver las ${this.arbol().length} ↓`);
 
   readonly subcategorias = computed(() => {
     const sistema = this.sistemaSeleccionado();
@@ -228,6 +241,20 @@ export class RepuestosSugeridosComponent implements OnInit {
 
   onFiltroOpciones(event: Event): void {
     this.filtroOpciones.set((event.target as HTMLInputElement).value);
+  }
+
+  toggleSistemas(): void {
+    this.mostrarTodosSistemas.update(v => !v);
+  }
+
+  /** Subtítulo derivado de la taxonomía real: nunca inventamos descripciones. */
+  resumenSistema(sistema: CategoriaTaxonomia): string {
+    const nombres = sistema.subcategories.slice(0, 3).map(s => s.name);
+    return nombres.length ? nombres.join(' · ') : 'Sin subcategorías disponibles';
+  }
+
+  verMiLista(): void {
+    void this.router.navigate(['/mi-lista']);
   }
 
   elegirSistema(sistema: CategoriaTaxonomia): void {
@@ -360,6 +387,26 @@ export class RepuestosSugeridosComponent implements OnInit {
     void this.router.navigate(['/mi-lista']);
   }
 
+  /** Sin coincidencias de catálogo, la descripción libre igual se envía al
+   *  mostrador: no hace falta un código para pedir cotización. */
+  pedirConDescripcion(): void {
+    const texto = this.descripcion().trim();
+    if (!texto) return;
+    const pieza: RepuestoCandidato = {
+      id: 'libre-' + normalizarTexto(texto).replace(/\s+/g, '-'),
+      nombre: texto,
+      descripcionTecnica: 'Consulta libre · el mostrador interpreta la descripción',
+      marca: '',
+      compatibilidad: [],
+      stockLocal: false,
+      precioRango: 'A cotizar',
+      fuente: 'toolbox-backend',
+    };
+    this.q.set(texto, 'sugeridos');
+    this.q.setPiezas([pieza]);
+    void this.router.navigate(['/mi-lista']);
+  }
+
   abrirIdentificacion(): void {
     void this.router.navigate(['/identificacion-necesidad'], {
       queryParams: {
@@ -378,6 +425,11 @@ export class RepuestosSugeridosComponent implements OnInit {
   onImgError(event: Event): void {
     const img = event.target as HTMLImageElement;
     if (!img.src.endsWith('/img/rep-filtro.jpg')) img.src = '/img/rep-filtro.jpg';
+  }
+
+  /** Si la foto de muestra del cliente no carga, se deja sólo el texto. */
+  onFotoClienteError(event: Event): void {
+    (event.target as HTMLImageElement).style.display = 'none';
   }
 
   private async cargarTaxonomia(): Promise<void> {

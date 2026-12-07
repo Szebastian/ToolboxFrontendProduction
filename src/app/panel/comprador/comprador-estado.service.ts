@@ -385,7 +385,7 @@ export class CompradorEstadoService implements OnDestroy {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
     }
-    this.notaRuta.set('Enlace de rastreo copiado para enviar por WhatsApp');
+    this.notaRuta.set('Enlace de rastreo copiado');
     setTimeout(() => this.notaRuta.set(null), 3500);
   }
 

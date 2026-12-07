@@ -190,15 +190,12 @@ import { COMPRADOR_STYLES } from './comprador-styles';
                     </div>
                   </div>
 
-                  <!-- Direct Contact Actions -->
+                  <!-- Coordinación dentro del panel (sin teléfono ni WhatsApp) -->
                   <div class="flex items-center gap-2">
-                    <a href="tel:+542804558899" class="p-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white transition border border-white/10" title="Llamar al cadete">
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                    </a>
-                    <a href="https://wa.me/5492804558899?text=Hola%20Marcos,%20estoy%20esperando%20el%20paquete%20en%20Pellegrini%201240" target="_blank" class="px-4 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-bold text-xs transition flex items-center gap-2 shadow-lg active:scale-95">
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-                      <span>WhatsApp Cadete</span>
-                    </a>
+                    <span class="px-4 py-2.5 rounded-2xl bg-white/10 text-stone-200 font-bold text-xs border border-white/10 flex items-center gap-2">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+                      <span>Avisos en este panel</span>
+                    </span>
                   </div>
                 </div>
 

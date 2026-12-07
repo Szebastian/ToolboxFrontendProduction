@@ -114,10 +114,10 @@
               <p class="text-[11px] text-stone-400 font-mono mt-1">Este email será tu identificador para iniciar sesión.</p>
             </div>
 
-            <!-- WhatsApp + Contraseña -->
+            <!-- Teléfono + Contraseña -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-mono uppercase text-stone-300 font-bold mb-1.5">WhatsApp (avisos de precios) *</label>
+                <label class="block text-xs font-mono uppercase text-stone-300 font-bold mb-1.5">Teléfono de contacto *</label>
                 <div class="relative">
                   <input type="tel" [ngModel]="whatsapp()" (ngModelChange)="whatsapp.set($event)" placeholder="Ej: 280 442-8812" class="w-full bg-black/60 border border-white/20 focus:border-amber-400 rounded-2xl pl-11 pr-4 py-3.5 text-sm sm:text-base text-white placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400/20 font-medium" />
                   <svg class="w-5 h-5 text-emerald-400 absolute left-3.5 top-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg>
@@ -366,7 +366,7 @@
               </div>
               <h3 class="text-base font-extrabold text-white truncate">{{ nombreCompleto() }}</h3>
               <p class="text-xs text-stone-300 font-mono truncate">{{ email() || 'tu&#64;correo.com' }}</p>
-              <p class="text-xs text-stone-400 font-mono">WhatsApp: {{ whatsapp() || '—' }}</p>
+              <p class="text-xs text-stone-400 font-mono">Teléfono: {{ whatsapp() || '—' }}</p>
             </div>
 
             <div class="p-5 rounded-3xl bg-white/[0.03] border border-amber-400/60 space-y-2">

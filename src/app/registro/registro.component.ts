@@ -83,7 +83,7 @@ export class RegistroComponent {
       case 1:
         return {
           titulo: 'Paso 1 de 3: Creá tu Usuario y Contraseña',
-          hint: 'Ingresá tu correo, contraseña segura y tu WhatsApp para recibir las ofertas de repuestos.',
+          hint: 'Ingresá tu correo, contraseña segura y un teléfono de contacto. Las ofertas llegan a tu panel.',
           pct: 33,
           botones: [true, false, false] as boolean[],
           btnSiguiente: 'Continuar: Sacar Foto a Cédula',

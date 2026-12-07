@@ -2,11 +2,12 @@ import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RolBadgeComponent } from '../rol-badge.component';
+import { AdminPagosComponent } from './admin-pagos.component';
 import * as L from 'leaflet';
 import { HeatLayer } from 'leaflet.heat';
 
 // ── Tipos ──
-type Vista = 'dashboard' | 'demanda' | 'comercios' | 'cobertura' | 'incompatibilidades' | 'solicitudes' | 'facturacion' | 'usuarios' | 'logistica';
+type Vista = 'dashboard' | 'demanda' | 'comercios' | 'cobertura' | 'incompatibilidades' | 'solicitudes' | 'facturacion' | 'usuarios' | 'logistica' | 'pagos';
 type CiudadKey = 'trelew' | 'madryn' | 'comodoro' | 'rawson' | 'neuquen';
 
 interface CiudadInfo { label: string; pill: string; radio: string; }
@@ -66,7 +67,7 @@ const DEMANDA_INICIAL: DemandaItem[] = [
 @Component({
   selector: 'app-panel-admin',
   standalone: true,
-  imports: [FormsModule, RolBadgeComponent],
+  imports: [FormsModule, RolBadgeComponent, AdminPagosComponent],
   templateUrl: './panel-admin.component.html',
   styleUrl: './panel-admin.component.css',
 })
@@ -90,6 +91,7 @@ export class PanelAdminComponent implements OnDestroy {
     { id: 'cobertura', titulo: 'Mapa de Calor', sub: 'Cobertura regional', subClase: 'text-cyan-300', iconoClase: 'text-cyan-400' },
     { id: 'incompatibilidades', titulo: 'Incompatibilidades', sub: 'Disputas de calce', subClase: 'text-rose-300', iconoClase: 'text-rose-400' },
     { id: 'solicitudes', titulo: 'Auditoría', sub: 'VINs, tokens y calce', subClase: 'text-stone-400', iconoClase: '' },
+    { id: 'pagos', titulo: 'Pagos', sub: 'Comprobantes y tandas', subClase: 'text-cyan-300', iconoClase: 'text-cyan-400' },
     { id: 'facturacion', titulo: 'Facturación', sub: 'Comisión 3% y CBU', subClase: 'text-stone-400', iconoClase: '' },
     { id: 'usuarios', titulo: 'Usuarios', sub: 'Cédulas verdes y reclamos', subClase: 'text-stone-400', iconoClase: '' },
     { id: 'logistica', titulo: 'Flota de Motos', sub: 'Cadetería en ruta', subClase: 'text-stone-400', iconoClase: '' },

@@ -1,0 +1,479 @@
+<!-- HEADER MINIMALISTA -->
+<header class="w-full pt-8 sm:pt-9 px-6 sm:px-12 z-50">
+  <div class="max-w-6xl mx-auto h-12 flex items-center justify-between">
+    <a routerLink="/" class="h-11 flex items-center gap-3 group px-1 min-w-0" aria-label="Volver al inicio">
+      <span class="w-10 h-10 rounded-2xl bg-[#171412] p-1 border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)] flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 group-hover:border-amber-400/40 transition-all duration-300">
+        <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-xl" />
+      </span>
+      <span class="text-base font-extrabold tracking-tight text-[#171412] group-hover:text-black transition leading-none truncate">
+        Toolbox Patagonia
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <a routerLink="/cliente" class="camino-user-pill min-h-11 flex items-center gap-2.5 pl-2 pr-3.5 rounded-full cursor-pointer">
+        <span class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-amber-600 via-orange-500 to-amber-300 p-0.5 flex items-center justify-center shrink-0">
+          <span class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-amber-300 font-bold text-xs font-mono">{{ iniciales }}</span>
+          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#14110F]" aria-hidden="true"></span>
+        </span>
+        <span class="hidden sm:flex flex-col text-left">
+          <span class="text-white text-xs font-bold leading-none truncate max-w-32">{{ nombreUsuario }}</span>
+          <span class="text-[9px] text-stone-400 font-mono tracking-wider uppercase leading-none mt-1">Panel Cliente</span>
+        </span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- CONTENIDO PRINCIPAL -->
+<main class="buscar-main flex-1 flex flex-col items-center px-4 sm:px-6 pt-5 pb-24 max-w-5xl mx-auto w-full space-y-5">
+
+  <!-- VOLVER + MODO DE BÚSQUEDA -->
+  <div class="w-full flex flex-wrap items-center justify-between gap-3">
+    <a routerLink="/" class="buscar-back min-h-11 inline-flex items-center gap-2 px-3.5 rounded-full text-xs font-bold">
+      ← Inicio
+    </a>
+
+    <div class="role-pill" role="group" aria-label="Tipo de búsqueda">
+      <button type="button" class="role-btn" [class.role-on]="!modoMecanico()"
+              [attr.aria-pressed]="!modoMecanico()" (click)="toggleModoMecanico(false)">Busco yo</button>
+      <button type="button" class="role-btn" [class.role-on]="modoMecanico()"
+              [attr.aria-pressed]="modoMecanico()" (click)="toggleModoMecanico(true)">Soy mecánico</button>
+    </div>
+  </div>
+
+  <!-- CONTEXTO DE COMPATIBILIDAD -->
+  @if (vin) {
+    <span class="nec-context-pill inline-flex items-center gap-2.5 min-h-11 px-4 py-2 rounded-full text-xs max-w-full">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399] shrink-0" aria-hidden="true"></span>
+      <span class="font-bold text-white truncate">{{ etiquetaVehiculo() }}</span>
+      <span class="text-stone-400 font-mono text-[10px] shrink-0">VIN aplicado</span>
+    </span>
+  } @else {
+    <label class="nec-context-pill auto-pill inline-flex items-center gap-2.5 min-h-11 px-4 py-2 rounded-full text-xs cursor-pointer max-w-full">
+      <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0" aria-hidden="true"></span>
+      <span class="text-stone-300 shrink-0">Compatibilidad:</span>
+      <select [ngModel]="autoIdx()" (ngModelChange)="cambiarAuto($event)"
+              aria-label="Elegí el vehículo para la compatibilidad" class="auto-select">
+        @for (a of autos; track a.corto; let i = $index) {
+          <option [value]="i">{{ a.nombreLargo }} {{ a.resumen }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  <!-- BARRA ÚNICA TIPO SPOTLIGHT: TEXTO + FOTO + BUSCAR -->
+  <div class="w-full space-y-3">
+    <div class="spotlight-bar rounded-3xl p-2 sm:p-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div class="flex items-center gap-3 flex-1 px-3 py-1.5 min-w-0">
+          <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"></path>
+          </svg>
+          <input
+            #input
+            id="searchInput"
+            type="text"
+            [value]="texto"
+            (input)="onTextoChange($any($event.target).value)"
+            (keydown.enter)="buscarAhora()"
+            placeholder="Ej: pastillas de freno, no arranca, o código OEM..."
+            aria-label="Describí la pieza o lo que hace el auto"
+            autocomplete="off"
+            class="w-full min-h-11 bg-transparent text-sm sm:text-base font-semibold text-white placeholder-stone-400 focus:outline-none" />
+          @if (texto) {
+            <button type="button" (click)="limpiar(input)" aria-label="Limpiar búsqueda"
+                    class="spot-clear min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0">✕</button>
+          }
+        </div>
+
+        <div class="spot-actions flex items-center justify-end gap-2 px-1 sm:px-0">
+          <input #fotoInput type="file" accept="image/*" capture="environment" (change)="onFoto($event)"
+                 class="hidden" aria-label="Adjuntar una foto de la pieza o del problema" />
+          <button type="button" (click)="fotoInput.click()" class="spot-foto min-h-11 px-3.5 rounded-2xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                  title="Adjuntar una foto de la pieza o del problema">
+            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            <span>Foto</span>
+          </button>
+          <button type="button" (click)="buscarAhora()" class="spot-buscar min-h-11 px-5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-1.5 shrink-0">
+            <span>Buscar</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      @if (fotoError()) {
+        <p class="px-3 pb-2 text-xs font-mono text-rose-300" role="alert">{{ fotoError() }}</p>
+      }
+
+      @if (fotoPreview(); as foto) {
+        <div class="spot-photo-pill mt-2 mx-1 mb-1 flex items-center justify-between gap-3 px-3.5 py-2 rounded-2xl text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img [src]="foto" alt="Foto adjunta por el comprador" class="w-8 h-8 rounded-lg object-cover shrink-0" />
+            <span class="font-bold truncate">Foto adjunta · se envía con tu consulta</span>
+          </div>
+          <button type="button" (click)="quitarFoto()" class="min-h-11 px-2 text-stone-300 hover:text-white font-mono cursor-pointer shrink-0">Quitar ✕</button>
+        </div>
+      }
+    </div>
+
+    <!-- ATAJOS DE BÚSQUEDA -->
+    @if (!buscado()) {
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+        <span class="text-[#171412]/70 font-semibold">Probá con:</span>
+        @for (s of sugerencias; track s) {
+          <button type="button" (click)="buscarSugerencia(s)" class="idle-chip min-h-11 px-3 rounded-full font-semibold cursor-pointer transition">{{ s }}</button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- ESTADO INICIAL -->
+  @if (!buscado()) {
+    <section class="idle">
+      <p class="idle-kicker">Catálogo Toolbox · 14 rubros</p>
+      <h1 class="idle-title">¿Qué repuesto llevará tu<br /><span>{{ nombreCorto() }}</span>?</h1>
+      <p class="idle-sub">Escribí por pieza, código OEM o medida. Si no sabés el nombre, describí lo que hace el auto.</p>
+      <a routerLink="/identificacion-necesidad" class="idle-alt min-h-11">No sé qué pieza es · describir el problema →</a>
+    </section>
+  }
+
+  <!-- CARGANDO -->
+  @if (buscado() && cargando()) {
+    <p class="buscar-loading" role="status">Buscando en el catálogo…</p>
+  }
+
+  <!-- RESULTADOS DE UN SÍNTOMA: NO SE ADIVINA EL REPUESTO -->
+  @if (buscado() && !cargando() && esSintoma()) {
+    <section class="symptom-head">
+      <span class="symptom-kicker">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#171412]" aria-hidden="true"></span>
+        Búsqueda por síntoma · {{ etiquetaVehiculo() }}
+      </span>
+      <h1>«{{ sintomaOriginal() || texto }}» puede tener varias causas</h1>
+      <p>
+        Para no comprar un repuesto equivocado, podés pedirle diagnóstico a un mecánico
+        o acotar la falla según lo que hace el auto.
+      </p>
+    </section>
+
+    <!-- CAMINO 1: DELEGAR AL MECÁNICO -->
+    <section class="mechanic-card">
+      <div class="mechanic-copy">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="mechanic-tag">Recomendado si no sabés cuál es la falla</span>
+          <span class="mechanic-meta">· Talleres de la red Toolbox</span>
+        </div>
+        <h2>No compres a ciegas: consultá a un mecánico</h2>
+        <p>
+          Un mecánico revisa tu {{ nombreCorto() }}, confirma la causa real y te arma la lista
+          de repuestos para que pidas cotización sin equivocarte.
+        </p>
+      </div>
+      <div class="mechanic-action">
+        <button type="button" (click)="abrirMecanicos()" class="mechanic-btn min-h-12">
+          Consultar a un mecánico →
+        </button>
+        <span>El mecánico define la lista de piezas</span>
+      </div>
+    </section>
+
+    <!-- CAMINO 2: TRIAJE POR LO OBSERVABLE -->
+    @if (guia(); as g) {
+      <section class="triage">
+        <div class="triage-head">
+          <h2>{{ preguntaGuia() }}</h2>
+          <p>{{ g.nota }}</p>
+        </div>
+        <div class="triage-grid">
+          @for (v of g.variantes; track v.clave) {
+            <button type="button" class="triage-card"
+                    [class.triage-on]="varianteActiva()?.clave === v.clave"
+                    [attr.aria-pressed]="varianteActiva()?.clave === v.clave"
+                    (click)="elegirVariante(v)">
+              <span class="triage-ic" aria-hidden="true">
+                <app-icono-sistema [nombre]="v.icono" [tamano]="20" />
+              </span>
+              <span class="triage-copy">
+                <span class="triage-context">{{ v.contexto }}</span>
+                <span class="triage-title">{{ v.etiqueta }}</span>
+                <span class="triage-detail">{{ v.detalle }}</span>
+              </span>
+              <span class="triage-foot">
+                <span>Ver posibles repuestos</span>
+                <span aria-hidden="true">→</span>
+              </span>
+            </button>
+          }
+        </div>
+      </section>
+    } @else {
+      <section class="triage-generic">
+        <h2>¿Querés acotarlo por sistema?</h2>
+        <p>El árbol de identificación te hace una pregunta por sistema y arma la consulta con tus palabras.</p>
+        <a routerLink="/identificacion-necesidad" [queryParams]="{ q: sintomaOriginal() || texto }"
+           class="triage-link min-h-11">Abrir el árbol de sistemas →</a>
+      </section>
+    }
+
+    <!-- RESULTADO DE LA VARIANTE ELEGIDA -->
+    @if (varianteActiva()) {
+      <section class="variant-result">
+        <div class="variant-head">
+          <div class="min-w-0">
+            <p class="variant-kicker">Consulta afinada</p>
+            <h2>{{ consultaMostrador() }}</h2>
+          </div>
+          <button type="button" (click)="quitarVariante()" class="variant-back min-h-11 px-3 rounded-full text-xs font-bold shrink-0">Cambiar</button>
+        </div>
+
+        @if (resultadosVisibles().length) {
+          <div class="results-monolith">
+            <app-resultados-catalogo
+              [resultados]="resultadosVisibles()"
+              [cargando]="cargando()"
+              [consulta]="varianteActiva()?.consulta || texto"
+              [etiquetaConfianza]="etiquetaConfianza()"
+              [mensajeConfianza]="confianza()?.mensaje || ''"
+              mensajeVacio="Sin repuestos compatibles con esta búsqueda."
+              presentacion="lista"
+              (elegir)="elegir($event)" />
+          </div>
+        } @else {
+          <div class="libre-card">
+            <p class="libre-kicker">Descripción para el mostrador</p>
+            <p class="libre-title">«{{ consultaMostrador() }}»</p>
+            <p class="libre-copy">No hace falta un código: el mostrador recibe esta descripción y te responde con una cotización.</p>
+            <div class="libre-actions">
+              <button type="button" (click)="pedirConDescripcion()" class="libre-cta min-h-12">
+                Pedir cotización con esta descripción →
+              </button>
+              <a routerLink="/identificacion-necesidad" [queryParams]="{ q: consultaMostrador() }"
+                 class="libre-alt min-h-11">Aclarar la pieza →</a>
+            </div>
+          </div>
+        }
+      </section>
+    } @else {
+      <div class="libre-card">
+        <p class="libre-kicker">Tu consulta para el mostrador</p>
+        <p class="libre-title">«{{ consultaMostrador() }}»</p>
+        <p class="libre-copy">
+          No hace falta un código: los mostradores reciben esta descripción y te responden
+          con una cotización. La foto también viaja con la consulta si la adjuntaste.
+        </p>
+        <div class="libre-actions">
+          <button type="button" (click)="pedirConDescripcion()" class="libre-cta min-h-12">
+            Pedir cotización con esta descripción →
+          </button>
+          <a routerLink="/identificacion-necesidad" [queryParams]="{ q: consultaMostrador() }"
+             class="libre-alt min-h-11">Aclarar la pieza →</a>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- RESULTADOS DE UNA PIEZA CONCRETA -->
+  @if (buscado() && !cargando() && !esSintoma()) {
+    <section class="res-head">
+      <h1>Resultados para «<span>{{ texto }}</span>»</h1>
+      @if (resultadosVisibles().length) {
+        <p class="res-sub">
+          ✓ {{ resultadosVisibles().length }} resultado{{ resultadosVisibles().length === 1 ? '' : 's' }}
+          del catálogo para {{ etiquetaVehiculo() }} — foto y fuente.
+        </p>
+      } @else {
+        <p class="res-sub">Sin coincidencias en el catálogo para {{ etiquetaVehiculo() }}.</p>
+      }
+      @if (mercadoLibreUrl() && resultadosVisibles().length) {
+        <a class="ml-link min-h-11" [href]="mercadoLibreUrl()" target="_blank" rel="noopener noreferrer"
+           title="Abre el listado público de Mercado Libre para esta búsqueda y este auto">
+          Ver listado completo en Mercado Libre ↗
+        </a>
+      }
+    </section>
+
+    @if (chipsSugeridos().length) {
+      <div class="alt-chips">
+        <span>¿Buscabas otra cosa?</span>
+        @for (chip of chipsSugeridos(); track chip.consulta) {
+          <button type="button" (click)="usarChip(chip)">{{ chip.etiqueta }}</button>
+        }
+      </div>
+    }
+
+    @if (resultadosVisibles().length) {
+      <div class="results-monolith">
+        <app-resultados-catalogo
+          [resultados]="resultadosVisibles()"
+          [cargando]="cargando()"
+          [consulta]="texto"
+          [etiquetaConfianza]="etiquetaConfianza()"
+          [mensajeConfianza]="confianza()?.mensaje || ''"
+          mensajeVacio="Sin repuestos compatibles con tu búsqueda."
+          presentacion="lista"
+          (elegir)="elegir($event)" />
+      </div>
+    } @else {
+      <div class="libre-card">
+        <p class="libre-kicker">Tu consulta para el mostrador</p>
+        <p class="libre-title">«{{ texto }}»</p>
+        <p class="libre-copy">
+          No hace falta un código: el mostrador recibe esta descripción y te responde con
+          una cotización. Si tenés una foto de la pieza, adjuntala arriba.
+        </p>
+        <div class="libre-actions">
+          <button type="button" (click)="pedirConDescripcion()" class="libre-cta min-h-12">
+            Pedir cotización con esta descripción →
+          </button>
+          <a routerLink="/identificacion-necesidad" [queryParams]="{ q: texto }"
+             class="libre-alt min-h-11">No estoy seguro · aclarar la pieza →</a>
+        </div>
+      </div>
+    }
+  }
+
+  @if (confirmacion()) {
+    <div class="aviso-ok" role="status">{{ confirmacion() }}</div>
+  }
+  @if (errorSolicitud()) {
+    <div class="aviso-error" role="alert">{{ errorSolicitud() }}</div>
+  }
+</main>
+
+<!-- FOOTER MINIMALISTA -->
+<footer class="mt-auto shrink-0 w-full py-5 px-8 border-t border-stone-900/10 text-xs text-stone-950 font-mono font-medium">
+  <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+    <div class="font-bold text-stone-950">Toolbox Patagonia · Trelew &amp; Valle</div>
+    <div class="flex items-center gap-3 text-stone-950 font-semibold">
+      <span>Orientación asistida</span>
+      <span>·</span>
+      <span>Sin diagnóstico final</span>
+    </div>
+  </div>
+</footer>
+
+<!-- HOJA DE MECÁNICOS: DELEGAR LA CONSULTA REAL -->
+@if (mecanicosAbierto()) {
+  <div class="sheet-backdrop" (click)="cerrarMecanicos()">
+    <section class="sheet" role="dialog" aria-modal="true" aria-label="Consultar a un mecánico" (click)="$event.stopPropagation()">
+      @if (delegacionHecha(); as d) {
+        <p class="tf-paso">Consulta enviada</p>
+        <h2>Le pasamos tu consulta a {{ d.nombre }}</h2>
+        <p class="mec-ok">
+          El mecánico recibe la descripción «{{ consultaMostrador() }}» y el vehículo de tu garaje.
+          Puede responderte con la lista de piezas.
+        </p>
+        <a class="mec-link min-h-12" [href]="d.link" target="_blank" rel="noopener noreferrer">
+          Abrir la ficha del mecánico ↗
+        </a>
+        <button type="button" class="sheet-secundaria" (click)="cerrarMecanicos()">Cerrar</button>
+      } @else {
+        <p class="tf-paso">Diagnóstico asistido</p>
+        <h2>Elegí un mecánico</h2>
+        <p class="mec-intro">Le enviamos la descripción y el vehículo. No se compra nada hasta que el mecánico confirme la falla.</p>
+
+        @if (mecanicosCargando()) {
+          <p class="mec-estado">Cargando talleres…</p>
+        } @else if (!mecanicos().length) {
+          <p class="mec-estado">No hay mecánicos disponibles en este momento.</p>
+        } @else {
+          <div class="mec-list">
+            @for (m of mecanicos(); track m.id) {
+              <button type="button" class="mec-row min-h-14" [disabled]="delegando()" (click)="delegarA(m)">
+                <span class="mec-avatar" aria-hidden="true">{{ inicialesDe(m) }}</span>
+                <span class="mec-copy">
+                  <span class="mec-name">{{ m.business_name || m.full_name }}</span>
+                  <span class="mec-sub">{{ m.phone || 'Sin teléfono cargado' }}</span>
+                </span>
+                <span class="mec-go">{{ delegando() ? 'Enviando…' : 'Delegar →' }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (delegarError()) {
+          <p class="mec-error" role="alert">{{ delegarError() }}</p>
+        }
+        <button type="button" class="sheet-secundaria" (click)="cerrarMecanicos()">Volver al resultado</button>
+      }
+    </section>
+  </div>
+}
+
+<!-- RESUMEN CONFIRMABLE: NADA SE ENVÍA HASTA QUE EL COMPRADOR LO APRUEBE -->
+@if (resumenAbierto()) {
+  <div class="sheet-backdrop" (click)="cerrarResumen()">
+    <section class="sheet" role="dialog" aria-modal="true" aria-label="Resumen de la solicitud" (click)="$event.stopPropagation()">
+      <p class="tf-paso">Paso 2 · Confirmá antes de enviar</p>
+      <h2>¿Es este el repuesto?</h2>
+      <div class="sheet-resumen">
+        <p><strong>{{ seleccionado()?.nombre }}</strong></p>
+        @if (seleccionado()?.numeroOem) { <p>Código: {{ seleccionado()?.numeroOem }}</p> }
+        <p>Auto: {{ etiquetaVehiculo() }}</p>
+        <p>Cantidad: {{ analisis()?.quantity ?? 1 }}</p>
+        <p>Interpretación: {{ analisis()?.normalized || texto }}</p>
+        @if (fotoPreview()) { <img class="mini-foto" [src]="fotoPreview()" alt="Foto de muestra adjunta" /> }
+      </div>
+
+      <label class="tf-nota" for="foto-muestra">Adjuntá una foto de muestra (opcional)</label>
+      <input id="foto-muestra" type="file" accept="image/*" (change)="onFotoPieza($event)" />
+
+      <p class="tf-nota">¿Quién la busca?</p>
+      <div class="tipo-row">
+        <button type="button" class="tipo-btn" [class.tipo-activo]="destino() === 'comprador'" (click)="destino.set('comprador')">Yo</button>
+        <button type="button" class="tipo-btn" [class.tipo-activo]="destino() === 'mecanico'" (click)="cambiarDestino('mecanico')">Mi mecánico</button>
+      </div>
+      @if (destino() === 'mecanico') {
+        <select aria-label="Elegí el mecánico" [ngModel]="mecanicoId()" (ngModelChange)="mecanicoId.set($event)">
+          @for (m of mecanicos(); track m.id) {
+            <option [value]="m.id">{{ m.business_name || m.full_name }}</option>
+          }
+        </select>
+        @if (!mecanicos().length) { <p class="tf-nota">No hay mecánicos disponibles en este momento.</p> }
+      }
+
+      <button type="button" class="sheet-accion" [disabled]="enviando()" (click)="confirmarSolicitud()">
+        {{ enviando() ? 'Enviando…' : 'Confirmar y enviar solicitud' }}
+      </button>
+      <button type="button" class="sheet-secundaria" (click)="cerrarResumen()">Volver a corregir</button>
+    </section>
+  </div>
+}
+
+<!-- MENÚ INFERIOR MÓVIL: dock flotante idéntico al del home/comprador -->
+@if (rol() === 'comprador') {
+  <div class="home-mobile-bar" role="navigation" aria-label="Navegación del comprador">
+    <div class="jobs-dock dock-inner">
+      <nav class="dock-nav" aria-label="Navegación del comprador">
+        <a routerLink="/cliente" class="nav-item nav-claro" aria-label="Inicio">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9M5 10v10h4v-6h6v6h4V10"></path></svg>
+          <span class="t-micro">Inicio</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'garaje' }" class="nav-item" aria-label="Garaje">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9L2 12v4c0 .6.4 1 1 1h2m14 0a2 2 0 100 4 2 2 0 000-4zm-14 0a2 2 0 100 4 2 2 0 000-4z"></path></svg>
+          <span class="t-micro">Garaje</span>
+        </a>
+        <a routerLink="/buscar" class="nav-item nav-solicitar nav-active" aria-label="Solicitar repuestos — catálogo" aria-current="page">
+          <span class="nav-circle">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"></path></svg>
+          </span>
+          <span class="t-micro">Solicitar</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'solicitudes' }" class="nav-item" aria-label="Solicitudes">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+          <span class="t-micro">Solicitudes</span>
+        </a>
+        <a routerLink="/cliente" [queryParams]="{ vista: 'pedidos' }" class="nav-item" aria-label="Pedidos">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+          <span class="t-micro">Pedidos</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+}

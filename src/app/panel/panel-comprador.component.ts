@@ -25,9 +25,10 @@ import { COMPRADOR_STYLES } from './comprador/comprador-styles';
     `:host{display:block;min-height:100vh;font-family:'Plus Jakarta Sans',sans-serif}`,
     `@media (min-width: 768px) {
       :host {
-        background: radial-gradient(120% 90% at 50% -10%, #D49B7A 0%, #D9A07E 20%, #CF8E6C 45%, #8B4527 80%, #120B08 100%);
-        color: #F3F4F6;
-        min-height: 1024px;
+        background-color: #C88E62;
+        background-image: radial-gradient(ellipse 95% 85% at 50% -10%, #DDA072 0%, #CE8E5E 50%, #BD7C4D 100%);
+        color: #171412;
+        min-height: 100vh;
       }
     }`,
     `@media (max-width: 767px) {
@@ -40,7 +41,6 @@ import { COMPRADOR_STYLES } from './comprador/comprador-styles';
   template: `
     <!-- VISTA ESCRITORIO (>= 768px) -->
     <div class="hidden md:block">
-      <button (click)="volver()" style="position:fixed;bottom:14px;left:14px;z-index:40;margin:0;background:rgba(14,15,18,.65);color:#D6D3D1;border:1px solid rgba(255,255,255,.14);padding:7px 14px;border-radius:999px;font-weight:600;font-size:12px;font-family:'JetBrains Mono',monospace;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;transition:all .2s ease">← Volver</button>
       <app-comprador-panel />
       <app-comprador-destino />
       <app-comprador-pasarela />

@@ -113,7 +113,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 mb-0.5">
                     <span class="px-2 py-0.2 rounded bg-cyan-400 text-stone-950 text-[9px] font-mono font-black">1. OEM BOSCH GERMANY</span>
-                    <span class="text-[10px] font-mono text-emerald-400 font-bold">Stock Físico Confirmado</span>
+                    <span class="text-[10px] font-mono text-emerald-400 font-bold">Retiro coordinado</span>
                   </div>
                   <h3 class="text-sm font-bold text-white leading-tight truncate">Pastillas de Freno Delanteras Bosch (Pinza TRW)</h3>
                   <p class="text-xs font-mono text-stone-400 mt-0.5">Precio pieza: <strong class="text-cyan-300 font-black">&#36;{{ estado.precioM1Elegida() }}</strong> · Mostrador San Martín 450</p>

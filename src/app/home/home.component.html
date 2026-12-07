@@ -84,7 +84,7 @@
             <div class="px-3 pt-2.5 pb-2 text-[10px] font-mono font-bold tracking-widest text-stone-400 uppercase">Iniciar sesión como</div>
           }
           @for (rol of rolesSesion; track rol.id) {
-            <button (click)="iniciarSesionComo(rol.id, rol.destino)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/10 transition-colors text-left group" [class.bg-white/5]="rolSesion() === rol.id">
+            <button (click)="seleccionarRol(rol.id, rol.destino)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/10 transition-colors text-left group" [class.bg-white/5]="rolSesion() === rol.id">
               <div class="w-9 h-9 rounded-full bg-[#181412] border border-white/10 flex items-center justify-center text-xs font-bold font-mono shrink-0" [class]="rol.color">
                 {{ rol.inicial }}
               </div>
@@ -167,7 +167,7 @@
 
               <div class="py-1.5 space-y-1">
                 @for (rol of rolesSesion; track rol.id) {
-                  <button (click)="iniciarSesionComo(rol.id, rol.destino)" class="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-white/10 transition group text-stone-200 hover:text-white text-left">
+                  <button (click)="seleccionarRol(rol.id, rol.destino)" class="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-white/10 transition group text-stone-200 hover:text-white text-left">
                     <div class="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform" [class]="rol.chip">
                       @switch (rol.id) {
                         @case ('comprador') {
@@ -206,6 +206,132 @@
 
   </div>
 </header>
+
+<!-- SELECTOR DE PERFILES DE NEGOCIOS: entrada al mostrador del vendedor -->
+@if (perfilesTiendaAbiertos()) {
+  <div class="fixed inset-0 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-4"
+       role="dialog" aria-modal="true" aria-labelledby="tiendas-titulo">
+    <button type="button" (click)="cerrarPerfilesTienda()" aria-label="Cerrar selección de negocio"
+            class="absolute inset-0 bg-black/75 backdrop-blur-sm"></button>
+
+    <div class="relative w-full sm:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/15 bg-[#171412] text-stone-100 shadow-[0_30px_80px_rgba(0,0,0,0.7)]">
+      <div class="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 pt-5 pb-4 bg-[#171412]/95 backdrop-blur border-b border-white/10">
+        <div class="min-w-0">
+          <p class="text-[10px] font-mono uppercase tracking-[0.18em] text-amber-400 font-bold">Mostrador · modo prueba</p>
+          <h2 id="tiendas-titulo" class="text-xl font-extrabold tracking-tight text-white mt-1">Elegí un negocio</h2>
+          <p class="text-[11px] text-stone-400 mt-1">Cada perfil abre el mostrador con su identidad y su ciudad.</p>
+        </div>
+        <button type="button" (click)="cerrarPerfilesTienda()" aria-label="Cerrar"
+                class="w-11 h-11 rounded-2xl bg-white/5 hover:bg-white/15 text-stone-300 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-2.5">
+        @if (cargandoTiendasVendedor()) {
+          <p class="px-2 py-8 text-center text-xs font-mono text-stone-400" role="status">Cargando tiendas habilitadas…</p>
+        } @else if (errorTiendasVendedor()) {
+          <div class="px-2 py-6 text-center">
+            <p class="text-sm text-stone-300">{{ errorTiendasVendedor() }}</p>
+            <button type="button" (click)="cargarTiendasVendedor()"
+                    class="mt-4 min-h-11 px-5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#171412] text-xs font-extrabold cursor-pointer transition">
+              Reintentar
+            </button>
+          </div>
+        } @else {
+          @for (t of tiendasVendedor(); track t.id) {
+            <button type="button" (click)="entrarATienda(t)"
+                    class="w-full flex items-center gap-3 p-3.5 min-h-16 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-amber-400/50 text-left transition cursor-pointer group">
+              <span class="w-11 h-11 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 text-[#171412] font-black text-xs flex items-center justify-center shrink-0"
+                    aria-hidden="true">{{ inicialesTienda(t.name) }}</span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-bold text-white group-hover:text-amber-200 transition-colors truncate">{{ t.name }}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 text-[9px] font-mono font-bold uppercase tracking-wider">{{ perfilTienda(t) }}</span>
+                </span>
+                <span class="block text-[11px] text-stone-400 truncate mt-0.5">{{ t.address }}</span>
+              </span>
+              <span class="flex items-center gap-1 text-[10px] font-mono font-bold text-amber-300 shrink-0">
+                {{ t.city }} <span aria-hidden="true">→</span>
+              </span>
+            </button>
+          }
+        }
+      </div>
+
+      <div class="px-5 pb-5">
+        <p class="text-[10px] text-stone-500 leading-relaxed">
+          Datos reales de las tiendas con estado <span class="text-emerald-300 font-semibold">approved</span>.
+        </p>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- SELECTOR DE PERFILES DE TALLERES: entrada al panel del mecánico -->
+@if (perfilesMecanicoAbiertos()) {
+  <div class="fixed inset-0 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-4"
+       role="dialog" aria-modal="true" aria-labelledby="talleres-titulo">
+    <button type="button" (click)="cerrarPerfilesMecanico()" aria-label="Cerrar selección de taller"
+            class="absolute inset-0 bg-black/75 backdrop-blur-sm"></button>
+
+    <div class="relative w-full sm:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/15 bg-[#171412] text-stone-100 shadow-[0_30px_80px_rgba(0,0,0,0.7)]">
+      <div class="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 pt-5 pb-4 bg-[#171412]/95 backdrop-blur border-b border-white/10">
+        <div class="min-w-0">
+          <p class="text-[10px] font-mono uppercase tracking-[0.18em] text-lime-400 font-bold">Panel de taller · modo prueba</p>
+          <h2 id="talleres-titulo" class="text-xl font-extrabold tracking-tight text-white mt-1">Elegí un taller</h2>
+          <p class="text-[11px] text-stone-400 mt-1">Cada perfil abre el panel con su nombre y su ciudad.</p>
+        </div>
+        <button type="button" (click)="cerrarPerfilesMecanico()" aria-label="Cerrar"
+                class="w-11 h-11 rounded-2xl bg-white/5 hover:bg-white/15 text-stone-300 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-2.5">
+        @if (cargandoTalleres()) {
+          <p class="px-2 py-8 text-center text-xs font-mono text-stone-400" role="status">Cargando talleres habilitados…</p>
+        } @else if (errorTalleres()) {
+          <div class="px-2 py-6 text-center">
+            <p class="text-sm text-stone-300">{{ errorTalleres() }}</p>
+            <button type="button" (click)="cargarTalleres()"
+                    class="mt-4 min-h-11 px-5 rounded-full bg-lime-400 hover:bg-lime-300 text-[#171412] text-xs font-extrabold cursor-pointer transition">
+              Reintentar
+            </button>
+          </div>
+        } @else {
+          @for (t of talleresHabilitados(); track t.id) {
+            <button type="button" (click)="entrarATaller(t)"
+                    class="w-full flex items-center gap-3 p-3.5 min-h-16 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-lime-400/50 text-left transition cursor-pointer group">
+              <span class="w-11 h-11 rounded-xl bg-gradient-to-tr from-lime-600 via-emerald-500 to-lime-300 text-[#171412] font-black text-xs flex items-center justify-center shrink-0"
+                    aria-hidden="true">{{ inicialesTaller(t.business_name || t.full_name) }}</span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-bold text-white group-hover:text-lime-200 transition-colors truncate">{{ t.business_name || t.full_name }}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-lime-400/15 text-lime-300 text-[9px] font-mono font-bold uppercase tracking-wider">Taller habilitado</span>
+                </span>
+                <span class="block text-[11px] text-stone-400 truncate mt-0.5">{{ t.full_name }}{{ t.phone ? ' · ' + t.phone : '' }}</span>
+              </span>
+              <span class="flex items-center gap-1 text-[10px] font-mono font-bold text-lime-300 shrink-0">
+                {{ t.city || 'Sin ciudad' }} <span aria-hidden="true">→</span>
+              </span>
+            </button>
+          }
+        }
+      </div>
+
+      <div class="px-5 pb-5">
+        <p class="text-[10px] text-stone-500 leading-relaxed">
+          Datos reales de los perfiles con rol <span class="text-lime-300 font-semibold">mechanic</span>.
+        </p>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- DRAWER: LISTA DE REPUESTOS / SOLICITUD COMERCIAL -->
 <div [class.open]="verCarrito()" class="cart-drawer-backdrop" (click)="cerrarCarritoDrawer()"></div>
@@ -779,11 +905,11 @@
           </div>
           <div>
             <h3 class="text-sm font-bold text-white font-sans">Cotizaciones de Mostrador</h3>
-            <p class="text-xs text-stone-400 mt-1 font-sans leading-relaxed">Las casas de repuestos de tu ciudad cotizan con stock disponible en minutos, directo a tu teléfono y panel.</p>
+            <p class="text-xs text-stone-400 mt-1 font-sans leading-relaxed">Las casas de repuestos de tu ciudad cotizan en minutos, directo a tu teléfono y panel.</p>
           </div>
           <div class="text-[11px] text-emerald-400 font-bold flex items-center gap-1.5 pt-2 border-t border-white/5">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21.801 10A10 10 0 1117 3.335M9 11l3 3L22 4"></path></svg>
-            <span>Mejor precio asegurado</span>
+            <span>Comparás y elegís</span>
           </div>
         </div>
 
@@ -1381,7 +1507,7 @@
         <div class="space-y-4 font-mono text-xs">
           <div>
             <h3 class="text-base font-bold text-white tracking-tight font-sans">1. Creá tu cuenta de comprador</h3>
-            <p class="text-stone-400 text-[11px] mt-0.5">Ingresá tus datos para recibir presupuestos directos por WhatsApp y en tu panel.</p>
+            <p class="text-stone-400 text-[11px] mt-0.5">Ingresá tus datos para recibir presupuestos en tu panel.</p>
           </div>
 
           <div class="space-y-3">
@@ -1396,7 +1522,7 @@
                 <input type="email" id="signupEmail" required [(ngModel)]="regEmail" placeholder="Ej: martin@gmail.com" class="w-full bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl p-3 text-white text-xs focus:outline-none" />
               </div>
               <div class="space-y-1">
-                <label class="block text-stone-300 font-bold uppercase text-[10px]" for="signupPhone">WhatsApp (Para avisos):</label>
+                <label class="block text-stone-300 font-bold uppercase text-[10px]" for="signupPhone">Teléfono (avisos en el panel):</label>
                 <input type="tel" id="signupPhone" required [(ngModel)]="regWhatsapp" placeholder="Ej: 280 442-8812" class="w-full bg-black/80 border border-white/20 focus:border-emerald-400 rounded-xl p-3 text-emerald-300 text-xs focus:outline-none" />
               </div>
             </div>

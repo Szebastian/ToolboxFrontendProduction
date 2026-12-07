@@ -4,6 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { SupabaseService } from '../../../application/services/supabase.service';
 import { DemoApiService } from '../../../application/services/demo-api.service';
 import { usuarioSesion } from '../../../application/services/demo-api.service';
+import { CompradorRealComponent } from './comprador-real.component';
 import { setRolSesion } from '../../sesion';
 
 export interface CatalogItem {
@@ -88,7 +89,7 @@ type Sheet =
 @Component({
   selector: 'app-comprador-movil',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CompradorRealComponent],
   styles: [`
     :host {
       display: block;
@@ -221,6 +222,15 @@ type Sheet =
       <main class="space-y-3 max-w-md mx-auto">
 
         @if (vista() === 'solicitudes') {
+
+        <!-- FLUJO REAL (backend v2): solicitudes, cotizaciones y pedidos -->
+        <app-comprador-real />
+
+        <!-- MAQUETA DE EJEMPLO: datos de muestra, sólo para diseño -->
+        <div class="flex items-center gap-2 px-1">
+          <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40 t-micro font-bold">VISTA DE EJEMPLO</span>
+          <span class="t-micro text-stone-400">Datos de muestra — el flujo real está arriba.</span>
+        </div>
 
         <!-- 1. VEHÍCULO RESUMIDO -->
         <button type="button" (click)="openVehicleSheet()" class="jobs-monolith w-full text-left p-3 pb-3.5 text-white cursor-pointer active:scale-[0.99] transition hover:border-amber-400/40 flex items-center justify-between gap-2.5 group shadow-md">
@@ -469,7 +479,7 @@ type Sheet =
                         <div class="flex items-start justify-between gap-2 t-micro">
                           <span class="text-stone-300 flex items-center gap-1 min-w-0">
                             <svg aria-hidden="true" class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            <span class="truncate">Stock hoy · Garantía 6 meses</span>
+                            <span class="truncate">Garantía 6 meses · Retiro en local</span>
                           </span>
                           @if (item.isMadryn) {
                             <span class="text-right shrink-0">
@@ -1023,6 +1033,12 @@ type Sheet =
 
         } @else if (vista() === 'pedidos') {
 
+        <!-- Aviso: pedidos reales en Solicitudes -->
+        <button type="button" (click)="irASolicitudes()" class="w-full min-h-[44px] text-left rounded-2xl bg-cyan-400/10 border border-cyan-400/30 px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.99] transition cursor-pointer">
+          <span class="t-micro text-cyan-200 font-semibold">Los pedidos reales (backend v2) están en Solicitudes.</span>
+          <span class="t-micro font-bold text-cyan-300 shrink-0">Ver →</span>
+        </button>
+
         <!-- ═══ PEDIDOS ═══ -->
         <div class="pt-1 pb-0.5">
           <p class="t-micro font-bold text-amber-300 uppercase tracking-wider">Mis compras</p>
@@ -1286,7 +1302,7 @@ type Sheet =
                     </span>
                     <span class="min-w-0 flex-1 space-y-0.5">
                       <span class="flex items-center justify-between gap-2">
-                        <span class="t-body font-bold text-white">Pago acreditado y stock reservado</span>
+                        <span class="t-body font-bold text-white">Pago acreditado y pedido confirmado</span>
                         <span class="t-micro text-emerald-300 font-bold shrink-0 text-right">{{ entregaMomento(1) }}</span>
                       </span>
                       <span class="t-micro text-stone-400 leading-snug block">Las 3 casas confirmaron disponibilidad del repuesto.</span>
@@ -1405,7 +1421,7 @@ type Sheet =
                           {{ comboComplete() ? 'Listo' : 'En curso' }}
                         </span>
                       </div>
-                      <p class="t-micro text-stone-300 leading-snug">{{ comboCount() }} de 3 piezas elegidas. Usá “Pedir combo” para reservar el stock.</p>
+                      <p class="t-micro text-stone-300 leading-snug">{{ comboCount() }} de 3 piezas elegidas. Usá “Pedir combo” para sumar las 3.</p>
                     </div>
                   </div>
 
@@ -1417,15 +1433,15 @@ type Sheet =
                           <span class="t-body font-bold text-white">4. Avisos del pedido</span>
                           <span class="t-micro px-2 py-0.5 rounded-full bg-white/10 text-stone-300 font-bold border border-white/15 shrink-0">Activo</span>
                         </div>
-                        <p class="t-micro text-stone-300 leading-snug">Te avisamos por WhatsApp cuando el repuesto esté listo para retirar o en viaje.</p>
+                        <p class="t-micro text-stone-300 leading-snug">Te avisamos en tu panel cuando el repuesto esté listo para retirar o en viaje.</p>
                       </div>
                     </div>
 
                     <div class="space-y-1.5 pt-2 border-t border-white/10">
                       <label class="flex items-center justify-between gap-3 p-2 min-h-[44px] rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer">
                         <span class="min-w-0">
-                          <span class="t-body text-white font-bold block">Avisar por WhatsApp</span>
-                          <span class="t-micro text-stone-400">+54 9 280 441-2345 (Trelew)</span>
+                          <span class="t-body text-white font-bold block">Avisos en el panel</span>
+                          <span class="t-micro text-stone-400">Notificaciones dentro de Toolbox</span>
                         </span>
                         <input type="checkbox" checked class="w-5 h-5 accent-[#F5C342] rounded shrink-0">
                       </label>
@@ -1537,7 +1553,7 @@ type Sheet =
                 @if (congelarSeg() > 0) {
                   <div class="flex items-center gap-2 t-micro text-amber-300 bg-amber-400/5 border border-amber-400/25 rounded-xl px-3 py-2">
                     <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    <span>Precios congelados por <strong>{{ congelarTexto() }}</strong> min: las casas ya reservaron el stock.</span>
+                    <span>Precios congelados por <strong>{{ congelarTexto() }}</strong> min: las casas mantienen el precio mientras decidís.</span>
                   </div>
                 }
 
@@ -1632,7 +1648,7 @@ type Sheet =
                 <div class="space-y-2 pt-1">
                   <div class="p-3 rounded-xl bg-amber-400/5 border border-amber-400/25 t-micro text-amber-200 flex items-start gap-2">
                     <svg aria-hidden="true" class="w-4 h-4 shrink-0 mt-0.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    <span>Al tocar <strong class="text-white">Continuar al envío</strong>, los precios quedan congelados 20 minutos y el stock se reserva al confirmar.</span>
+                    <span>Al tocar <strong class="text-white">Continuar al envío</strong>, los precios quedan congelados 20 minutos y el pedido se confirma al pagar.</span>
                   </div>
 
                   <button type="button" (click)="irAlEnvio()"
@@ -1873,7 +1889,7 @@ type Sheet =
                         }
                       </button>
                     </div>
-                    <p class="t-micro text-stone-500 leading-snug">Transferí el total exacto. El stock se libera recién cuando el banco acredita el pago.</p>
+                    <p class="t-micro text-stone-500 leading-snug">Transferí el total exacto. El pedido se confirma recién cuando el banco acredita el pago.</p>
                   </div>
 
                   <div class="space-y-2">
@@ -1943,7 +1959,7 @@ type Sheet =
                   </div>
                   <div>
                     <h4 class="t-title font-extrabold text-white">¡Pedido confirmado!</h4>
-                    <p class="t-micro text-stone-400">Pago acreditado{{ confirmadaEn() ? ' el ' + confirmadaEn() : '' }} · stock reservado</p>
+                    <p class="t-micro text-stone-400">Pago acreditado{{ confirmadaEn() ? ' el ' + confirmadaEn() : '' }} · pedido confirmado</p>
                   </div>
 
                   <div class="p-3.5 rounded-2xl bg-black/60 border border-white/10 text-left t-body space-y-1.5">
@@ -1986,7 +2002,7 @@ type Sheet =
                     </div>
                   }
                   <div class="p-3 rounded-xl bg-black/50 border border-white/10 t-micro text-stone-300">
-                    Destino: {{ destinoTexto() }} · Te avisamos por WhatsApp apenas llegue la primera cotización.
+                    Destino: {{ destinoTexto() }} · Te avisamos en tu panel apenas llegue la primera cotización.
                   </div>
                   <button type="button" (click)="irASolicitudes(); closeSheet()" class="w-full min-h-[48px] rounded-xl bg-[#F5C342] text-[#12100E] font-black t-body shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] transition cursor-pointer">
                     Ver cotizaciones ›
@@ -1995,7 +2011,7 @@ type Sheet =
               } @else {
               <div class="space-y-3">
                 <p class="t-body text-stone-300">
-                  Contanos qué necesitás: las casas cotizan al instante y te avisan por WhatsApp.
+                  Contanos qué necesitás: las casas cotizan al instante y te avisan en tu panel.
                 </p>
                 <div class="space-y-1.5">
                   <label for="nueva-pieza" class="t-micro font-bold text-stone-400 uppercase tracking-wider block">Repuesto que buscás</label>
@@ -2634,7 +2650,7 @@ export class CompradorMovilComponent {
           price: '$24.800',
           priceNum: 24800,
           delivery: 'Mostrador hoy',
-          deliverySub: 'Stock físico en estante',
+          deliverySub: 'Retiro en local',
           isMadryn: false,
           desc: 'Compuesto semimetálico de origen italiano. Excelente mordiente en frío y bajo desprendimiento de hollín.',
           specs: 'Homologación ECE R90 · Ranura disipadora de calor · Larga duración.'
@@ -2652,7 +2668,7 @@ export class CompradorMovilComponent {
           shippingFee: '+$2.800',
           shippingFeeNum: 2800,
           shippingEta: '~1h 15m',
-          desc: 'Repuesto de equipo original idéntico al montado en fábrica en Alemania. Sin stock en Trelew, entrega rápida directa desde Madryn.',
+          desc: 'Repuesto de equipo original idéntico al montado en fábrica en Alemania. Se entrega desde Madryn con envío rápido a Trelew.',
           specs: 'Part Number: 1K0 698 151 E · Incluye chapa antivibración y bulones nuevos.'
         }
       ]
@@ -2671,7 +2687,7 @@ export class CompradorMovilComponent {
           price: '$9.200',
           priceNum: 9200,
           delivery: 'Mostrador hoy',
-          deliverySub: 'Stock listo para retiro',
+          deliverySub: 'Listo para retirar',
           isMadryn: false,
           desc: 'Cartucho filtrante celulósico ecológico con junta de estanqueidad NBR incluida.',
           specs: 'Altura: 141mm · Diámetro ext: 71mm · Flujo 35 L/min.'
@@ -2717,7 +2733,7 @@ export class CompradorMovilComponent {
           id: 'discos_zimmermann',
           brand: 'Zimmermann Coat Z',
           store: 'Golfo Nuevo • Pto. Madryn',
-          dist: 'Puerto Madryn · Stock exclusivo',
+          dist: 'Puerto Madryn · Envío directo',
           price: '$79.500',
           priceNum: 79500,
           delivery: 'Cadete Ruta 3',
@@ -2911,7 +2927,7 @@ export class CompradorMovilComponent {
   );
   readonly nextStepLabel = computed(() => {
     const fase = this.envioFase();
-    if (fase === 'confirmado') return 'Pedido confirmado · stock reservado';
+    if (fase === 'confirmado') return 'Pedido confirmado';
     if (fase === 'validando') return 'Comprobante enviado · validando pago';
     if (!this.comboComplete()) {
       const faltan = this.partsCatalog.length - this.comboCount();

@@ -31,8 +31,8 @@ import type { RepuestoCandidato } from '../../domain/models/repuesto';
             <div class="ml-card ml-seguimiento">
               <div class="ml-seg-head">
                 <span class="ml-ping" aria-hidden="true"><span></span></span>
-                <span>Revisando stock y foto de referencia</span>
-                <span class="ml-seg-estado">15–30 min</span>
+                <span>Esperando respuesta de mostradores</span>
+                <span class="ml-seg-estado">En curso</span>
               </div>
               <div class="ml-seg-items">
                 @for (p of enviadas(); track p.id; let i = $index) {
@@ -41,7 +41,7 @@ import type { RepuestoCandidato } from '../../domain/models/repuesto';
                          (error)="onImgError($event)" loading="lazy" />
                     <div class="ml-seg-copy">
                       <p class="ml-seg-name">{{ p.nombre }} <span>×1</span></p>
-                      <p class="ml-seg-code">{{ p.numeroOem || 'Sin código de referencia' }}</p>
+                      <p class="ml-seg-code">{{ p.numeroOem || (esConsulta(p) ? 'Consulta libre' : 'Sin código de referencia') }}</p>
                     </div>
                     @if (fotoEnviada()) {
                       <span class="ml-seg-foto">Con foto</span>
@@ -91,9 +91,9 @@ import type { RepuestoCandidato } from '../../domain/models/repuesto';
                 <img [src]="p.imagen || '/img/rep-filtro.jpg'" [alt]="p.nombre"
                      (error)="onImgError($event)" loading="lazy" />
                 <div class="ml-item-copy">
-                  <p class="ml-code">{{ p.numeroOem || 'Sin código de referencia' }}</p>
+                  <p class="ml-code">{{ p.numeroOem || (esConsulta(p) ? 'Consulta libre' : 'Sin código de referencia') }}</p>
                   <p class="ml-name">{{ p.nombre }}</p>
-                  <p class="ml-source">{{ p.fuente }}</p>
+                  <p class="ml-source">{{ esConsulta(p) ? 'Descripción para el mostrador' : p.fuente }}</p>
                 </div>
                 <button type="button" class="ml-quitar" (click)="quitar(p)"
                         [attr.aria-label]="'Quitar ' + p.nombre">Quitar</button>
@@ -138,7 +138,7 @@ import type { RepuestoCandidato } from '../../domain/models/repuesto';
               {{ enviando() ? 'Enviando…' : 'Enviar solicitud a mostradores' }}
             </button>
             <p class="ml-fine">
-              Los precios los cargan los mostradores con stock real. No mostramos valores estimados.
+              Los precios los cargan los mostradores. No mostramos valores estimados.
             </p>
           </section>
         }
@@ -178,6 +178,11 @@ export class MiListaComponent {
 
   quitarFoto(): void {
     this.q.fotoCliente.set(null);
+  }
+
+  /** Consulta libre sin código: se envía la descripción tal cual al mostrador. */
+  esConsulta(p: RepuestoCandidato): boolean {
+    return p.id.startsWith('libre-');
   }
 
   async onFoto(event: Event): Promise<void> {
