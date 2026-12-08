@@ -783,6 +783,10 @@ export class HomeComponent {
   menuSesionAbierto = signal(false);
   rolSesion = rolSesionGlobal; // señal global: sobrevive la navegación (ver src/app/sesion.ts)
 
+  /** En producción (Netlify) el backend exige JWT: un acceso demo llevaría a
+   *  un panel con "Sesión requerida". El acceso rápido solo se muestra en local. */
+  readonly esLocal = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
+
   rolesSesion = [
     { id: 'comprador' as const, nombre: 'Comprador de Repuestos', detalle: 'Lucas R. · Cliente particular · Trelew', desc: 'Presupuestos y compras de repuestos', inicial: 'LR', destino: '/cliente', color: 'text-amber-300', chip: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
     { id: 'repuestero' as const, nombre: 'Vendedor de repuestos', detalle: 'Tienda habilitada · elegís al entrar', desc: 'Cotizaciones en 3 clicks', inicial: 'RC', destino: '/mostrador', color: 'text-emerald-300', chip: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
