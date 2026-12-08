@@ -783,10 +783,6 @@ export class HomeComponent {
   menuSesionAbierto = signal(false);
   rolSesion = rolSesionGlobal; // señal global: sobrevive la navegación (ver src/app/sesion.ts)
 
-  /** En producción (Netlify) el backend exige JWT: un acceso demo llevaría a
-   *  un panel con "Sesión requerida". El acceso rápido solo se muestra en local. */
-  readonly esLocal = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
-
   rolesSesion = [
     { id: 'comprador' as const, nombre: 'Comprador de Repuestos', detalle: 'Lucas R. · Cliente particular · Trelew', desc: 'Presupuestos y compras de repuestos', inicial: 'LR', destino: '/cliente', color: 'text-amber-300', chip: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
     { id: 'repuestero' as const, nombre: 'Vendedor de repuestos', detalle: 'Tienda habilitada · elegís al entrar', desc: 'Cotizaciones en 3 clicks', inicial: 'RC', destino: '/mostrador', color: 'text-emerald-300', chip: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
@@ -803,6 +799,10 @@ export class HomeComponent {
 
   /** Cada rol con varios perfiles elige cuál probar antes de entrar. */
   seleccionarRol(rol: 'comprador' | 'repuestero' | 'repartidor' | 'admin' | 'mecanico', destino: string): void {
+    // Los perfiles demo usan los ids de ejemplo (Lucas R., flota, etc.): si
+    // quedó guardada la identidad real de un login, se borra para que el
+    // panel muestre los datos demo fieles.
+    sessionStorage.removeItem('toolbox-usuario');
     if (rol === 'repuestero') {
       void this.abrirPerfilesTienda();
       return;
@@ -842,6 +842,7 @@ export class HomeComponent {
 
   entrarATienda(t: TiendaHabilitada): void {
     // El panel lee esta tienda al iniciar y muestra su identidad real.
+    sessionStorage.removeItem('toolbox-usuario'); // identidad demo: el dueño entra por la tienda, no por el usuario
     sessionStorage.setItem('toolbox-tienda-id', t.id);
     setRolSesion('repuestero');
     this.vaciarDatosUsuario();
@@ -941,6 +942,7 @@ export class HomeComponent {
 
   cerrarSesion(): void {
     setRolSesion(null);
+    sessionStorage.removeItem('toolbox-usuario'); // al salir se borra la identidad real guardada
     this.supa.cerrarSesion().catch(() => {}); // cierra también la sesión real de Supabase
     this.vaciarDatosUsuario();
     this.svc.limpiar(); // vehículo registrado en Mi Garage (localStorage)
