@@ -13,7 +13,7 @@ import {
   usuarioSesion,
 } from '../../application/services/demo-api.service';
 import { SupabaseService, type TiendaHabilitada } from '../../application/services/supabase.service';
-import { rolSesion } from '../sesion';
+import { rolSesion, setRolSesion } from '../sesion';
 import { timeout } from 'rxjs';
 
 type TabId = 'cotizar' | 'retirados' | 'retiros' | 'liquidaciones';
@@ -185,8 +185,9 @@ type StockMode = 'mostrador' | 'deposito' | 'sin_stock';
       </header>
 
       <!-- AVISOS DE ACCIONES FUERA DE COTIZAR (Retirados, Horarios, Liquidar):
-           en Cotizar el mensaje vive junto al botón de envío. -->
-      @if (tab() !== 'cotizar' && mensaje()) {
+           en Cotizar el mensaje vive junto al botón de envío… salvo que no haya
+           solicitud elegida (p. ej. sesión requerida): ahí se ve acá arriba. -->
+      @if ((tab() !== 'cotizar' || !elegida()) && mensaje()) {
         <div class="px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/10">
           <p class="text-xs font-mono" [class.text-emerald-300]="exito()" [class.text-rose-300]="!exito()">{{ mensaje() }}</p>
         </div>
@@ -237,7 +238,21 @@ type StockMode = 'mostrador' | 'deposito' | 'sin_stock';
                 @if (cargando()) {
                   <div class="px-5 py-8 text-xs font-mono text-stone-400">Cargando solicitudes abiertas…</div>
                 } @else if (solicitudesFiltradas().length === 0) {
-                  <div class="px-5 py-8 text-xs font-mono text-stone-400">No hay solicitudes abiertas en esta vista.</div>
+                  @if (sinSesion()) {
+                    <!-- 401: la cola está vacía por falta de sesión, no por
+                         falta de solicitudes → ofrecer entrar con la cuenta. -->
+                    <div class="px-5 py-8 text-center space-y-3">
+                      <p class="text-[13px] font-mono text-stone-400 leading-relaxed">
+                        Esta vista necesita tu cuenta de repuestero:<br />sin sesión no se pueden ver las solicitudes.
+                      </p>
+                      <button type="button" (click)="irALogin()"
+                        class="min-h-11 px-5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 text-[11px] font-black uppercase tracking-wider cursor-pointer transition">
+                        Iniciar sesión
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="px-5 py-8 text-xs font-mono text-stone-400">No hay solicitudes abiertas en esta vista.</div>
+                  }
                 } @else {
                   @for (s of solicitudesFiltradas(); track s.id) {
                     <button type="button" (click)="elegir(s)"
@@ -874,6 +889,9 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   faseEnvio = signal<'foto' | 'cotizacion'>('foto');
   mensaje = signal<string | null>(null);
   exito = signal(false);
+  /** true cuando el backend respondió 401: la cola está vacía por falta de
+   *  sesión real, no porque no haya solicitudes. */
+  sinSesion = signal(false);
 
   solicitudesFiltradas = computed(() => {
     const f = this.filtro();
@@ -1029,6 +1047,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       next: lista => {
         this.solicitudes.set(lista);
         this.cargando.set(false);
+        this.sinSesion.set(false);
         // Recordar títulos de piezas: una solicitud sale de la cola al cerrarse
         // y las cotizaciones viejas necesitan el nombre para mostrarlo.
         const titulos: Record<string, string> = {};
@@ -1044,9 +1063,21 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
           this.elegir(lista[0]);
         }
       },
-      error: () => {
+      error: (err) => {
         this.cargando.set(false);
-        this.mensaje.set('⚠ Backend no disponible en :10000.');
+        if (err?.status === 401) {
+          // Producción (EXIGIR_JWT=true) sin login real: no es "backend caído"
+          // ni "cola vacía" — hace falta la cuenta del repuestero.
+          this.sinSesion.set(true);
+          this.mensaje.set('⚠ Sesión requerida: iniciá sesión con tu cuenta de repuestero para ver las solicitudes.');
+          this.exito.set(false);
+          return;
+        }
+        this.sinSesion.set(false);
+        // En local el backend corre en :10000; en producción el host es otro,
+        // así que el aviso no puede nombrar el puerto local.
+        const enLocal = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
+        this.mensaje.set(enLocal ? '⚠ Backend no disponible en :10000.' : '⚠ No pude conectar con el servidor. Probá de nuevo en unos segundos.');
         this.exito.set(false);
       },
     });
@@ -1066,6 +1097,13 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       next: list => this.liquidaciones.set(list),
       error: () => {},
     });
+  }
+
+  /** 401 (producción con EXIGIR_JWT): la sesión demo local no lleva JWT.
+   *  Se limpia el rol demo y se va al home, donde está el login de cuenta real. */
+  irALogin(): void {
+    setRolSesion(null);
+    this.router.navigate(['/']);
   }
 
   elegir(s: SolicitudBackend): void {
