@@ -13,6 +13,11 @@ export interface TiendaHabilitada {
   address: string;
   city: string;
   status: string;
+  /** Datos de transferencia que el vendedor cargó en Liquidaciones (migración 12). */
+  bank_holder?: string | null;
+  bank_alias?: string | null;
+  bank_cbu?: string | null;
+  bank_updated_at?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -74,13 +79,23 @@ export class SupabaseService {
 
   /** Tiendas habilitadas (status approved) que pueden operar en el mostrador. */
   async tiendasAprobadas(): Promise<TiendaHabilitada[]> {
-    const { data, error } = await this.client
+    // Primero pide también los datos de transferencia (migración 12); si la
+    // columna todavía no existe en la base, vuelve a pedir sin ellas para que
+    // el mostrador siga operando.
+    const conBanco = await this.client
+      .from('stores')
+      .select('id, owner_id, name, address, city, status, bank_holder, bank_alias, bank_cbu, bank_updated_at')
+      .eq('status', 'approved')
+      .order('name');
+    if (!conBanco.error) return (conBanco.data ?? []) as TiendaHabilitada[];
+
+    const base = await this.client
       .from('stores')
       .select('id, owner_id, name, address, city, status')
       .eq('status', 'approved')
       .order('name');
-    if (error) throw error;
-    return (data ?? []) as TiendaHabilitada[];
+    if (base.error) throw base.error;
+    return (base.data ?? []) as TiendaHabilitada[];
   }
 
   /** ¿Hay sesión de Supabase activa? (persistida en localStorage) */

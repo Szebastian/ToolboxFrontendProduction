@@ -752,6 +752,9 @@ export class HomeComponent {
     this.autoActivo = activoSvc.activo;
     // Sesión persistida: si se recargó la página con sesión de comprador, se restauran sus datos
     if (rolSesionGlobal() === 'comprador') this.cargarDatosComprador();
+    // El repuestero no entra al home público: ese buscador es del comprador.
+    // Su "Inicio" es el resumen de SU tienda (cola, estado y transferencias).
+    if (rolSesionGlobal() === 'repuestero') this.router.navigate(['/inicio-vendedor']);
     const saved = localStorage.getItem('theme');
     this.dark.set(saved === 'dark' || (!saved && window.matchMedia?.('(prefers-color-scheme: dark)').matches));
     this.aplicar();

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RolBadgeComponent } from '../rol-badge.component';
 import { AdminPagosComponent } from './admin-pagos.component';
+import { SupabaseService, type TiendaHabilitada } from '../../application/services/supabase.service';
 import * as L from 'leaflet';
 import { HeatLayer } from 'leaflet.heat';
 
@@ -74,6 +75,45 @@ const DEMANDA_INICIAL: DemandaItem[] = [
 export class PanelAdminComponent implements OnDestroy {
 
   private readonly router = inject(Router);
+  private readonly sb = inject(SupabaseService);
+
+  // ── Datos de transferencia REALES (public.stores): los carga cada vendedor
+  //    desde su panel y el admin los usa para transferir / comprar repuestos ──
+  tiendasReales = signal<TiendaHabilitada[]>([]);
+  tiendasCargando = signal(true);
+  tiendaCopiada = signal<string | null>(null);
+
+  constructor() {
+    this.sb.tiendasAprobadas()
+      .then(lista => { this.tiendasReales.set(lista); this.tiendasCargando.set(false); })
+      .catch(() => { this.tiendasCargando.set(false); });
+  }
+
+  /** Copia titular + alias + CBU de una tienda REAL al portapapeles. */
+  async copiarTiendaReal(t: TiendaHabilitada): Promise<void> {
+    if (!t.bank_alias && !t.bank_cbu) {
+      this.mostrarToast(`"${t.name}" todavía no cargó sus datos de transferencia (los carga el vendedor en Liquidaciones).`);
+      return;
+    }
+    const texto = `Tienda: ${t.name} (${t.city})\nTitular: ${t.bank_holder || '—'}\nAlias: ${t.bank_alias || '—'}\nCBU: ${t.bank_cbu || '—'}`;
+    try {
+      await navigator.clipboard.writeText(texto);
+      this.tiendaCopiada.set(t.id);
+      setTimeout(() => this.tiendaCopiada.set(null), 2000);
+      this.mostrarToast(`Datos de transferencia de "${t.name}" copiados (alias + CBU).`);
+    } catch {
+      this.mostrarToast(`No pude acceder al portapapeles. Alias: ${t.bank_alias ?? '—'} · CBU: ${t.bank_cbu ?? '—'}`);
+    }
+  }
+
+  /** "12/12/26 15:40" sin pipes (el panel no importa DatePipe). */
+  fechaCorta(iso?: string | null): string {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
 
   ngOnDestroy(): void {
     this.mapa?.remove();

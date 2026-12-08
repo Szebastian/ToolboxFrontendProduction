@@ -68,6 +68,8 @@ export interface CotizacionBackend {
   notes: string | null;
   item_photo_url: string | null;
   part_brand?: string | null;
+  /** Nombre de la pieza cotizada (lo agrega el backend al listar las del local). */
+  part_name?: string | null;
   item_condition?: string | null;
   package_size?: 'standard' | 'oversized';
   oversized_surcharge?: number;
@@ -411,6 +413,16 @@ export interface DelegacionBackend {
 // El backend envuelve todo en { success: true, data: ... }
 interface RespuestaBackend<T> { success: boolean; data: T; }
 
+/** Respuesta de PUT /stores/{id}/bank-data (datos de transferencia de la tienda). */
+export interface DatosTransferenciaBackend {
+  id: string;
+  name: string;
+  bank_holder: string | null;
+  bank_alias: string | null;
+  bank_cbu: string | null;
+  bank_updated_at: string | null;
+}
+
 /** Usuario real creado desde /registro (persistido en sessionStorage 'toolbox-usuario'). */
 export interface UsuarioSesion {
   id: string;
@@ -718,6 +730,16 @@ export class DemoApiService {
 
   proximoCorte(city: string): Observable<CorteBackend> {
     return this.http.get<RespuestaBackend<CorteBackend>>(`${this.base}/logistics/cutoff`, { params: { city } })
+      .pipe(map(r => r.data));
+  }
+
+  /** Guarda titular / alias / CBU de la tienda (Liquidaciones) en public.stores. */
+  guardarDatosTransferencia(
+    storeId: string,
+    datos: { holder: string; alias: string; cbu: string },
+  ): Observable<DatosTransferenciaBackend> {
+    return this.http
+      .put<RespuestaBackend<DatosTransferenciaBackend>>(`${this.base}/stores/${storeId}/bank-data`, datos)
       .pipe(map(r => r.data));
   }
 

@@ -253,6 +253,10 @@
 
             <!-- Tabla completa -->
             <div class="admin-card p-5 rounded-3xl space-y-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-stone-700/60 text-stone-300 font-mono text-[10px] font-bold uppercase tracking-wider">Vista de ejemplo</span>
+                <span class="text-[11px] text-stone-500">Padrón de muestra (no es data real). Los CBU reales de las tiendas están en Facturación.</span>
+              </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left font-mono text-[11px] 2xl:text-[13px]">
                   <thead class="text-stone-400 border-b border-white/10 pb-2">
@@ -607,6 +611,67 @@
               <h2 class="text-2xl 2xl:text-4xl font-black text-white tracking-tight">Suscripciones, Liquidación &amp; Comisión 3%</h2>
               <p class="text-xs font-mono text-stone-400 mt-0.5">CBU y liquidaciones de comercios adheridos.</p>
             </div>
+
+            <!-- DATOS REALES: los que cada vendedor cargó en su panel (Liquidaciones) -->
+            <div class="admin-card p-6 rounded-3xl space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 font-mono text-[10px] font-bold uppercase tracking-wider">Datos reales · Supabase</span>
+                  <h3 class="text-base font-bold text-white mt-2">Datos de transferencia de las tiendas</h3>
+                  <p class="text-xs text-stone-400 mt-0.5 max-w-2xl leading-snug">
+                    Los carga cada repuestero desde su panel (Liquidaciones). Copiá el alias/CBU para transferirle el neto y comprarle los repuestos.
+                  </p>
+                </div>
+              </div>
+
+              @if (tiendasCargando()) {
+                <p class="font-mono text-xs text-stone-500">Cargando tiendas reales…</p>
+              } @else if (tiendasReales().length === 0) {
+                <p class="font-mono text-xs text-stone-500">No hay tiendas aprobadas en Supabase todavía.</p>
+              } @else {
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left font-mono text-[11px] 2xl:text-[13px]">
+                    <thead>
+                      <tr class="text-stone-500 uppercase text-[10px] tracking-wider">
+                        <th class="py-2 pr-3 font-bold">Comercio</th>
+                        <th class="py-2 pr-3 font-bold">Titular</th>
+                        <th class="py-2 pr-3 font-bold">Alias</th>
+                        <th class="py-2 pr-3 font-bold">CBU</th>
+                        <th class="py-2 pr-3 font-bold">Actualizado</th>
+                        <th class="py-2 font-bold text-right">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/[0.07]">
+                      @for (t of tiendasReales(); track t.id) {
+                        <tr>
+                          <td class="py-3 pr-3 align-top">
+                            <span class="block text-white font-bold">{{ t.name }}</span>
+                            <span class="block text-stone-500">{{ t.city }}</span>
+                          </td>
+                          <td class="py-3 pr-3 align-top text-stone-300">{{ t.bank_holder || '—' }}</td>
+                          <td class="py-3 pr-3 align-top" [class.text-amber-300]="!!t.bank_alias" [class.text-stone-500]="!t.bank_alias">
+                            {{ t.bank_alias || 'sin alias' }}
+                          </td>
+                          <td class="py-3 pr-3 align-top" [class.text-stone-200]="!!t.bank_cbu" [class.text-stone-500]="!t.bank_cbu">
+                            {{ t.bank_cbu || '—' }}
+                          </td>
+                          <td class="py-3 pr-3 align-top text-stone-500">{{ fechaCorta(t.bank_updated_at) }}</td>
+                          <td class="py-3 align-top text-right">
+                            <button type="button" (click)="copiarTiendaReal(t)"
+                              [class]="'min-h-[44px] px-4 rounded-xl font-bold transition ' + (t.bank_alias || t.bank_cbu
+                                ? (tiendaCopiada() === t.id ? 'bg-emerald-400 text-stone-950' : 'bg-amber-400 hover:bg-amber-300 text-stone-950')
+                                : 'bg-white/[0.06] text-stone-500 cursor-not-allowed')">
+                              {{ tiendaCopiada() === t.id ? 'Copiado ✓' : (t.bank_alias || t.bank_cbu ? 'Copiar' : 'Sin datos') }}
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+
             <div class="admin-card p-6 rounded-3xl font-mono text-xs text-stone-400">
               Módulo en preparación: conexiones AFIP, liquidación automática por CBU y detalle de comisiones por comercio.
             </div>

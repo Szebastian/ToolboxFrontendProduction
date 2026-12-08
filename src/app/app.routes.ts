@@ -48,6 +48,11 @@ export const routes: Routes = [
     title: 'Toolbox Patagonia · Panel Repuestero',
   },
   {
+    path: 'inicio-vendedor',
+    loadComponent: () => import('./home-vendedor/home-vendedor.component').then(m => m.HomeVendedorComponent),
+    title: 'Toolbox Patagonia · Inicio del Repuestero',
+  },
+  {
     path: 'cliente',
     loadComponent: () => import('./panel/panel-comprador.component').then(m => m.PanelCompradorComponent),
     title: 'Toolbox Patagonia · Panel Cliente',

@@ -207,7 +207,7 @@ type Sheet =
 
         <!-- ACCESOS RÁPIDOS (TAP TARGET 44x44) -->
         <div class="flex items-center gap-2">
-          <button type="button" (click)="onBell()" class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-stone-900/80 border border-white/20 text-stone-200 hover:text-white flex items-center justify-center relative active:scale-95 transition cursor-pointer" title="Notificaciones" aria-label="Notificaciones">
+          <button type="button" (click)="onBell()" class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-stone-900/80 border border-white/20 text-stone-200 hover:text-white flex items-center justify-center relative active:scale-95 transition cursor-pointer" title="Alertas y seguimiento" aria-label="Alertas y seguimiento">
             <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
             </svg>
@@ -223,14 +223,27 @@ type Sheet =
 
         @if (vista() === 'solicitudes') {
 
-        <!-- FLUJO REAL (backend v2): solicitudes, cotizaciones y pedidos -->
-        <app-comprador-real />
+        <!-- FLUJO REAL: cotizaciones de repuestos y avisos de pedidos -->
+        <app-comprador-real (irAPedidos)="irAPedidos()" />
 
-        <!-- MAQUETA DE EJEMPLO: datos de muestra, sólo para diseño -->
-        <div class="flex items-center gap-2 px-1">
-          <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40 t-micro font-bold">VISTA DE EJEMPLO</span>
-          <span class="t-micro text-stone-400">Datos de muestra — el flujo real está arriba.</span>
+        <!-- MAQUETA DE EJEMPLO: datos de muestra, sólo para diseño (plegada por defecto) -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40 t-micro font-bold shrink-0">VISTA DE EJEMPLO</span>
+            <span class="t-micro text-stone-400 truncate">Datos de muestra</span>
+          </span>
+          <button type="button" (click)="ejemploAbierto.set(!ejemploAbierto())"
+                  [attr.aria-expanded]="ejemploAbierto()"
+                  class="t-micro font-bold rounded-full pl-2.5 pr-1.5 min-h-[44px] flex items-center gap-1 border transition active:scale-95 cursor-pointer shrink-0"
+                  [ngClass]="ejemploAbierto() ? 'bg-amber-400/15 border-amber-400/50 text-amber-300' : 'bg-white/[0.07] border-white/15 text-stone-200 hover:bg-white/10'">
+            <span>{{ ejemploAbierto() ? 'Ocultar ejemplo' : 'Ver ejemplo' }}</span>
+            <svg aria-hidden="true" class="w-3.5 h-3.5 stroke-[2.5] transition-transform duration-200"
+                 [ngClass]="ejemploAbierto() ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </button>
         </div>
+        @if (ejemploAbierto()) {
 
         <!-- 1. VEHÍCULO RESUMIDO -->
         <button type="button" (click)="openVehicleSheet()" class="jobs-monolith w-full text-left p-3 pb-3.5 text-white cursor-pointer active:scale-[0.99] transition hover:border-amber-400/40 flex items-center justify-between gap-2.5 group shadow-md">
@@ -498,6 +511,7 @@ type Sheet =
             </section>
           }
         </div>
+        }
 
         } @else if (vista() === 'inicio') {
 
@@ -511,7 +525,7 @@ type Sheet =
 
         <!-- cotización / pedido en curso -->
         <button type="button" (click)="confirmado() ? openTasks() : irASolicitudes()"
-                class="jobs-monolith w-full text-left p-4 text-white flex items-center justify-between gap-3 cursor-pointer border border-white/10 hover:border-[#F5C342]/40 active:scale-[0.99] transition group shadow-lg">
+                class="jobs-monolith w-full text-left p-4 text-white flex items-center justify-between gap-3 cursor-pointer border border-amber-400/30 hover:border-amber-400/60 active:scale-[0.99] transition group shadow-lg">
           <span class="flex items-center gap-3 min-w-0">
             <span class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" [ngClass]="confirmado() ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-400 text-stone-950'">
               @if (confirmado()) {
@@ -529,75 +543,58 @@ type Sheet =
           <svg aria-hidden="true" class="w-5 h-5 text-amber-400 group-hover:translate-x-0.5 transition-transform shrink-0 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
         </button>
 
-        <!-- mantenimiento preventivo -->
+        <!-- tu auto: mantenimiento preventivo (tocá una fila para ir al garaje) -->
         <section class="jobs-monolith p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="flex items-center gap-2 min-w-0">
               <span class="w-9 h-9 rounded-xl bg-white/[0.06] text-amber-300 flex items-center justify-center shrink-0">
                 <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6 3-3-1.6-1.6a1 1 0 00-1.4 0l-9 9a3 3 0 01-2.1.9H9l-3.2 3.2a1.9 1.9 0 002.7 2.7L11.7 17H17a1 1 0 00.8-.4l6-7.4a1 1 0 00-.1-1.3l-3-3a1 1 0 00-1.4 0l-1.2 1.2z"></path></svg>
               </span>
-              <span class="t-title font-black text-white tracking-tight">Mantenimiento preventivo</span>
+              <span class="min-w-0">
+                <span class="t-micro font-bold text-stone-500 uppercase tracking-wider block">Tus autos</span>
+                <span class="t-title font-black text-white tracking-tight block truncate">Mantenimiento preventivo</span>
+              </span>
             </span>
             <button type="button" (click)="irAGaraje()" class="t-micro font-bold text-amber-300 underline underline-offset-2 min-h-[44px] px-1 cursor-pointer shrink-0">Ver garaje ›</button>
           </div>
           <div class="space-y-2">
-            <div class="p-3 rounded-xl bg-rose-500/5 border border-rose-500/40 flex items-start gap-2.5">
+            <button type="button" (click)="irAGaraje()"
+                    class="w-full text-left p-3 min-h-[44px] rounded-xl bg-rose-500/5 border border-rose-500/40 hover:border-rose-400/70 flex items-start gap-2.5 cursor-pointer active:scale-[0.99] transition">
               <span class="w-2 h-2 rounded-full bg-rose-400 mt-1.5 shrink-0" aria-hidden="true"></span>
               <span class="min-w-0 flex-1">
                 <span class="t-body font-bold text-white block leading-snug">Distribución · toca a los 120.000 km</span>
                 <span class="t-micro text-stone-300 leading-snug">VW Passat 2.0 TDI · Kit correa + tensor · alerta desde los 115.000 km</span>
               </span>
               <span class="t-micro font-bold uppercase text-rose-300 shrink-0">Urgente</span>
-            </div>
-            <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex items-start gap-2.5">
+            </button>
+            <button type="button" (click)="irAGaraje()"
+                    class="w-full text-left p-3 min-h-[44px] rounded-xl bg-white/[0.03] border border-white/10 hover:border-white/25 flex items-start gap-2.5 cursor-pointer active:scale-[0.99] transition">
               <span class="w-2 h-2 rounded-full bg-amber-400 mt-1.5 shrink-0" aria-hidden="true"></span>
               <span class="min-w-0 flex-1">
                 <span class="t-body font-bold text-white block leading-snug">Cambio de aceite · vence a los 80.000 km</span>
                 <span class="t-micro text-stone-300 leading-snug">Toyota Hilux · Castrol 5W-40 · último cambio hace 3.500 km</span>
               </span>
               <span class="t-micro font-bold uppercase text-amber-300 shrink-0">Pronto</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- notificaciones -->
-        <section class="jobs-monolith p-4 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="flex items-center gap-2 min-w-0">
-              <span class="w-9 h-9 rounded-xl bg-white/[0.06] text-amber-300 flex items-center justify-center shrink-0">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.7V5a2 2 0 10-4 0v.3C7.7 6.2 6 8.4 6 11v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
-              </span>
-              <span class="t-title font-black text-white tracking-tight">Notificaciones</span>
-            </span>
-            <span class="t-micro font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded-full px-2 py-0.5 shrink-0">2 nuevas</span>
-          </div>
-          <div class="divide-y divide-white/5">
-            @for (n of notificaciones; track n.id) {
-              <button type="button" (click)="notificacionGo(n)" class="w-full flex items-start gap-2.5 py-2.5 min-h-[44px] text-left cursor-pointer group">
-                <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" [ngClass]="n.punto" aria-hidden="true"></span>
-                <span class="min-w-0 flex-1">
-                  <span class="t-body text-white font-semibold leading-snug group-hover:text-amber-100 transition-colors">{{ n.texto }}</span>
-                  <span class="t-micro text-stone-500 block">{{ n.cuando }}</span>
-                </span>
-                @if (!n.leida) {
-                  <span class="w-2 h-2 rounded-full bg-amber-400 mt-1.5 shrink-0" aria-label="No leída"></span>
-                }
-              </button>
-            }
+            </button>
           </div>
         </section>
 
         <!-- actividad reciente -->
-        <section class="jobs-monolith p-4 space-y-2">
-          <span class="flex items-center gap-2">
-            <span class="w-9 h-9 rounded-xl bg-white/[0.06] text-amber-300 flex items-center justify-center shrink-0">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <section class="jobs-monolith p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-white/[0.06] text-amber-300 flex items-center justify-center shrink-0">
+                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              </span>
+              <span class="min-w-0">
+                <span class="t-micro font-bold text-stone-500 uppercase tracking-wider block">Hoy y ayer</span>
+                <span class="t-title font-black text-white tracking-tight block">Actividad reciente</span>
+              </span>
             </span>
-            <span class="t-title font-black text-white tracking-tight">Actividad reciente</span>
-          </span>
-          <ol class="space-y-0 pt-1">
+          </div>
+          <ol class="space-y-0">
             @for (a of actividadReciente; track a.hora + a.texto) {
-              <li class="flex items-baseline gap-3 pb-2.5 last:pb-0 border-b border-white/5 last:border-0">
+              <li class="flex items-baseline gap-3 py-2.5 first:pt-0 last:pb-0 last:border-0 border-b border-white/5">
                 <span class="t-micro text-stone-500 num shrink-0 w-9">{{ a.hora }}</span>
                 <span class="t-body text-stone-200 leading-snug">{{ a.texto }}</span>
               </li>
@@ -1033,21 +1030,35 @@ type Sheet =
 
         } @else if (vista() === 'pedidos') {
 
-        <!-- Aviso: pedidos reales en Solicitudes -->
-        <button type="button" (click)="irASolicitudes()" class="w-full min-h-[44px] text-left rounded-2xl bg-cyan-400/10 border border-cyan-400/30 px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.99] transition cursor-pointer">
-          <span class="t-micro text-cyan-200 font-semibold">Los pedidos reales (backend v2) están en Solicitudes.</span>
-          <span class="t-micro font-bold text-cyan-300 shrink-0">Ver →</span>
-        </button>
-
         <!-- ═══ PEDIDOS ═══ -->
         <div class="pt-1 pb-0.5">
           <p class="t-micro font-bold text-amber-300 uppercase tracking-wider">Mis compras</p>
           <h1 class="t-total font-black text-white leading-tight tracking-tight">Pedidos</h1>
-          <p class="t-body text-stone-400">Compras confirmadas, pago y repartidor.</p>
+          <p class="t-body text-stone-400">Pagos, comprobante y seguimiento de tus compras.</p>
         </div>
 
-        @if (confirmado()) {
-        <!-- PEDIDO ACTIVO -->
+        <!-- PEDIDOS REALES: órdenes del backend con comprobante y seguimiento -->
+        <app-comprador-real seccion="pedidos" />
+
+        <!-- MAQUETA DE EJEMPLO: entrega simulada (plegada por defecto) -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40 t-micro font-bold shrink-0">VISTA DE EJEMPLO</span>
+            <span class="t-micro text-stone-400 truncate">Datos de muestra</span>
+          </span>
+          <button type="button" (click)="ejemploPedidosAbierto.set(!ejemploPedidosAbierto())"
+                  [attr.aria-expanded]="ejemploPedidosAbierto()"
+                  class="t-micro font-bold rounded-full pl-2.5 pr-1.5 min-h-[44px] flex items-center gap-1 border transition active:scale-95 cursor-pointer shrink-0"
+                  [ngClass]="ejemploPedidosAbierto() ? 'bg-amber-400/15 border-amber-400/50 text-amber-300' : 'bg-white/[0.07] border-white/15 text-stone-200 hover:bg-white/10'">
+            <span>{{ ejemploPedidosAbierto() ? 'Ocultar ejemplo' : 'Ver ejemplo' }}</span>
+            <svg aria-hidden="true" class="w-3.5 h-3.5 stroke-[2.5] transition-transform duration-200"
+                 [ngClass]="ejemploPedidosAbierto() ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </button>
+        </div>
+        @if (ejemploPedidosAbierto()) {
+        <!-- PEDIDO DE EJEMPLO -->
         <article class="jobs-monolith p-4 space-y-3 shadow-lg border border-white/10">
           <div class="flex items-center justify-between gap-3 flex-wrap">
             <span class="t-micro font-bold text-stone-400 uppercase tracking-wider">PEDIDO #C-2026-0118 · HOY</span>
@@ -1112,25 +1123,12 @@ type Sheet =
             <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
           </button>
         </article>
-        } @else {
-        <!-- SIN PEDIDOS TODAVÍA -->
-        <div class="jobs-monolith p-6 text-center space-y-3 border border-dashed border-white/15">
-          <span class="w-16 h-16 rounded-2xl bg-white/[0.04] flex items-center justify-center mx-auto" aria-hidden="true">
-            <svg class="w-8 h-8 text-stone-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
-          </span>
-          <p class="t-title font-black text-white">Todavía no tenés pedidos</p>
-          <p class="t-body text-stone-400 leading-snug">Cuando confirmes un combo, tu compra aparece acá con cadete asignado y seguimiento en vivo.</p>
-          <button type="button" (click)="irASolicitudes()" class="inline-flex items-center gap-1.5 min-h-[48px] px-5 rounded-xl bg-amber-400 text-stone-950 font-black t-body active:scale-[0.98] transition cursor-pointer">
-            <span class="whitespace-nowrap">Ir a Solicitudes</span>
-            <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
-          </button>
-        </div>
         }
 
         }
 
         <!-- ESPACIADOR: deja scrollear el contenido por debajo de la barra fija -->
-        <div [ngClass]="vista() === 'garaje' ? 'h-28' : vista() === 'solicitudes' ? 'h-44' : 'h-36'" aria-hidden="true"></div>
+        <div [ngClass]="vista() === 'garaje' ? 'h-28' : vista() === 'solicitudes' ? (ejemploAbierto() ? 'h-44' : 'h-28') : vista() === 'pedidos' ? (ejemploPedidosAbierto() ? 'h-44' : 'h-36') : 'h-36'" aria-hidden="true"></div>
 
       </main>
 
@@ -1138,7 +1136,7 @@ type Sheet =
       <div class="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-3 dock-wrap">
         <div class="jobs-dock rounded-3xl overflow-hidden text-white">
 
-          @if (vista() === 'solicitudes') {
+          @if (vista() === 'solicitudes' && ejemploAbierto()) {
           <div class="px-3.5 pt-2">
             <div class="flex items-center justify-between gap-2">
               <span class="t-micro font-bold uppercase tracking-wider text-amber-300 whitespace-nowrap">
@@ -2350,22 +2348,18 @@ export class CompradorMovilComponent {
 
   // ── Garaje ────────────────────────────────────────────────────────────────
   readonly vista = signal<Vista>('inicio');
+  /** La maqueta de ejemplo queda plegada: la vista arranca con los datos reales. */
+  readonly ejemploAbierto = signal(false);
+  /** Ídem para la maqueta de entrega simulada de la solapa Pedidos. */
+  readonly ejemploPedidosAbierto = signal(false);
 
   // ── INICIO: feed del comprador (demo) ─────────────────────────────────────
-  readonly notificaciones = [
-    { id: 'cedula', punto: 'bg-emerald-400', texto: 'Cédula del Passat verificada contra seccional Trelew', cuando: 'Ayer · 18:05 hs', leida: true, destino: 'solicitud' as const },
-    { id: 'cotiz', punto: 'bg-cyan-400', texto: 'Llegaron 3 cotizaciones nuevas · Pastillas de freno delanteras', cuando: 'Hoy · 02:12 hs', leida: false, destino: 'solicitud' as const },
-    { id: 'correa', punto: 'bg-rose-400', texto: 'La correa de distribución toca a los 120.000 km', cuando: 'Hoy · 07:30 hs', leida: false, destino: 'garaje' as const },
-  ];
   readonly actividadReciente = [
     { hora: '13:19', texto: 'Pago acreditado · $100.300 · cadete asignado' },
     { hora: '02:41', texto: 'Pedido confirmado · 3/3 piezas reservadas' },
     { hora: '02:12', texto: 'Llegaron 3 cotizaciones nuevas · 7 casas compitiendo' },
     { hora: 'Ayer', texto: 'Cédula del Passat verificada · AB 412 TX' },
   ];
-  notificacionGo(n: { destino: 'garaje' | 'solicitud' }): void {
-    if (n.destino === 'garaje') this.irAGaraje(); else this.irASolicitudes();
-  }
 
   // ── SOLICITAR: fotos y estado de emisión (demo) ───────────────────────────
   /** Fase inline del sheet "Nueva solicitud": armado o emitido. */
