@@ -17,6 +17,14 @@ const IDS_DEMO = {
 
 // ── Modelos (espejo de los DTOs del backend FastAPI) ─────────────────────────
 
+/** Ficha mínima del vehículo que ve el vendedor al cotizar (sin patente ni VIN). */
+export interface VehiculoFichaBackend {
+  brand: string | null;
+  model: string | null;
+  year: number | null;
+  engine_details: string | null;
+}
+
 export interface VehiculoBackend {
   id: string;
   owner_id: string;
@@ -494,6 +502,13 @@ export class DemoApiService {
   // ── Garaje ──
   garaje(ownerId: string): Observable<VehiculoBackend[]> {
     return this.http.get<RespuestaBackend<VehiculoBackend[]>>(`${this.base}/vehicles/owner/${ownerId}`)
+      .pipe(map(r => r.data));
+  }
+
+  /** Ficha mínima del vehículo para cotizar: marca, modelo, año y motor.
+   *  El backend nunca expone patente, VIN ni al dueño (no los necesita el vendedor). */
+  vehiculoParaCotizar(vehicleId: string): Observable<VehiculoFichaBackend> {
+    return this.http.get<RespuestaBackend<VehiculoFichaBackend>>(`${this.base}/vehicles/${vehicleId}`)
       .pipe(map(r => r.data));
   }
 
