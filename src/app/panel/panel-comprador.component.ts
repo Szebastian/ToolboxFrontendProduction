@@ -5,11 +5,9 @@ import { CompradorDestinoComponent } from './comprador/comprador-destino.compone
 import { CompradorPasarelaComponent } from './comprador/comprador-pasarela.component';
 import { CompradorRutaComponent } from './comprador/comprador-ruta.component';
 import { CompradorPanelComponent } from './comprador/comprador-panel.component';
-import { CompradorMovilComponent } from './comprador/comprador-movil.component';
 import { COMPRADOR_STYLES } from './comprador/comprador-styles';
 
-// Panel del comprador: shell que compone las etapas en desktop
-// y delega en CompradorMovilComponent la experiencia táctil Steve Jobs en mobile (< md).
+// Panel del comprador unificado (Desktop y Mobile comparten exactamente los mismos datos reales).
 @Component({
   selector: 'app-panel-comprador',
   standalone: true,
@@ -18,7 +16,6 @@ import { COMPRADOR_STYLES } from './comprador/comprador-styles';
     CompradorPasarelaComponent,
     CompradorRutaComponent,
     CompradorPanelComponent,
-    CompradorMovilComponent,
   ],
   providers: [CompradorEstadoService],
   styles: [
@@ -39,17 +36,12 @@ import { COMPRADOR_STYLES } from './comprador/comprador-styles';
     ...COMPRADOR_STYLES,
   ],
   template: `
-    <!-- VISTA ESCRITORIO (>= 768px) -->
-    <div class="hidden md:block">
+    <!-- PANEL UNIFICADO RESPONSIVE (Desktop >= 768px y Mobile < 768px con los mismos datos reales) -->
+    <div>
       <app-comprador-panel />
       <app-comprador-destino />
       <app-comprador-pasarela />
       <app-comprador-ruta />
-    </div>
-
-    <!-- VISTA MÓVIL ESTILO STEVE JOBS (< 768px) -->
-    <div class="block md:hidden">
-      <app-comprador-movil />
     </div>
   `,
 })

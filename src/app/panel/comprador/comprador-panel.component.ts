@@ -58,8 +58,8 @@ type SolicitudConOfertas = SolicitudBackend & {
   template: `
   <div class="min-h-screen w-full flex text-[#171412]">
 
-    <!-- SIDEBAR FOCALIZADA (1 TAREA POR PESTAÑA) -->
-    <aside class="w-60 xl:w-64 sticky top-0 h-screen min-h-screen overflow-y-auto shrink-0 sidebar-panel flex flex-col justify-between p-5 text-stone-100">
+    <!-- SIDEBAR FOCALIZADA (solo desktop >= md) -->
+    <aside class="hidden md:flex w-60 xl:w-64 sticky top-0 h-screen min-h-screen overflow-y-auto shrink-0 sidebar-panel flex-col justify-between p-5 text-stone-100">
       <div class="space-y-8">
         <!-- BRAND -->
         <a href="#" (click)="irABuscar(); $event.preventDefault()" class="flex items-center gap-3 px-1 py-1 group">
@@ -135,19 +135,44 @@ type SolicitudConOfertas = SolicitudBackend & {
 
     <!-- ÁREA PRINCIPAL -->
     <div class="flex-1 flex flex-col min-w-0">
-      <main class="flex-1 px-6 lg:px-8 py-7 space-y-6 max-w-[1680px] w-full mx-auto">
+      <main class="flex-1 px-4 sm:px-6 lg:px-8 pt-4 sm:py-7 pb-24 md:pb-7 space-y-5 sm:space-y-6 max-w-[1680px] w-full mx-auto">
+
+        <!-- TOPBAR MÓVIL COMPACTA (solo < md) -->
+        <div class="md:hidden flex items-center justify-between gap-3 pb-2 border-b border-white/10">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-[#171412] p-1 border border-white/15 flex items-center justify-center shrink-0">
+              <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-lg mix-blend-screen contrast-125 brightness-110" />
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold tracking-tight text-white uppercase leading-none">Toolbox <span class="text-amber-400">Patagonia</span></div>
+              <div class="text-[10px] text-stone-400 font-mono mt-0.5">Consola Comprador</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" (click)="cerrarSesion()"
+              class="min-h-[36px] px-3 rounded-xl bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-stone-200 cursor-pointer">
+              Salir
+            </button>
+            <div class="w-9 h-9 rounded-xl bg-amber-400 text-[#171412] font-extrabold text-xs flex items-center justify-center shadow-md" [title]="nombreUsuario">
+              {{ iniciales }}
+            </div>
+          </div>
+        </div>
 
         <!-- TOPBAR -->
-        <header class="flex flex-wrap items-center justify-between gap-4">
+        <header class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div>
-            <h1 class="text-2xl font-extrabold tracking-tight text-[#171412]">{{ tituloTab() }}</h1>
-            <p class="text-xs text-[#171412]/80 font-medium mt-0.5">{{ subtituloTab() }}</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300 md:text-[#171412]/75">
+              Hola, {{ primerNombre }} · {{ vehiculoActivo() ? vehiculoActivo()!.brand + ' ' + vehiculoActivo()!.model : 'Tu garaje' }}
+            </p>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white md:text-[#171412] mt-0.5">{{ tituloTab() }}</h1>
+            <p class="hidden md:block text-xs text-[#171412]/80 font-medium mt-0.5">{{ subtituloTab() }}</p>
           </div>
 
           <div class="flex items-center gap-2.5 flex-wrap">
             @if (otroAutoConRespuestas(); as otro) {
               <button type="button" (click)="abrirRespuestasDe(otro)"
-                class="px-3.5 py-3.5 rounded-full bg-[#171412] hover:bg-[#241F1C] border border-emerald-400/50 text-xs font-bold text-white shadow-sm flex items-center gap-2 cursor-pointer transition">
+                class="px-3.5 py-2.5 sm:py-3.5 rounded-full bg-[#171412] hover:bg-[#241F1C] border border-emerald-400/50 text-xs font-bold text-white shadow-sm flex items-center gap-2 cursor-pointer transition">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span class="text-emerald-300">Otro auto:</span>
                 <span>{{ nombreVehiculo(otro.vehicle_id) }} · {{ otro.cotizaciones?.length ?? 0 }} resp.</span>
@@ -156,30 +181,30 @@ type SolicitudConOfertas = SolicitudBackend & {
 
             @if (vehiculos().length === 1 && vehiculoActivo()) {
               <button type="button" (click)="tab.set('garage')"
-                class="px-3.5 py-3.5 rounded-full bg-[#171412] hover:bg-[#241F1C] border border-white/15 text-xs font-bold text-white shadow-md flex items-center gap-2 cursor-pointer transition">
+                class="hidden md:flex px-3.5 py-3.5 rounded-full bg-[#171412] hover:bg-[#241F1C] border border-white/15 text-xs font-bold text-white shadow-md items-center gap-2 cursor-pointer transition">
                 <span>{{ vehiculoActivo()!.brand }} {{ vehiculoActivo()!.model }}</span>
                 <span class="font-mono text-stone-400 text-[11px]">{{ vehiculoActivo()!.license_plate }}</span>
               </button>
             }
 
             @if (vehiculos().length > 1) {
-              <div class="inline-flex p-1 rounded-full bg-[#171412] border border-white/15 shadow-md">
+              <div class="inline-flex p-1 rounded-full bg-[#171412] border border-white/15 shadow-md overflow-x-auto max-w-full">
                 <button type="button" (click)="filtroVehiculoId.set('all')"
-                  [class]="filtroVehiculoId() === 'all' ? 'px-3.5 py-1.5 rounded-full bg-white/15 text-white text-xs font-bold transition cursor-pointer' : 'px-3.5 py-1.5 rounded-full text-stone-400 hover:text-white text-xs font-semibold transition cursor-pointer'">
+                  [class]="filtroVehiculoId() === 'all' ? 'px-3 sm:px-3.5 py-1.5 rounded-full bg-white/15 text-white text-xs font-bold transition cursor-pointer whitespace-nowrap' : 'px-3 sm:px-3.5 py-1.5 rounded-full text-stone-400 hover:text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap'">
                   Todos ({{ vehiculos().length }})
                 </button>
                 @for (v of vehiculos(); track v.id) {
                   <button type="button" (click)="filtroVehiculoId.set(v.id)"
-                    [class]="filtroVehiculoId() === v.id ? 'px-3.5 py-1.5 rounded-full bg-white/15 text-amber-300 text-xs font-bold transition cursor-pointer' : 'px-3.5 py-1.5 rounded-full text-stone-400 hover:text-white text-xs font-semibold transition cursor-pointer'">
-                    {{ v.brand }} {{ v.model }} · {{ v.license_plate }}
+                    [class]="filtroVehiculoId() === v.id ? 'px-3 sm:px-3.5 py-1.5 rounded-full bg-white/15 text-amber-300 text-xs font-bold transition cursor-pointer whitespace-nowrap' : 'px-3 sm:px-3.5 py-1.5 rounded-full text-stone-400 hover:text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap'">
+                    {{ v.brand }} {{ v.model }}
                   </button>
                 }
               </div>
             }
 
             <button type="button" (click)="irABuscar()"
-              class="px-4 py-3.5 rounded-full bg-[#171412] hover:bg-black text-amber-400 border border-amber-400/35 text-xs font-extrabold shadow-md cursor-pointer transition flex items-center gap-1.5">
-              <span>+</span> Buscar repuesto
+              class="hidden md:flex px-4 py-3.5 rounded-full bg-[#171412] hover:bg-black text-amber-400 border border-amber-400/35 text-xs font-extrabold shadow-md cursor-pointer transition items-center gap-1.5">
+              <span>+</span> Solicitar repuesto
             </button>
           </div>
         </header>
@@ -601,29 +626,29 @@ type SolicitudConOfertas = SolicitudBackend & {
           } @else {
           <div class="space-y-4">
 
-            <!-- BARRA DE TABS Y FILTROS -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <!-- Estados claros: Listas para elegir | Esperando mostradores | Aceptadas -->
-              <div class="inline-flex p-1 rounded-full bg-[#171412] border border-white/15 shadow-md flex-wrap">
-                <button type="button" (click)="subVista.set('requests'); solicitudDetalleId.set(null)"
-                  [class]="subVista() === 'requests' ? 'px-4 py-1.5 rounded-full bg-amber-400 text-[#171412] text-xs font-extrabold transition cursor-pointer flex items-center gap-2' : 'px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-xs font-semibold transition cursor-pointer flex items-center gap-2'">
-                  <span>Listas para elegir</span>
+            <!-- BARRA DE TABS Y FILTROS: 1 fila limpia en móvil -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+              <!-- Estados claros en 1 sola fila horizontal -->
+              <div class="flex items-center p-1 rounded-full bg-[#171412] border border-white/15 shadow-md overflow-x-auto no-scrollbar max-w-full">
+                <button type="button" (click)="subVista.set('requests'); solicitudDetalleId.set(null); detalleMovilAbierto.set(false)"
+                  [class]="subVista() === 'requests' ? 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full bg-amber-400 text-[#171412] text-[11px] sm:text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap' : 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-[11px] sm:text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap'">
+                  <span class="sm:hidden">Listas</span><span class="hidden sm:inline">Listas para elegir</span>
                   <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px]"
                     [class]="subVista() === 'requests' ? 'bg-[#171412]/15 text-[#171412]' : 'bg-emerald-400/20 text-emerald-300'">
                     {{ solicitudesPorElegir().length }}
                   </span>
                 </button>
-                <button type="button" (click)="subVista.set('responses')"
-                  [class]="subVista() === 'responses' ? 'px-4 py-1.5 rounded-full bg-amber-400 text-[#171412] text-xs font-extrabold transition cursor-pointer flex items-center gap-2' : 'px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-xs font-semibold transition cursor-pointer flex items-center gap-2'">
-                  <span>Esperando mostradores</span>
+                <button type="button" (click)="subVista.set('responses'); detalleMovilAbierto.set(false)"
+                  [class]="subVista() === 'responses' ? 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full bg-amber-400 text-[#171412] text-[11px] sm:text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap' : 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-[11px] sm:text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap'">
+                  <span class="sm:hidden">En espera</span><span class="hidden sm:inline">Esperando mostradores</span>
                   <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px]"
                     [class]="subVista() === 'responses' ? 'bg-[#171412]/15 text-[#171412]' : 'bg-white/10 text-stone-300'">
                     {{ solicitudesEnEspera().length }}
                   </span>
                 </button>
                 @if (solicitudesAceptadas().length > 0) {
-                  <button type="button" (click)="subVista.set('accepted'); solicitudDetalleId.set(null)"
-                    [class]="subVista() === 'accepted' ? 'px-4 py-1.5 rounded-full bg-emerald-400 text-[#171412] text-xs font-extrabold transition cursor-pointer flex items-center gap-2' : 'px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-xs font-semibold transition cursor-pointer flex items-center gap-2'">
+                  <button type="button" (click)="subVista.set('accepted'); solicitudDetalleId.set(null); detalleMovilAbierto.set(false)"
+                    [class]="subVista() === 'accepted' ? 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full bg-emerald-400 text-[#171412] text-[11px] sm:text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap' : 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-[11px] sm:text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap'">
                     <span>Aceptadas</span>
                     <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px]"
                       [class]="subVista() === 'accepted' ? 'bg-[#171412]/15 text-[#171412]' : 'bg-emerald-400/20 text-emerald-300'">
@@ -633,15 +658,15 @@ type SolicitudConOfertas = SolicitudBackend & {
                 }
               </div>
 
-              <!-- Buscador + orden + estado vivo -->
-              <div class="flex flex-wrap items-center gap-2.5">
-                <div class="relative">
-                  <svg class="w-3.5 h-3.5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+              <!-- Buscador + orden en 1 sola fila compacta -->
+              <div class="flex items-center gap-2 w-full lg:w-auto">
+                <div class="relative flex-1 lg:flex-initial">
+                  <svg class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                   <input type="text"
                     [ngModel]="busquedaPedido()"
                     (ngModelChange)="busquedaPedido.set($event)"
                     placeholder="Filtrar repuesto..."
-                    class="pl-9 pr-7 py-1.5 rounded-full bg-[#171412] border border-white/15 text-xs text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-400/60 w-52" />
+                    class="w-full lg:w-52 pl-8 pr-7 py-1.5 rounded-full bg-[#171412] border border-white/15 text-xs text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-400/60" />
                   @if (busquedaPedido()) {
                     <button type="button" (click)="busquedaPedido.set('')" aria-label="Limpiar búsqueda"
                       class="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white text-xs cursor-pointer">✕</button>
@@ -649,20 +674,20 @@ type SolicitudConOfertas = SolicitudBackend & {
                 </div>
 
                 @if (subVista() === 'requests') {
-                  <div class="inline-flex p-1 rounded-full bg-[#171412] border border-white/15">
+                  <div class="inline-flex p-0.5 rounded-full bg-[#171412] border border-white/15 shrink-0">
                     <button type="button" (click)="ordenRespuestas.set('recientes')"
-                      [class]="ordenRespuestas() === 'recientes' ? 'px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold transition cursor-pointer' : 'px-3 py-1 rounded-full text-stone-400 hover:text-white text-[11px] font-semibold transition cursor-pointer'">
+                      [class]="ordenRespuestas() === 'recientes' ? 'px-2.5 sm:px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold transition cursor-pointer' : 'px-2.5 sm:px-3 py-1 rounded-full text-stone-400 hover:text-white text-[11px] font-semibold transition cursor-pointer'">
                       Recientes
                     </button>
                     <button type="button" (click)="ordenRespuestas.set('menor_precio')"
-                      [class]="ordenRespuestas() === 'menor_precio' ? 'px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold transition cursor-pointer' : 'px-3 py-1 rounded-full text-stone-400 hover:text-white text-[11px] font-semibold transition cursor-pointer'">
-                      Menor precio
+                      [class]="ordenRespuestas() === 'menor_precio' ? 'px-2.5 sm:px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold transition cursor-pointer' : 'px-2.5 sm:px-3 py-1 rounded-full text-stone-400 hover:text-white text-[11px] font-semibold transition cursor-pointer'">
+                      <span class="sm:hidden">Precio</span><span class="hidden sm:inline">Menor precio</span>
                     </button>
                   </div>
                 }
 
                 <button type="button" (click)="recargar()" title="Actualizar ahora"
-                  class="px-3 py-1.5 rounded-full bg-[#171412]/85 hover:bg-[#171412] border border-white/10 text-[11px] text-emerald-300 font-medium flex items-center gap-1.5 cursor-pointer transition">
+                  class="hidden sm:flex px-3 py-1.5 rounded-full bg-[#171412]/85 hover:bg-[#171412] border border-white/10 text-[11px] text-emerald-300 font-medium items-center gap-1.5 cursor-pointer transition shrink-0">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                   En vivo
                 </button>
@@ -675,7 +700,7 @@ type SolicitudConOfertas = SolicitudBackend & {
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
                 <!-- COLUMNA IZQUIERDA (6 COLS): LISTA LIMPIA Y ESCANEABLE -->
-                <section class="lg:col-span-6 buyer-card rounded-[1.75rem] overflow-hidden flex flex-col max-h-[700px] text-stone-100">
+                <section [class]="'lg:col-span-6 buyer-card rounded-[1.75rem] overflow-hidden lg:max-h-[700px] text-stone-100 ' + (detalleMovilAbierto() ? 'hidden lg:flex lg:flex-col' : 'flex flex-col')">
                   <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-stone-300">
                       {{ subVista() === 'accepted' ? 'Cotizaciones ya aceptadas' : 'Respuestas recibidas' }}
@@ -705,7 +730,7 @@ type SolicitudConOfertas = SolicitudBackend & {
                               [class]="'w-11 h-11 rounded-xl object-cover border shrink-0 ' + (sel ? 'border-amber-400/50' : 'border-white/10')" />
                             <div class="min-w-0">
                               <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-sm font-bold text-white truncate">{{ tituloSolicitud(s) }}</span>
+                                <span class="text-sm font-bold text-white line-clamp-2 sm:truncate">{{ tituloSolicitud(s) }}</span>
                                 @if (yaAceptada) {
                                   <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold shrink-0">Aceptada</span>
                                 } @else if (vehiculos().length > 1) {
@@ -740,7 +765,11 @@ type SolicitudConOfertas = SolicitudBackend & {
                 </section>
 
                 <!-- COLUMNA DERECHA (6 COLS): DETALLE Y COMPARACIÓN DIRECTA -->
-                <section class="lg:col-span-6 buyer-card rounded-[1.75rem] overflow-hidden sticky top-6 text-stone-100">
+                <section [class]="'lg:col-span-6 buyer-card rounded-[1.75rem] overflow-hidden sticky top-6 text-stone-100 ' + (detalleMovilAbierto() ? 'block' : 'hidden lg:block')">
+                  <button type="button" (click)="detalleMovilAbierto.set(false)"
+                    class="lg:hidden w-full px-5 py-3 border-b border-white/[0.08] bg-white/[0.04] text-left text-xs font-bold text-amber-300 flex items-center gap-1.5 cursor-pointer">
+                    <span>← Volver a la lista</span>
+                  </button>
                   @if (solicitudDetalle(); as det) {
                     @let ofertas = cotizacionesOrdenadas(det);
                     @let activa = ofertaActivaDetalle(det);
@@ -1254,8 +1283,48 @@ type SolicitudConOfertas = SolicitudBackend & {
                   </div>
                 </div>
                 <button type="button" (click)="irABuscar()" class="px-4 py-2 rounded-full bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer">
-                  Buscar repuesto →
+                  Solicitar repuesto →
                 </button>
+              </section>
+            }
+
+            <!-- MANTENIMIENTO PREVENTIVO DEL AUTO ACTIVO -->
+            @if (vehiculoActivo(); as auto) {
+              <section class="buyer-card rounded-3xl p-6 text-stone-100 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Mantenimiento preventivo</div>
+                    <h3 class="text-base font-extrabold text-white mt-0.5">{{ auto.brand }} {{ auto.model }} · {{ auto.license_plate }}</h3>
+                  </div>
+                  <button type="button" (click)="irABuscar()"
+                    class="px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs font-bold text-amber-300 cursor-pointer transition">
+                    + Solicitar repuesto
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-400/30 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-sm font-bold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                        Distribución · toca a los 120.000 km
+                      </span>
+                      <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 text-[10px] font-extrabold uppercase">Urgente</span>
+                    </div>
+                    <p class="text-xs text-stone-300">{{ auto.brand }} {{ auto.model }} · Kit correa + tensor · alerta desde los 115.000 km</p>
+                  </div>
+
+                  <div class="p-4 rounded-2xl bg-amber-400/10 border border-amber-400/30 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-sm font-bold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        Cambio de aceite · vence a los 80.000 km
+                      </span>
+                      <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-extrabold uppercase">Pronto</span>
+                    </div>
+                    <p class="text-xs text-stone-300">Sintético 5W-40 + filtro · último cambio hace 3.500 km</p>
+                  </div>
+                </div>
               </section>
             }
           </div>
@@ -1589,6 +1658,60 @@ type SolicitudConOfertas = SolicitudBackend & {
 
     </div>
   </div>
+
+  <!-- DOCK INFERIOR MÓVIL (mismos datos reales que Desktop, solo < md) -->
+  <div class="md:hidden fixed inset-x-0 bottom-0 z-40 px-2.5 pb-2" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+    <nav class="max-w-md mx-auto rounded-full bg-[#121110]/95 backdrop-blur-xl border border-white/15 shadow-2xl px-1.5 pt-1.5 pb-1 flex items-center justify-between gap-0.5 text-white" aria-label="Navegación comprador">
+      <button type="button" (click)="confirmandoEnvio.set(null); detalleMovilAbierto.set(false); tab.set('cotizaciones')"
+        class="flex-1 min-w-0 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
+        [class]="tab() === 'cotizaciones' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
+        <span class="relative inline-flex mt-0.5">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"></path></svg>
+          @if (solicitudesPorElegir().length) {
+            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-amber-400 text-[#171412] text-[8.5px] font-black leading-[14px] text-center ring-1 ring-[#121110]">{{ solicitudesPorElegir().length }}</span>
+          }
+        </span>
+        <span class="text-[9.5px] leading-none whitespace-nowrap">Cotizar</span>
+      </button>
+
+      <button type="button" (click)="confirmandoEnvio.set(null); tab.set('garage')"
+        class="flex-1 min-w-0 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
+        [class]="tab() === 'garage' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
+        <svg class="w-4 h-4 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11M4 11h16v6a1 1 0 01-1 1h-1a1 1 0 01-1-1v-1H7v1a1 1 0 01-1 1H5a1 1 0 01-1-1v-6z"></path></svg>
+        <span class="text-[9.5px] leading-none whitespace-nowrap">Garaje</span>
+      </button>
+
+      <button type="button" (click)="irABuscar()"
+        class="px-3.5 py-1.5 rounded-full bg-amber-400 text-[#171412] font-extrabold flex flex-col items-center justify-center gap-0.5 shadow-lg cursor-pointer active:scale-95 transition shrink-0">
+        <span class="text-sm leading-none font-black">+</span>
+        <span class="text-[9.5px] leading-none whitespace-nowrap">Solicitar</span>
+      </button>
+
+      <button type="button" (click)="confirmandoEnvio.set(null); tab.set('transferencias')"
+        class="flex-1 min-w-0 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
+        [class]="tab() === 'transferencias' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
+        <span class="relative inline-flex mt-0.5">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+          @if (conteoTransferencia('accepted') + conteoTransferencia('checking') > 0) {
+            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-emerald-400 text-[#171412] text-[8.5px] font-black leading-[14px] text-center ring-1 ring-[#121110]">{{ conteoTransferencia('accepted') + conteoTransferencia('checking') }}</span>
+          }
+        </span>
+        <span class="text-[9.5px] leading-none whitespace-nowrap">Pagos</span>
+      </button>
+
+      <button type="button" (click)="confirmandoEnvio.set(null); tab.set('pedidos')"
+        class="flex-1 min-w-0 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
+        [class]="tab() === 'pedidos' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
+        <span class="relative inline-flex mt-0.5">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"></path></svg>
+          @if (pedidosPendientes().length) {
+            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-amber-400 text-[#171412] text-[8.5px] font-black leading-[14px] text-center ring-1 ring-[#121110]">{{ pedidosPendientes().length }}</span>
+          }
+        </span>
+        <span class="text-[9.5px] leading-none whitespace-nowrap">Pedidos</span>
+      </button>
+    </nav>
+  </div>
   `,
 })
 export class CompradorPanelComponent implements OnInit, OnDestroy {
@@ -1601,11 +1724,13 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
 
   private readonly sesion = usuarioSesion();
   readonly nombreUsuario = this.sesion?.nombre ?? 'Lucas Rodríguez';
+  readonly primerNombre = this.nombreUsuario.split(/\s+/)[0] || 'Lucas';
   readonly iniciales = (this.sesion?.nombre ?? 'LR')
     .split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('') || 'LR';
 
   tab = signal<TabComprador>('cotizaciones');
   subVista = signal<QuoteSubView>('requests');
+  detalleMovilAbierto = signal(false);
   filtroVehiculoId = signal<string>('all');
   solicitudDetalleId = signal<string | null>(null);
   cotizacionElegidaId = signal<string | null>(null);
@@ -2358,7 +2483,8 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     const aceptada = (s.cotizaciones ?? []).find(c => c.status === 'ACCEPTED');
     this.cotizacionElegidaId.set(aceptada?.id ?? this.cotizacionesOrdenadas(s)[0]?.id ?? null);
     this.tab.set('cotizaciones');
-    this.subVista.set('requests');
+    this.subVista.set(aceptada ? 'accepted' : 'requests');
+    this.detalleMovilAbierto.set(true);
   }
 
   tieneAceptada(s: SolicitudConOfertas): boolean {
