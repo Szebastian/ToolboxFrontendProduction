@@ -19,9 +19,9 @@ import { SupabaseService } from '../../application/services/supabase.service';
   imports: [CommonModule, FormsModule, RolBadgeComponent],
   styles: [`
     :host{display:block;min-height:100vh;min-height:100svh;background:radial-gradient(120% 90% at 50% -10%, #8B4527 0%, #6B3418 30%, #3A1B0D 65%, #120B08 100%);color:#F3F4F6;font-family:'Plus Jakarta Sans',sans-serif}
-    .dark-console{background:rgba(14,15,18,.92);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px -15px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.4)}
-    .metric{background:#181A1F;border:1px solid rgba(255,255,255,.07);transition:all .22s cubic-bezier(.16,1,.3,1)}
-    .leg-card{background:#14110F;border:1px solid rgba(255,255,255,.1);border-radius:1rem}
+    .dark-console{background:rgba(18,17,16,.92);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px -15px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.4)}
+    .metric{background:var(--surface-elevated,#1F1B18);border:1px solid rgba(255,255,255,.08);transition:all .22s cubic-bezier(.16,1,.3,1)}
+    .leg-card{background:var(--surface-card,#171412);border:1px solid rgba(255,255,255,.1);border-radius:1rem}
   `],
   template: `
   <button (click)="volver()" style="position:fixed;bottom:14px;left:14px;z-index:40;margin:0;background:rgba(14,15,18,.65);color:#D6D3D1;border:1px solid rgba(255,255,255,.14);padding:7px 14px;border-radius:999px;font-weight:600;font-size:12px;font-family:'JetBrains Mono',monospace;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;transition:all .2s ease">← Volver</button>

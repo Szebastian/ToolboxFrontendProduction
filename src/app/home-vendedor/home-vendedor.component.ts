@@ -24,9 +24,9 @@ import { rolSesion, setRolSesion } from '../sesion';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="min-h-screen w-full bg-[#171412] text-stone-100 flex flex-col">
+    <div class="min-h-screen w-full bg-[var(--surface-card,#171412)] text-stone-100 flex flex-col">
       <!-- TOPBAR -->
-      <header class="border-b border-white/[0.08] bg-[#14110E]/95 backdrop-blur">
+      <header class="border-b border-white/[0.08] bg-[var(--surface-base,#121110)]/95 backdrop-blur">
         <div class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
@@ -265,10 +265,10 @@ import { rolSesion, setRolSesion } from '../sesion';
     </div>
   `,
   styles: [`
-    :host { display: block; width: 100%; min-height: 100vh; background-color: #171412; }
+    :host { display: block; width: 100%; min-height: 100vh; background-color: var(--bg-canvas-dark, #121110); }
     /* Dock inferior móvil: mismo estilo que el del mostrador */
     .jobs-dock {
-      background: #121110;
+      background: var(--surface-base, #121110);
       border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow:
         0 25px 50px -10px rgba(50, 20, 10, 0.55),
@@ -277,9 +277,9 @@ import { rolSesion, setRolSesion } from '../sesion';
     }
     .dock-wrap {
       padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
-      background: linear-gradient(to top, #14110E 0%, #14110E 72%, rgba(20, 17, 14, 0.94) 88%, rgba(20, 17, 14, 0) 100%);
+      background: linear-gradient(to top, var(--surface-base, #121110) 0%, var(--surface-base, #121110) 72%, rgba(18, 17, 16, 0.94) 88%, rgba(18, 17, 16, 0) 100%);
     }
-    button:focus-visible { outline: 2px solid #F5C342; outline-offset: 2px; }
+    button:focus-visible { outline: 2px solid var(--accent-focus, #F5C342); outline-offset: 2px; }
   `],
 })
 export class HomeVendedorComponent implements OnInit {

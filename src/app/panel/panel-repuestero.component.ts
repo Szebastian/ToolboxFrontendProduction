@@ -29,17 +29,17 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
       display: block;
       width: 100%;
       min-height: 100vh;
-      background-color: #A67652;
+      background-color: var(--bg-canvas-warm, #A67652);
       background-image:
         radial-gradient(ellipse 95% 85% at 50% 25%, #B4825C 0%, #9E6E4B 50%, #895D3E 100%);
       background-attachment: fixed;
-      color: #171412;
+      color: var(--text-on-warm, #171412);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
     .counter-card {
-      background: #171412;
+      background: var(--surface-card, #171412);
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow:
         0 24px 60px -15px rgba(92, 45, 25, 0.38),
@@ -48,7 +48,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
     }
     /* Dock inferior móvil: mismo estilo que la consola del comprador */
     .jobs-dock {
-      background: #121110;
+      background: var(--surface-base, #121110);
       border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow:
         0 25px 50px -10px rgba(50, 20, 10, 0.55),
@@ -58,7 +58,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
     .dock-wrap {
       padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
       /* Tapa el contenido que asoma por debajo del dock redondeado */
-      background: linear-gradient(to top, #14110E 0%, #14110E 72%, rgba(20, 17, 14, 0.94) 88%, rgba(20, 17, 14, 0) 100%);
+      background: linear-gradient(to top, var(--surface-base, #121110) 0%, var(--surface-base, #121110) 72%, rgba(18, 17, 16, 0.94) 88%, rgba(18, 17, 16, 0) 100%);
     }
     /* Filtros del mostrador: cuando hay más píldoras a la derecha, el borde
        derecho se desvanece para señalar el scroll horizontal. La clase se
@@ -233,11 +233,11 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
           <!-- SUB-PESTAÑAS (solo móvil): separa lo nuevo de lo ya enviado y resetea el scroll -->
           <div class="lg:hidden flex items-center gap-1.5 p-1 rounded-2xl bg-[#171412]">
             <button type="button" (click)="irANuevas()"
-              [class]="subTabCotiza() === 'nuevas' ? 'flex-1 min-h-[40px] rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[40px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
+              [class]="subTabCotiza() === 'nuevas' ? 'flex-1 min-h-[44px] rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[44px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
               Nuevas ({{ pendientes().length }})
             </button>
             <button type="button" (click)="irAEspera()"
-              [class]="subTabCotiza() === 'espera' ? 'flex-1 min-h-[40px] rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[40px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
+              [class]="subTabCotiza() === 'espera' ? 'flex-1 min-h-[44px] rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[44px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
               En espera ({{ misCotizaciones().length }})
             </button>
           </div>
@@ -248,19 +248,19 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
               [class.chips-fade]="!chipsAlFinal()"
               (scroll)="chipsAlFinal.set(chipsRow.scrollWidth - chipsRow.clientWidth - chipsRow.scrollLeft < 4)">
               <button type="button" (click)="filtro.set('todas')"
-                [class]="'shrink-0 min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'todas' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [class]="'shrink-0 min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'todas' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
                 Todas ({{ pendientes().length }})
               </button>
               <button type="button" (click)="filtro.set('urgentes')"
-                [class]="'shrink-0 min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'urgentes' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-rose-300 font-semibold')">
+                [class]="'shrink-0 min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'urgentes' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-rose-300 font-semibold')">
                 Urgentes
               </button>
               <button type="button" (click)="filtro.set('con_foto')"
-                [class]="'shrink-0 min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_foto' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [class]="'shrink-0 min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_foto' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
                 <span class="sm:hidden">Con foto</span><span class="hidden sm:inline">Con foto de muestra</span>
               </button>
               <button type="button" (click)="filtro.set('con_oem')"
-                [class]="'shrink-0 min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_oem' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [class]="'shrink-0 min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_oem' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
                 <span class="sm:hidden">Con OEM</span><span class="hidden sm:inline">Con código OEM</span>
               </button>
             </div>
@@ -277,7 +277,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                   <span class="block text-[10px] sm:text-[11px] font-mono text-amber-300 whitespace-nowrap leading-tight mt-0.5">Se cierran al vencer</span>
                 </div>
                 <button type="button" (click)="cargar()"
-                  class="shrink-0 min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-amber-300 font-mono text-[10px] sm:text-[11px] font-bold cursor-pointer transition whitespace-nowrap">
+                  class="shrink-0 min-h-[44px] px-2.5 sm:px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-amber-300 font-mono text-[10px] sm:text-[11px] font-bold cursor-pointer transition whitespace-nowrap">
                   ↻ actualizar
                 </button>
               </div>
@@ -309,8 +309,8 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                 } @else {
                   @for (s of solicitudesFiltradas(); track s.id) {
                     <!-- Toda la tarjeta es clicable con feedback táctil claro -->
-                    <button type="button" (click)="elegir(s)"
-                      [class]="'w-full text-left px-4 sm:px-5 py-3.5 transition active:scale-[0.99] active:bg-white/[0.08] flex items-center gap-3 cursor-pointer ' + (elegida()?.id === s.id ? 'bg-amber-400/[0.12] border-l-4 border-amber-400' : 'hover:bg-white/[0.04]')">
+                    <div role="button" tabindex="0" (click)="elegir(s)" (keyup.enter)="elegir(s)"
+                      [class]="'w-full text-left px-4 sm:px-5 py-3.5 transition active:scale-[0.99] active:bg-white/[0.08] flex items-center gap-3 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400 ' + (elegida()?.id === s.id ? 'bg-amber-400/[0.12] border-l-4 border-amber-400' : 'hover:bg-white/[0.04]')">
                       <!-- Miniatura: solo cuando hay foto real del comprador -->
                       @if (tieneFoto(s)) {
                         <img [src]="fotoReal(s)!" [alt]="tituloSolicitud(s)" class="w-12 h-12 rounded-xl object-cover border border-white/15 shrink-0" />
@@ -333,7 +333,16 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                         }
                         <div class="flex items-center justify-between gap-2 mt-1.5">
                           @if (oemDe(s)) {
-                            <span class="text-[11px] font-mono text-amber-300 font-semibold truncate">OEM {{ oemDe(s) }}</span>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                              <span class="text-[11px] font-mono text-amber-300 font-semibold truncate">OEM {{ oemDe(s) }}</span>
+                              <button type="button" (click)="copiarOem(s, $event)"
+                                [attr.aria-label]="'Copiar código OEM ' + oemDe(s)"
+                                [class]="oemCopiado() === s.id
+                                  ? 'shrink-0 min-h-[44px] px-2.5 rounded-lg bg-emerald-400/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold cursor-pointer transition'
+                                  : 'shrink-0 min-h-[44px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 text-[11px] font-bold cursor-pointer transition'">
+                                {{ oemCopiado() === s.id ? '✓ Copiado' : 'Copiar OEM' }}
+                              </button>
+                            </div>
                           }
                           @if (tieneFoto(s)) {
                             <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold shrink-0">
@@ -344,7 +353,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                           }
                         </div>
                       </div>
-                    </button>
+                    </div>
                   }
                 }
               </div>
@@ -642,15 +651,15 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
               <div class="flex items-center gap-2 flex-wrap">
                 <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px]">
                   <button type="button" (click)="filtroEstadoCotiza.set('todas')"
-                    [class]="filtroEstadoCotiza() === 'todas' ? 'px-2.5 py-1 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'px-2.5 py-1 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                    [class]="filtroEstadoCotiza() === 'todas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                     Todos ({{ misCotizaciones().length }})
                   </button>
                   <button type="button" (click)="filtroEstadoCotiza.set('ACCEPTED')"
-                    [class]="filtroEstadoCotiza() === 'ACCEPTED' ? 'px-2.5 py-1 rounded-full bg-emerald-400 text-[#171412] font-bold cursor-pointer' : 'px-2.5 py-1 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                    [class]="filtroEstadoCotiza() === 'ACCEPTED' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-emerald-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                     Listos para retirar
                   </button>
                   <button type="button" (click)="filtroEstadoCotiza.set('SUBMITTED')"
-                    [class]="filtroEstadoCotiza() === 'SUBMITTED' ? 'px-2.5 py-1 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'px-2.5 py-1 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                    [class]="filtroEstadoCotiza() === 'SUBMITTED' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                     Esperando pago
                   </button>
                 </div>
@@ -756,7 +765,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <button type="button" (click)="tab.set('retiros')"
-                class="min-h-[36px] px-3 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-amber-300 text-[11px] font-bold cursor-pointer transition">
+                class="min-h-[44px] px-3 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-amber-300 text-[11px] font-bold cursor-pointer transition">
                 Horarios ({{ horaProximoRetiro() }}) →
               </button>
               <span class="px-3 py-1 rounded-full bg-emerald-400/15 text-emerald-300 text-xs font-bold">{{ cotizacionesAceptadas().length }} operaciones</span>
@@ -813,15 +822,15 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
             </div>
             <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px]">
               <button type="button" (click)="filtroHistorial.set('todas')"
-                [class]="filtroHistorial() === 'todas' ? 'px-2.5 py-1 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'px-2.5 py-1 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                [class]="filtroHistorial() === 'todas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                 Todas ({{ misCotizaciones().length }})
               </button>
               <button type="button" (click)="filtroHistorial.set('concretadas')"
-                [class]="filtroHistorial() === 'concretadas' ? 'px-2.5 py-1 rounded-full bg-emerald-400 text-[#171412] font-bold cursor-pointer' : 'px-2.5 py-1 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                [class]="filtroHistorial() === 'concretadas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-emerald-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                 Concretadas ({{ cotizacionesAceptadas().length }})
               </button>
               <button type="button" (click)="filtroHistorial.set('no_concretadas')"
-                [class]="filtroHistorial() === 'no_concretadas' ? 'px-2.5 py-1 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'px-2.5 py-1 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                [class]="filtroHistorial() === 'no_concretadas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                 No concretadas ({{ cotizacionesNoConcretadas().length }})
               </button>
             </div>
@@ -1134,11 +1143,11 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                 <p class="text-xs font-bold text-rose-200 text-center">¿Seguro que querés cerrar sesión?</p>
                 <div class="flex items-center gap-2">
                   <button type="button" (click)="confirmarSalida.set(false)"
-                    class="flex-1 min-h-[40px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-stone-200 cursor-pointer transition">
+                    class="flex-1 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-stone-200 cursor-pointer transition">
                     Cancelar
                   </button>
                   <button type="button" (click)="cerrarSesion()"
-                    class="flex-1 min-h-[40px] rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold cursor-pointer transition">
+                    class="flex-1 min-h-[44px] rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold cursor-pointer transition">
                     Sí, salir
                   </button>
                 </div>

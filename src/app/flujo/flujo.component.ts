@@ -208,12 +208,12 @@ export class FlujoComponent {
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OSM', maxZoom: 19 }).addTo(this.map);
       L.polyline(ruta, { color: '#0A84FF', weight: 9, opacity: 0.3 }).addTo(this.map);
       L.polyline(ruta, { color: '#FFFFFF', weight: 3, opacity: 0.8, dashArray: '4 6' }).addTo(this.map);
-      L.polyline(ruta, { color: '#30D158', weight: 5, opacity: 1 }).addTo(this.map);
-      const pinHome = L.divIcon({ className: '', html: '<div style="background:#111827;color:#fff;border:2px solid #9CA3AF;border-radius:999px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:18px">⌂</div>' });
-      const pinDest = L.divIcon({ className: '', html: '<div style="background:#30D158;color:#000;border:2px solid #fff;border-radius:999px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800">◎</div>' });
+      L.polyline(ruta, { color: '#34D399', weight: 5, opacity: 1 }).addTo(this.map);
+      const pinHome = L.divIcon({ className: '', html: '<div style="background:#171412;color:#fff;border:2px solid #A8A29E;border-radius:999px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:18px">⌂</div>' });
+      const pinDest = L.divIcon({ className: '', html: '<div style="background:#34D399;color:#171412;border:2px solid #fff;border-radius:999px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800">◎</div>' });
       L.marker(origen, { icon: pinHome }).addTo(this.map).bindTooltip('Origen: Fontana 340', { permanent: true });
       L.marker(destino, { icon: pinDest }).addTo(this.map).bindTooltip('Destino: Taller Don Bosco, Pellegrini 1240', { permanent: true });
-      const icon = L.divIcon({ className: '', html: '<div style="background:#fff;color:#000;border:2px solid #30D158;border-radius:14px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px">🏍️</div>' });
+      const icon = L.divIcon({ className: '', html: '<div style="background:#fff;color:#171412;border:2px solid #34D399;border-radius:14px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px">🏍️</div>' });
       this.motoMarker = L.marker(ruta[0], { icon }).addTo(this.map).bindTooltip('Marcos V. · Honda CG 150', { permanent: true });
       this.map.fitBounds(L.latLngBounds(ruta), { padding: [24, 24] });
       setTimeout(() => this.map?.invalidateSize(), 400);

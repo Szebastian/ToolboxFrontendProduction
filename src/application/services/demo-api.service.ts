@@ -210,6 +210,8 @@ export interface PedidoBackend {
   batch_id?: string | null;
   latest_proof_status?: 'pending' | 'verified' | 'rejected' | null;
   latest_proof_reason?: string | null;
+  latest_proof_url?: string | null;
+  latest_proof_at?: string | null;
   created_at: string | null;
 }
 
@@ -780,6 +782,21 @@ export class DemoApiService {
     if (filtros.status) params['status'] = filtros.status;
     return this.http.get<RespuestaBackend<TramoEnvioBackend[]>>(`${this.base}/logistics/routes`, { params })
       .pipe(map(r => r.data));
+  }
+
+  /** Tramos logísticos reales de un pedido (seguyimiento en vivo del comprador). */
+  tramosDePedido(orderId: string): Observable<TramoEnvioBackend[]> {
+    return this.http.get<RespuestaBackend<TramoEnvioBackend[]>>(`${this.base}/logistics/routes`, { params: { orderId } })
+      .pipe(map(r => r.data));
+  }
+
+  /** Crea si no existen los tramos reales del pedido: retiro → interurbano → entrega. */
+  asegurarTramos(dto: { orderId: string; originCity?: string; destinationCity: string }): Observable<TramoEnvioBackend[]> {
+    return this.http.post<RespuestaBackend<TramoEnvioBackend[]>>(`${this.base}/logistics/legs/ensure`, {
+      orderId: dto.orderId,
+      originCity: dto.originCity ?? 'Trelew',
+      destinationCity: dto.destinationCity,
+    }).pipe(map(r => r.data));
   }
 
   chequeoOrigen(legId: string, dto: { ok: boolean; photoUrl?: string; discrepancyReason?: string }): Observable<TramoEnvioBackend> {

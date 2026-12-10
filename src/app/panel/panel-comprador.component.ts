@@ -25,15 +25,15 @@ import { COMPRADOR_STYLES } from './comprador/comprador-styles';
     `:host{display:block;min-height:100vh;font-family:'Plus Jakarta Sans',sans-serif}`,
     `@media (min-width: 768px) {
       :host {
-        background-color: #C88E62;
-        background-image: radial-gradient(ellipse 95% 85% at 50% -10%, #DDA072 0%, #CE8E5E 50%, #BD7C4D 100%);
-        color: #171412;
+        background-color: var(--bg-canvas-warm, #A67652);
+        background-image: radial-gradient(ellipse 95% 85% at 50% -10%, #B4825C 0%, #9E6E4B 50%, #895D3E 100%);
+        color: var(--text-on-warm, #171412);
         min-height: 100vh;
       }
     }`,
     `@media (max-width: 767px) {
       :host {
-        background: #080706;
+        background: var(--bg-canvas-dark, #121110);
       }
     }`,
     ...COMPRADOR_STYLES,
