@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { RemoteCameraService } from '../../../application/services/remote-camera.service';
@@ -101,12 +101,12 @@ import { DemoApiService, SolicitudBackend, VehiculoFichaBackend } from '../../..
         </section>
       </main>
 
-      <!-- VISOR DE CÁMARA DIRECTA (SIN GALERÍA) + SELLO DE AGUA AUTOMÁTICO -->
+      <!-- VISOR DE CÁMARA DIRECTA (VIDEO EN VIVO) -->
       @if (overlayVisible()) {
         <div class="fixed inset-0 z-50 bg-[#0A0908] flex flex-col justify-between max-w-[390px] mx-auto p-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300 font-bold">Cámara directa · Sin galería</div>
+              <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300 font-bold">Visor en vivo · Realtime</div>
               <div class="text-sm font-extrabold text-white leading-tight mt-0.5">
                 #TB-{{ solicitudParaFoto()?.id?.slice(0,6)?.toUpperCase() }} · {{ tituloSolicitud(solicitudParaFoto()!) }}
               </div>
@@ -115,40 +115,36 @@ import { DemoApiService, SolicitudBackend, VehiculoFichaBackend } from '../../..
           </div>
 
           <div class="relative flex-1 my-4 rounded-3xl overflow-hidden border border-white/20 bg-black flex items-center justify-center">
-            @if (previewUrl()) {
-              <img [src]="previewUrl()" alt="Vista previa" class="w-full h-full object-cover">
-            } @else {
-              <div class="text-stone-700 font-mono text-xs uppercase tracking-widest">Esperando obturador...</div>
-            }
+            <!-- Video en vivo -->
+            <video #videoPlayer autoplay playsinline muted class="w-full h-full object-cover"></video>
             
             <!-- Retícula de encuadre -->
             <div class="absolute inset-8 border-2 border-amber-400/50 rounded-2xl pointer-events-none"></div>
 
-            <!-- Sello de agua automático estampado -->
+            <!-- Sello de agua automático en el visor -->
             <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-4 flex items-center justify-between">
               <div>
-                <div class="text-[10px] font-mono uppercase text-stone-400">Sello automático de respaldo</div>
+                <div class="text-[10px] font-mono uppercase text-stone-400">Sello automático activo</div>
                 <div class="font-mono text-xs font-extrabold text-amber-300 mt-0.5">
                   {{ timestamp() }} · #TB-{{ solicitudParaFoto()?.id?.slice(0,6)?.toUpperCase() }}
                 </div>
               </div>
-              <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">WS Realtime</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">Toolbox Live</span>
             </div>
           </div>
 
+          <!-- Gatillo de captura -->
           <div class="space-y-2 pb-2">
-            <label class="block w-full">
-              <input type="file" accept="image/*" capture="environment" class="hidden" (change)="onFileSelected($event)" [disabled]="subiendo()">
-              <div class="w-full py-4 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#171412] font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
-                @if (subiendo()) {
-                  <span class="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></span>
-                  <span>Enviando a PC...</span>
-                } @else {
-                  <span class="w-3.5 h-3.5 rounded-full bg-[#171412]"></span>
-                  <span>Sacar foto y enviar a PC</span>
-                }
-              </div>
-            </label>
+            <button type="button" (click)="captureSnapshot()" [disabled]="subiendo()"
+                    class="w-full py-4 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-[#171412] font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
+              @if (subiendo()) {
+                <span class="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></span>
+                <span>Enviando a PC...</span>
+              } @else {
+                <span class="w-3.5 h-3.5 rounded-full bg-[#171412]"></span>
+                <span>Sacar foto y enviar a PC</span>
+              }
+            </button>
             <div class="text-center text-xs font-mono" [class.text-emerald-300]="successMessage()" [class.text-stone-400]="!successMessage()">
               {{ successMessage() || 'Sincronización instantánea con PC Mostrador' }}
             </div>
@@ -170,16 +166,21 @@ import { DemoApiService, SolicitudBackend, VehiculoFichaBackend } from '../../..
       border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
     }
+    video {
+      transform: scaleX(1); /* No espejar para cámara trasera */
+    }
   `]
 })
 export class CamaraMovilComponent implements OnInit, OnDestroy {
+  @ViewChild('videoPlayer') videoPlayer!: ElementRef<HTMLVideoElement>;
+  private stream: MediaStream | null = null;
+  
   private route = inject(ActivatedRoute);
   private camera = inject(RemoteCameraService);
   private api = inject(DemoApiService);
 
   conectado = signal(false);
   subiendo = signal(false);
-  previewUrl = signal<string | null>(null);
   overlayVisible = signal(false);
   successMessage = signal<string | null>(null);
   
@@ -209,6 +210,7 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.stopCamera();
     this.camera.disconnect();
   }
 
@@ -216,7 +218,6 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
     this.api.solicitudesAbiertas().subscribe({
       next: (list) => {
         this.solicitudesOpen.set(list);
-        // Cargar vehículos para cada solicitud
         list.forEach(s => this.cargarVehiculo(s.vehicle_id));
       },
       error: (err) => console.error('[CamaraMovil] Error:', err)
@@ -232,17 +233,110 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
     });
   }
 
-  openCameraOverlay(solicitud: SolicitudBackend) {
+  async openCameraOverlay(solicitud: SolicitudBackend) {
     this.solicitudParaFoto.set(solicitud);
     this.overlayVisible.set(true);
-    this.previewUrl.set(null);
     this.successMessage.set(null);
     this.updateTimestamp();
+
+    // Iniciar flujo de video
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { 
+          facingMode: 'environment', // Usar cámara trasera
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      });
+      
+      // Esperar un tick para que ViewChild esté disponible
+      setTimeout(() => {
+        if (this.videoPlayer) {
+          this.videoPlayer.nativeElement.srcObject = this.stream;
+        }
+      });
+    } catch (err) {
+      console.error('Error al abrir la cámara:', err);
+      alert('No se pudo acceder a la cámara. Por favor asegurate de estar usando HTTPS y dar permisos.');
+      this.closeCameraOverlay();
+    }
   }
 
   closeCameraOverlay() {
+    this.stopCamera();
     this.overlayVisible.set(false);
     this.solicitudParaFoto.set(null);
+  }
+
+  private stopCamera() {
+    if (this.stream) {
+      this.stream.getTracks().forEach(track => track.stop());
+      this.stream = null;
+    }
+  }
+
+  async captureSnapshot() {
+    if (!this.videoPlayer || !this.solicitudParaFoto() || this.subiendo()) return;
+
+    this.subiendo.set(true);
+    const video = this.videoPlayer.nativeElement;
+    
+    // Crear canvas con dimensiones del video
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(video, 0, 0);
+
+    // Estampar Sello de Agua
+    this.applyWatermark(canvas);
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        this.subiendo.set(false);
+        return;
+      }
+      
+      const file = new File([blob], `capture_${Date.now()}.jpg`, { type: 'image/jpeg' });
+      
+      this.api.subirFoto(file).subscribe({
+        next: (url) => {
+          if (url) {
+            this.camera.notifyPhotoUploaded(this.solicitudParaFoto()!.id, url);
+            this.successMessage.set(`✓ Foto enviada en vivo a PC`);
+            setTimeout(() => this.closeCameraOverlay(), 1200);
+          }
+          this.subiendo.set(false);
+        },
+        error: (err) => {
+          console.error('Error al subir:', err);
+          this.subiendo.set(false);
+        }
+      });
+    }, 'image/jpeg', 0.8);
+  }
+
+  private applyWatermark(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d')!;
+    const w = canvas.width;
+    const h = canvas.height;
+    
+    // Franja oscura inferior
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect(0, h - 100, w, 100);
+    
+    // Texto del sello (Timestamp + ID)
+    ctx.fillStyle = '#fbbf24'; // amber-400
+    ctx.font = 'bold 36px monospace';
+    const text = `${this.timestamp()} · #TB-${this.solicitudParaFoto()?.id.slice(0,6).toUpperCase()}`;
+    ctx.fillText(text, 40, h - 40);
+
+    // Marca de agua Toolbox
+    ctx.fillStyle = '#34d399'; // emerald-400
+    ctx.font = 'bold 28px monospace';
+    ctx.fillText('TOOLBOX LIVE', w - 280, h - 40);
   }
 
   updateTimestamp() {
@@ -276,88 +370,6 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
     ].filter(Boolean);
     
     return parts.join(' ') || 'Vehículo no especificado';
-  }
-
-  async onFileSelected(event: any) {
-    const file = event.target.files[0];
-    if (!file || !this.solicitudParaFoto()) return;
-
-    this.subiendo.set(true);
-    try {
-      // 1. Mostrar preview inmediato
-      const reader = new FileReader();
-      reader.onload = (e) => this.previewUrl.set(e.target?.result as string);
-      reader.readAsDataURL(file);
-
-      // 2. Estampar sello de agua y comprimir
-      const stampedFile = await this.processImage(file);
-
-      // 3. Subir
-      this.api.subirFoto(stampedFile).subscribe({
-        next: (url) => {
-          if (url) {
-            this.camera.notifyPhotoUploaded(this.solicitudParaFoto()!.id, url);
-            this.successMessage.set(`✓ Foto enviada en vivo a PC`);
-            setTimeout(() => this.closeCameraOverlay(), 1200);
-          }
-          this.subiendo.set(false);
-        },
-        error: (err) => {
-          console.error('Error al subir:', err);
-          this.subiendo.set(false);
-        }
-      });
-    } catch (err) {
-      console.error('Error procesando:', err);
-      this.subiendo.set(false);
-    }
-  }
-
-  private processImage(file: File): Promise<File> {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target?.result as string;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-          const max = 1200;
-
-          if (width > height && width > max) {
-            height = (height * max) / width;
-            width = max;
-          } else if (height > max) {
-            width = (width * max) / height;
-            height = max;
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d')!;
-          ctx.drawImage(img, 0, 0, width, height);
-          
-          // Estampar Sello de Agua
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-          ctx.fillRect(0, height - 60, width, 60);
-          
-          ctx.fillStyle = '#fbbf24'; // amber-400
-          ctx.font = 'bold 20px "JetBrains Mono", monospace';
-          const text = `${this.timestamp()} · #TB-${this.solicitudParaFoto()?.id.slice(0,6).toUpperCase()}`;
-          ctx.fillText(text, 20, height - 25);
-
-          ctx.fillStyle = '#34d399'; // emerald-400
-          ctx.font = 'bold 16px monospace';
-          ctx.fillText('TOOLBOX REALTIME', width - 180, height - 25);
-          
-          canvas.toBlob((blob) => {
-            resolve(new File([blob!], `capture_${Date.now()}.jpg`, { type: 'image/jpeg' }));
-          }, 'image/jpeg', 0.8);
-        };
-      };
-    });
   }
 }
 
