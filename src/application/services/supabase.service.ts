@@ -70,6 +70,48 @@ export class SupabaseService {
     await this.client.auth.signOut();
   }
 
+  private readonly adminDemoEmail = 'sebastianmarcoscontreras@gmail.com';
+
+  /** Envía un PIN (OTP) al correo del administrador autorizado. */
+  async enviarPinAdmin(email: string): Promise<void> {
+    const limpio = email.trim().toLowerCase();
+    if (limpio !== this.adminDemoEmail) {
+      throw new Error('Solo el administrador del sistema tiene permiso para acceder a las demos.');
+    }
+    const { error } = await this.client.auth.signInWithOtp({
+      email: limpio,
+      options: { shouldCreateUser: true },
+    });
+    if (error) throw error;
+  }
+
+  /** Verifica el PIN enviado por correo y confirma que sea el administrador autorizado. */
+  async verificarPinAdmin(email: string, pin: string): Promise<{ rol: RolSupabase; id: string; email: string; nombre: string }> {
+    const limpio = email.trim().toLowerCase();
+    if (limpio !== this.adminDemoEmail) {
+      throw new Error('Solo el administrador del sistema tiene permiso para ver las demos.');
+    }
+    const { data, error } = await this.client.auth.verifyOtp({
+      email: limpio,
+      token: pin.trim(),
+      type: 'email',
+    });
+    if (error) throw error;
+
+    const { data: perfil } = await this.client
+      .from('profiles')
+      .select('role, full_name')
+      .eq('id', data.user!.id)
+      .maybeSingle();
+
+    return {
+      rol: 'admin',
+      id: data.user!.id,
+      email: data.user!.email ?? limpio,
+      nombre: perfil?.full_name ?? 'Administrador',
+    };
+  }
+
   /** Usuario autenticado actual (null si se entró con un acceso demo sin login). */
   async usuarioActual(): Promise<{ id: string; email: string } | null> {
     const { data } = await this.client.auth.getUser();

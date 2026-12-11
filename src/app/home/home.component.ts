@@ -771,6 +771,21 @@ export class HomeComponent {
       if (ses) this.cargarCotizacionesReales(ses.id);
       else this.mostrarPresupuestosDemo();
     }
+    void this.verificarSesionMagicLinkAdmin();
+  }
+
+  private async verificarSesionMagicLinkAdmin(): Promise<void> {
+    try {
+      const actual = await this.supa.usuarioActual();
+      if (actual?.email?.toLowerCase() === 'sebastianmarcoscontreras@gmail.com') {
+        sessionStorage.setItem('toolbox-admin-demo', '1');
+        this.adminDemoAutorizado.set(true);
+        setRolSesion('admin');
+        setUsuarioSesion({ id: actual.id, email: actual.email, nombre: 'Administrador' });
+      }
+    } catch {
+      // Sin sesión activa
+    }
   }
 
   abrirPanelCliente(): void {
@@ -797,8 +812,13 @@ export class HomeComponent {
   cargandoTiendasVendedor = signal(false);
   errorTiendasVendedor = signal('');
 
-  /** Cada rol con varios perfiles elige cuál probar antes de entrar. */
+  /** Cada rol con varios perfiles elige cuál probar antes de entrar (solo admin autorizado por PIN). */
   seleccionarRol(rol: 'comprador' | 'repuestero' | 'repartidor' | 'admin' | 'mecanico', destino: string): void {
+    if (!this.adminDemoAutorizado()) {
+      this.adminPinAbierto.set(true);
+      this.adminPinError.set('Solo el administrador del sistema puede acceder a las demos mediante PIN por correo.');
+      return;
+    }
     // Los perfiles demo usan los ids de ejemplo (Lucas R., flota, etc.): si
     // quedó guardada la identidad real de un login, se borra para que el
     // panel muestre los datos demo fieles.
@@ -943,11 +963,73 @@ export class HomeComponent {
   cerrarSesion(): void {
     setRolSesion(null);
     sessionStorage.removeItem('toolbox-usuario'); // al salir se borra la identidad real guardada
+    sessionStorage.removeItem('toolbox-admin-demo');
+    this.adminDemoAutorizado.set(false);
+    this.adminPinEnviado.set(false);
+    this.adminPinCodigo = '';
     this.supa.cerrarSesion().catch(() => {}); // cierra también la sesión real de Supabase
     this.vaciarDatosUsuario();
     this.svc.limpiar(); // vehículo registrado en Mi Garage (localStorage)
     this.cerrarMenuSesion();
     if (this.router.url !== '/') this.router.navigate(['/']);
+  }
+
+  // ── Acceso exclusivo a Demos para Administrador mediante PIN al correo ──
+  adminDemoAutorizado = signal<boolean>(
+    typeof sessionStorage !== 'undefined' && sessionStorage.getItem('toolbox-admin-demo') === '1',
+  );
+  adminPinAbierto = signal(false);
+  adminPinCodigo = '';
+  adminPinEnviado = signal(false);
+  adminPinCargando = signal(false);
+  adminPinError = signal('');
+
+  async solicitarPinAdmin(): Promise<void> {
+    this.adminPinCargando.set(true);
+    this.adminPinError.set('');
+    try {
+      await new Promise<void>((resolve, reject) => {
+        this.api.solicitarPinAdminDemo().subscribe({
+          next: () => resolve(),
+          error: (err) => reject(new Error(err?.error?.detail ?? 'No se pudo enviar el PIN al correo del administrador.')),
+        });
+      });
+      this.adminPinEnviado.set(true);
+    } catch (e) {
+      this.adminPinError.set(e instanceof Error ? e.message : 'No se pudo enviar el PIN al correo.');
+    } finally {
+      this.adminPinCargando.set(false);
+    }
+  }
+
+  async verificarPinAdmin(): Promise<void> {
+    const pin = this.adminPinCodigo.trim();
+    if (!pin) {
+      this.adminPinError.set('Ingresá el PIN recibido en el correo.');
+      return;
+    }
+    this.adminPinCargando.set(true);
+    this.adminPinError.set('');
+    try {
+      const res = await new Promise<{ autorizado: boolean; email: string }>((resolve, reject) => {
+        this.api.verificarPinAdminDemo(pin).subscribe({
+          next: (data) => resolve(data),
+          error: (err) => reject(new Error(err?.error?.detail ?? 'PIN incorrecto o expirado.')),
+        });
+      });
+      if (!res.autorizado) throw new Error('PIN no autorizado.');
+      sessionStorage.setItem('toolbox-admin-demo', '1');
+      this.adminDemoAutorizado.set(true);
+      this.adminPinAbierto.set(false);
+      this.adminPinEnviado.set(false);
+      this.adminPinCodigo = '';
+      setRolSesion('admin');
+      setUsuarioSesion({ id: 'admin-demo', email: res.email, nombre: 'Administrador' });
+    } catch (e) {
+      this.adminPinError.set(e instanceof Error ? e.message : 'PIN inválido o expirado.');
+    } finally {
+      this.adminPinCargando.set(false);
+    }
   }
 
   // ── Login REAL con Supabase Auth (email + contraseña) ──
@@ -969,6 +1051,11 @@ export class HomeComponent {
 
   private destinoDeRol(rol: 'comprador' | 'repuestero' | 'repartidor' | 'admin' | 'mecanico'): string {
     return this.rolesSesion.find(r => r.id === rol)?.destino ?? '/';
+  }
+
+  irAPanelRol(rol: 'comprador' | 'repuestero' | 'repartidor' | 'admin' | 'mecanico'): void {
+    this.cerrarMenuSesion();
+    this.router.navigate([this.destinoDeRol(rol)]);
   }
 
   async iniciarSesionReal(): Promise<void> {
