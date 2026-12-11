@@ -407,8 +407,15 @@ type SolicitudConOfertas = SolicitudBackend & {
                   <div class="text-xs font-bold uppercase tracking-wider text-stone-400">Resumen de tu compra</div>
 
                   <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
-                    <img [src]="env.oferta.item_photo_url || fotoSolicitud(env.solicitud)" [alt]="tituloSolicitud(env.solicitud)"
-                      class="w-16 h-16 rounded-xl object-cover border border-white/10 shrink-0" />
+                    <div class="flex -space-x-3 overflow-hidden shrink-0">
+                      @if (env.oferta.item_photo_url) {
+                        @for (foto of fotosDeCotizacion(env.oferta.item_photo_url); track foto) {
+                          <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" class="w-16 h-16 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md" />
+                        }
+                      } @else {
+                        <img [src]="fotoSolicitud(env.solicitud)" [alt]="tituloSolicitud(env.solicitud)" class="w-16 h-16 rounded-xl object-cover border border-white/10" />
+                      }
+                    </div>
                     <div class="min-w-0">
                       <div class="text-sm font-extrabold text-white truncate">{{ tituloSolicitud(env.solicitud) }}</div>
                       <div class="text-xs text-stone-300 mt-0.5">{{ marcaLimpia(env.oferta.part_brand) || 'Repuesto compatible' }}</div>
@@ -583,8 +590,15 @@ type SolicitudConOfertas = SolicitudBackend & {
                   </div>
 
                   <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
-                    <img [src]="env.oferta.item_photo_url || fotoSolicitud(env.solicitud)" [alt]="tituloSolicitud(env.solicitud)"
-                      class="w-16 h-16 rounded-xl object-cover border border-white/10 shrink-0" />
+                  <div class="flex -space-x-3 overflow-hidden shrink-0">
+                    @if (env.oferta.item_photo_url) {
+                      @for (foto of fotosDeCotizacion(env.oferta.item_photo_url); track foto) {
+                        <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" class="w-16 h-16 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md" />
+                      }
+                    } @else {
+                      <img [src]="fotoSolicitud(env.solicitud)" [alt]="tituloSolicitud(env.solicitud)" class="w-16 h-16 rounded-xl object-cover border border-white/10" />
+                    }
+                  </div>
                     <div class="min-w-0">
                       <div class="text-sm font-extrabold text-white truncate">{{ tituloSolicitud(env.solicitud) }}</div>
                       <div class="text-xs text-stone-300 mt-0.5">{{ marcaLimpia(env.oferta.part_brand) || 'Repuesto compatible' }}</div>
@@ -792,8 +806,11 @@ type SolicitudConOfertas = SolicitudBackend & {
                         <!-- Imagen principal de la opción seleccionada -->
                         <div class="flex items-center gap-4 p-4 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
                           @if (activa.item_photo_url) {
-                            <img [src]="activa.item_photo_url" [alt]="'Foto del repuesto: ' + (marcaLimpia(activa.part_brand) || 'repuesto')"
-                              class="w-24 h-24 rounded-xl object-cover border border-white/15 shrink-0" />
+                            <div class="flex -space-x-4 overflow-hidden shrink-0">
+                              @for (foto of fotosDeCotizacion(activa.item_photo_url); track foto) {
+                                <img [src]="foto" [alt]="'Foto del repuesto: ' + (marcaLimpia(activa.part_brand) || 'repuesto')" class="w-24 h-24 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md" />
+                              }
+                            </div>
                           } @else {
                             <div class="w-24 h-24 rounded-xl border border-dashed border-white/15 shrink-0 flex items-center justify-center text-[10px] text-stone-400 text-center px-2">
                               Sin foto adjunta
@@ -2889,5 +2906,10 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     sessionStorage.removeItem('toolbox-usuario');
     void this.sb.cerrarSesion();
     this.router.navigate(['/']);
+  }
+
+  fotosDeCotizacion(url: string | null): string[] {
+    if (!url) return [];
+    return url.split(',');
   }
 }

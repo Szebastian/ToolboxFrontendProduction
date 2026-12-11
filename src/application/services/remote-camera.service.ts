@@ -18,8 +18,8 @@ export class RemoteCameraService {
   mobileConnected = signal<boolean>(false);
   currentRequestId = signal<string | null>(null);
   
-  // Evento de foto recibida
-  private photoCallback: ((payload: { requestId: string; imageUrl: string }) => void) | null = null;
+  // Evento de fotos actualizadas
+  private photosCallback: ((payload: { requestId: string; imageUrls: string[] }) => void) | null = null;
 
   initialize(vendorId: string, isMobile: boolean = false) {
     if (this.channel) {
@@ -67,10 +67,10 @@ export class RemoteCameraService {
           this.currentRequestId.set(payload.requestId);
         }
       })
-      .on('broadcast', { event: 'PHOTO_UPLOADED' }, ({ payload }) => {
-        console.log('[RemoteCamera] Broadcast Recibido PHOTO_UPLOADED:', payload);
-        if (!isMobile && this.photoCallback) {
-          this.photoCallback(payload);
+      .on('broadcast', { event: 'PHOTOS_UPDATED' }, ({ payload }) => {
+        console.log('[RemoteCamera] Broadcast Recibido PHOTOS_UPDATED:', payload);
+        if (!isMobile && this.photosCallback) {
+          this.photosCallback(payload);
         }
       })
       .subscribe(async (status) => {
@@ -101,21 +101,21 @@ export class RemoteCameraService {
     }
   }
 
-  notifyPhotoUploaded(requestId: string, imageUrl: string) {
+  notifyPhotosUpdated(requestId: string, imageUrls: string[]) {
     if (this.channel) {
-      console.log(`[RemoteCamera] Enviando PHOTO_UPLOADED para ${requestId}: ${imageUrl}`);
+      console.log(`[RemoteCamera] Enviando PHOTOS_UPDATED para ${requestId}:`, imageUrls);
       this.channel.send({
         type: 'broadcast',
-        event: 'PHOTO_UPLOADED',
-        payload: { requestId, imageUrl },
+        event: 'PHOTOS_UPDATED',
+        payload: { requestId, imageUrls },
       }).then(res => {
-        console.log(`[RemoteCamera] PHOTO_UPLOADED enviado, resultado: ${res}`);
+        console.log(`[RemoteCamera] PHOTOS_UPDATED enviado, resultado: ${res}`);
       });
     }
   }
 
-  onPhotoReceived(callback: (payload: { requestId: string; imageUrl: string }) => void) {
-    this.photoCallback = callback;
+  onPhotosUpdated(callback: (payload: { requestId: string; imageUrls: string[] }) => void) {
+    this.photosCallback = callback;
   }
 
   disconnect() {

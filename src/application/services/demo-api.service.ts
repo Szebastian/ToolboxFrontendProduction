@@ -63,6 +63,7 @@ export interface SolicitudBackend {
   receiver_id?: string | null;
   items: ItemSolicitudBackend[];
   created_at: string;
+  item_photo_url?: string | null; // UI-side property for remote camera sync
 }
 
 export interface CotizacionBackend {
@@ -698,7 +699,20 @@ export class DemoApiService {
     form.append('file', file);
     form.append('kind', kind);
     return this.http.post<RespuestaBackend<{ url: string; path: string }>>(`${this.base}/uploads/photo`, form)
-      .pipe(map(r => r.data.url));
+      .pipe(
+        map(r => r.data.url),
+        tap({
+          next: (url) => console.log(`[DemoApi] Foto subida exitosamente: ${url}`),
+          error: (err) => {
+            console.error('[DemoApi] Error al subir foto:', err);
+            if (err.error instanceof ErrorEvent) {
+              console.error('[DemoApi] Error del lado del cliente:', err.error.message);
+            } else {
+              console.error(`[DemoApi] Código de error del servidor: ${err.status}, body:`, err.error);
+            }
+          }
+        })
+      );
   }
 
   // ── Órdenes (aceptar cotización → pedido → pago) ──

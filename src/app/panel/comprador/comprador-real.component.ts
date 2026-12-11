@@ -138,7 +138,11 @@ import { Router } from '@angular/router';
                 <div class="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
                   <div class="flex items-center gap-3 min-w-0">
                     @if (c.item_photo_url) {
-                      <img [src]="c.item_photo_url" alt="Foto del repuesto real" loading="lazy" decoding="async" class="h-14 w-14 rounded-lg object-cover border border-emerald-400/30 shrink-0" />
+                      <div class="flex -space-x-3 overflow-hidden shrink-0">
+                        @for (foto of fotosDeCotizacion(c.item_photo_url); track foto) {
+                          <img [src]="foto" alt="Foto del repuesto real" loading="lazy" decoding="async" class="h-14 w-14 rounded-lg object-cover border-2 border-[#121110] shadow-md" />
+                        }
+                      </div>
                     }
                     <div class="min-w-0">
                       <p class="text-[11px] font-bold text-stone-200 truncate">
@@ -795,5 +799,10 @@ export class CompradorRealComponent implements OnInit, OnDestroy {
 
   formato(n: number): string {
     return n.toLocaleString('es-AR');
+  }
+
+  fotosDeCotizacion(url: string | null): string[] {
+    if (!url) return [];
+    return url.split(',');
   }
 }
