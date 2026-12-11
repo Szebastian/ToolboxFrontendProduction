@@ -21,13 +21,13 @@ import { DemoApiService, SolicitudBackend, VehiculoFichaBackend } from '../../..
             <div class="min-w-0">
               <div class="text-sm font-extrabold text-white truncate leading-tight">Casa Fontana Repuestos</div>
               <div class="text-[11px] font-mono text-emerald-300 font-semibold truncate">
-                {{ conectado() ? '✓ Vinculado por QR a PC Mostrador' : 'Esperando conexión...' }}
+                {{ camera.mobileConnected() ? '✓ Vinculado por QR a PC Mostrador' : 'Esperando conexión...' }}
               </div>
             </div>
           </div>
 
           <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-mono font-bold flex items-center gap-1.5 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" [class.animate-pulse]="conectado()"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" [class.animate-pulse]="camera.mobileConnected()"></span>
             En vivo
           </span>
         </div>
@@ -277,66 +277,108 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
   }
 
   async captureSnapshot() {
-    if (!this.videoPlayer || !this.solicitudParaFoto() || this.subiendo()) return;
+    console.log('[CamaraMovil] Intentando capturar snapshot...');
+    if (!this.videoPlayer || !this.solicitudParaFoto() || this.subiendo()) {
+      console.warn('[CamaraMovil] Captura cancelada: falta videoPlayer, solicitud o ya está subiendo.');
+      return;
+    }
 
     this.subiendo.set(true);
     const video = this.videoPlayer.nativeElement;
     
-    // Crear canvas con dimensiones del video
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    
-    const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(video, 0, 0);
+    // Validar dimensiones del video
+    if (video.videoWidth === 0 || video.videoHeight === 0) {
+      console.error('[CamaraMovil] El video no tiene dimensiones válidas:', video.videoWidth, 'x', video.videoHeight);
+      this.subiendo.set(false);
+      return;
+    }
 
-    // Estampar Sello de Agua
-    this.applyWatermark(canvas);
+    try {
+      // Crear canvas con dimensiones optimizadas
+      const canvas = document.createElement('canvas');
+      let width = video.videoWidth;
+      let height = video.videoHeight;
+      const MAX_DIMENSION = 1280;
 
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        this.subiendo.set(false);
-        return;
+      if (width > height && width > MAX_DIMENSION) {
+        height = (height * MAX_DIMENSION) / width;
+        width = MAX_DIMENSION;
+      } else if (height > MAX_DIMENSION) {
+        width = (width * MAX_DIMENSION) / height;
+        height = MAX_DIMENSION;
       }
+
+      canvas.width = width;
+      canvas.height = height;
       
-      const file = new File([blob], `capture_${Date.now()}.jpg`, { type: 'image/jpeg' });
-      
-      this.api.subirFoto(file).subscribe({
-        next: (url) => {
-          if (url) {
-            this.camera.notifyPhotoUploaded(this.solicitudParaFoto()!.id, url);
-            this.successMessage.set(`✓ Foto enviada en vivo a PC`);
-            setTimeout(() => this.closeCameraOverlay(), 1200);
-          }
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(video, 0, 0, width, height);
+
+      // Estampar Sello de Agua
+      this.applyWatermark(canvas);
+
+      console.log('[CamaraMovil] Generando blob...');
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          console.error('[CamaraMovil] Error: No se pudo generar el blob de la imagen.');
           this.subiendo.set(false);
-        },
-        error: (err) => {
-          console.error('Error al subir:', err);
-          this.subiendo.set(false);
+          return;
         }
-      });
-    }, 'image/jpeg', 0.8);
+        
+        console.log('[CamaraMovil] Blob generado, subiendo foto...', blob.size, 'bytes');
+        const file = new File([blob], `capture_${Date.now()}.jpg`, { type: 'image/jpeg' });
+        
+        this.api.subirFoto(file).subscribe({
+          next: (url) => {
+            console.log('[CamaraMovil] Foto subida exitosamente:', url);
+            if (url) {
+              this.camera.notifyPhotoUploaded(this.solicitudParaFoto()!.id, url);
+              this.successMessage.set(`✓ Foto enviada en vivo a PC`);
+              setTimeout(() => this.closeCameraOverlay(), 1200);
+            } else {
+              console.error('[CamaraMovil] La URL de la foto subida es nula.');
+            }
+            this.subiendo.set(false);
+          },
+          error: (err) => {
+            console.error('[CamaraMovil] Error al subir la foto al servidor:', err);
+            this.subiendo.set(false);
+            alert('Error al subir la foto. Por favor, intentá de nuevo.');
+          }
+        });
+      }, 'image/jpeg', 0.8);
+    } catch (err) {
+      console.error('[CamaraMovil] Error inesperado en captureSnapshot:', err);
+      this.subiendo.set(false);
+    }
   }
 
   private applyWatermark(canvas: HTMLCanvasElement) {
-    const ctx = canvas.getContext('2d')!;
-    const w = canvas.width;
-    const h = canvas.height;
-    
-    // Franja oscura inferior
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-    ctx.fillRect(0, h - 100, w, 100);
-    
-    // Texto del sello (Timestamp + ID)
-    ctx.fillStyle = '#fbbf24'; // amber-400
-    ctx.font = 'bold 36px monospace';
-    const text = `${this.timestamp()} · #TB-${this.solicitudParaFoto()?.id.slice(0,6).toUpperCase()}`;
-    ctx.fillText(text, 40, h - 40);
+    try {
+      const ctx = canvas.getContext('2d')!;
+      const w = canvas.width;
+      const h = canvas.height;
+      
+      // Franja oscura inferior
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.fillRect(0, h - 100, w, 100);
+      
+      // Texto del sello (Timestamp + ID)
+      ctx.fillStyle = '#fbbf24'; // amber-400
+      ctx.font = 'bold 36px monospace';
+      const id = this.solicitudParaFoto()?.id || 'XXXX';
+      const shortId = id.length > 6 ? id.slice(0,6).toUpperCase() : id;
+      const text = `${this.timestamp()} · #TB-${shortId}`;
+      ctx.fillText(text, 40, h - 40);
 
-    // Marca de agua Toolbox
-    ctx.fillStyle = '#34d399'; // emerald-400
-    ctx.font = 'bold 28px monospace';
-    ctx.fillText('TOOLBOX LIVE', w - 280, h - 40);
+      // Marca de agua Toolbox
+      ctx.fillStyle = '#34d399'; // emerald-400
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText('TOOLBOX LIVE', w - 280, h - 40);
+    } catch (err) {
+      console.error('[CamaraMovil] Error al aplicar sello de agua:', err);
+      // No bloqueamos la captura si el sello falla
+    }
   }
 
   updateTimestamp() {

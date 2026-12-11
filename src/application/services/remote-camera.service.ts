@@ -43,19 +43,23 @@ export class RemoteCameraService {
       .on('presence', { event: 'sync' }, () => {
         const state = this.channel!.presenceState();
         console.log('[RemoteCamera] Presence Sync:', state);
-        // En móviles también queremos saber si la PC está conectada para feedback
-        this.mobileConnected.set(!!state['mobile']);
+        // El estado de conexión depende de si el "otro" está presente
+        if (isMobile) {
+          this.mobileConnected.set(!!state['pc']);
+        } else {
+          this.mobileConnected.set(!!state['mobile']);
+        }
       })
       .on('presence', { event: 'join' }, ({ key, newPresences }) => {
         console.log(`[RemoteCamera] Presence Join: ${key}`, newPresences);
-        if (key === 'mobile') this.mobileConnected.set(true);
+        if (isMobile && key === 'pc') this.mobileConnected.set(true);
+        if (!isMobile && key === 'mobile') this.mobileConnected.set(true);
       })
       .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
         console.log(`[RemoteCamera] Presence Leave: ${key}`, leftPresences);
-        if (key === 'mobile') {
-          const state = this.channel!.presenceState();
-          this.mobileConnected.set(!!state['mobile']);
-        }
+        const state = this.channel!.presenceState();
+        if (isMobile && key === 'pc') this.mobileConnected.set(!!state['pc']);
+        if (!isMobile && key === 'mobile') this.mobileConnected.set(!!state['mobile']);
       })
       .on('broadcast', { event: 'SELECT_REQUEST' }, ({ payload }) => {
         console.log('[RemoteCamera] Broadcast Recibido SELECT_REQUEST:', payload);
