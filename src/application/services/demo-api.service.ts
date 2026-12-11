@@ -707,12 +707,8 @@ export class DemoApiService {
       .pipe(map(r => r.data));
   }
 
-  marcarPagado(orderId: string, buyerId: string): Observable<PedidoBackend> {
-    return this.http.post<RespuestaBackend<PedidoBackend>>(`${this.base}/orders/${orderId}/mark-paid`, {
-      paidByUserId: buyerId,
-      paidByType: 'customer',
-    }).pipe(map(r => r.data));
-  }
+  // marcarPagado() eliminado: el pago solo lo aprueba el administrador
+  // (POST /proofs/{id}/verify). /orders/{id}/mark-paid responde 403.
 
   pedidos(buyerId: string): Observable<PedidoBackend[]> {
     return this.http.get<RespuestaBackend<PedidoBackend[]>>(`${this.base}/orders/buyer/${buyerId}`)

@@ -399,6 +399,8 @@ export class HomeVendedorComponent implements OnInit {
 
   cerrarSesion(): void {
     setRolSesion(null);
+    sessionStorage.removeItem('toolbox-usuario');
+    sessionStorage.removeItem('toolbox-tienda-id');
     this.sb.cerrarSesion().catch(() => {});
     this.router.navigate(['/']);
   }
