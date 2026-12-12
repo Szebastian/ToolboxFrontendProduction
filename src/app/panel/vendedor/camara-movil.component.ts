@@ -111,7 +111,7 @@ import { DemoApiService, SolicitudBackend, VehiculoFichaBackend } from '../../..
                 #TB-{{ solicitudParaFoto()?.id?.slice(0,6)?.toUpperCase() }} · {{ tituloSolicitud(solicitudParaFoto()!) }}
               </div>
             </div>
-            <button type="button" (click)="closeCameraOverlay()" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold text-stone-200">Cerrar</button>
+            <button type="button" (click)="closeCameraOverlay()" class="min-h-11 inline-flex items-center px-4 rounded-full bg-white/10 text-xs font-bold text-stone-200 cursor-pointer">Cerrar</button>
           </div>
 
           <div class="relative flex-1 my-4 rounded-3xl overflow-hidden border border-white/20 bg-black flex flex-col">
@@ -134,54 +134,81 @@ import { DemoApiService, SolicitudBackend, VehiculoFichaBackend } from '../../..
               </div>
             </div>
 
+            <!-- VISTA PREVIA: la foto recién tomada, antes de enviarla -->
+            @if (previewFoto()) {
+              <img [src]="previewFoto()" alt="Vista previa de la foto capturada"
+                   class="absolute inset-0 z-10 w-full h-full object-contain bg-black" />
+            }
+
             <!-- Lista de previsualizaciones (Miniaturas) -->
             @if (fotosCapturadas().length > 0) {
               <div class="bg-[#14110F] border-t border-white/10 p-3 flex gap-3 overflow-x-auto min-h-[90px] items-center">
                 @for (foto of fotosCapturadas(); track foto; let i = $index) {
                   <div class="relative shrink-0 group">
                     <img [src]="foto" alt="Captura" class="w-16 h-16 rounded-xl object-cover border border-white/20 shadow-lg">
-                    <button type="button" (click)="eliminarFoto(i)" 
-                            class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-lg active:scale-90 transition-transform">
+                    <button type="button" (click)="eliminarFoto(i)" aria-label="Eliminar foto"
+                            class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-lg active:scale-90 transition-transform after:absolute after:-inset-3 after:content-['']">
                       <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                     <div class="absolute bottom-1 right-1 bg-black/60 px-1 rounded text-[8px] font-mono text-white">{{ i + 1 }}</div>
-                  </div>
-                }
-                @if (fotosCapturadas().length < 4) {
-                  <div class="w-16 h-16 rounded-xl border border-dashed border-white/20 flex flex-col items-center justify-center text-stone-500 shrink-0">
-                    <span class="text-[10px] font-bold">Faltan</span>
-                    <span class="text-xs font-mono font-bold">{{ 4 - fotosCapturadas().length }}</span>
                   </div>
                 }
               </div>
             }
           </div>
 
-          <!-- Gatillo de captura -->
-          <div class="space-y-2 pb-2">
-            <div class="flex items-center justify-between px-1 mb-1">
-              <span class="text-[11px] font-mono uppercase font-bold text-stone-400">Cupo de capturas</span>
-              <span class="font-mono text-xs font-bold" [class.text-amber-300]="fotosCapturadas().length < 4" [class.text-rose-400]="fotosCapturadas().length >= 4">
-                {{ fotosCapturadas().length }} / 4 fotos
-              </span>
+          <!-- Gatillo de captura / acciones de la vista previa -->
+          @if (previewFoto()) {
+            <!-- FOTO TOMADA: se revisa y se envía de a una -->
+            <div class="space-y-2 pb-2">
+              <div class="flex items-center justify-between px-1 mb-1">
+                <span class="text-[11px] font-mono uppercase font-bold text-amber-300">Vista previa</span>
+                <span class="text-[11px] font-mono text-stone-400">Revisá la foto antes de enviar</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" (click)="descartarPreview()" [disabled]="subiendo()"
+                  class="min-h-12 px-4 rounded-2xl bg-white/10 hover:bg-white/15 disabled:opacity-50 text-white font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+                  ↺ Repetir
+                </button>
+                <button type="button" (click)="enviarPreview()" [disabled]="subiendo()"
+                  class="min-h-12 px-4 rounded-2xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 text-[#171412] font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+                  @if (subiendo()) {
+                    <span class="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></span>
+                    <span>Enviando...</span>
+                  } @else {
+                    <span>✓ Enviar foto</span>
+                  }
+                </button>
+              </div>
+              <div class="text-center text-xs font-mono" [class.text-emerald-300]="successMessage()" [class.text-stone-400]="!successMessage()">
+                {{ successMessage() || 'Se envía a la PC al tocar Enviar · ya tiene el sello' }}
+              </div>
             </div>
+          } @else {
+            <!-- EN VIVO: una foto a la vez, sin cupo -->
+            <div class="space-y-2 pb-2">
+              <div class="flex items-center justify-between px-1 mb-1">
+                <span class="text-[11px] font-mono uppercase font-bold text-stone-400">Fotos enviadas</span>
+                <span class="font-mono text-xs font-bold text-amber-300">
+                  {{ fotosCapturadas().length }} en la PC
+                </span>
+              </div>
 
-            <button type="button" (click)="captureSnapshot()" [disabled]="subiendo() || fotosCapturadas().length >= 4"
-                    class="w-full py-4 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 disabled:bg-stone-700 disabled:text-stone-400 text-[#171412] font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
-              @if (subiendo()) {
-                <span class="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></span>
-                <span>Subiendo captura...</span>
-              } @else if (fotosCapturadas().length >= 4) {
-                <span>Límite de 4 fotos alcanzado</span>
-              } @else {
-                <span class="w-3.5 h-3.5 rounded-full bg-[#171412]"></span>
-                <span>Sacar foto ({{ fotosCapturadas().length + 1 }}/4)</span>
-              }
-            </button>
-            <div class="text-center text-xs font-mono" [class.text-emerald-300]="successMessage()" [class.text-stone-400]="!successMessage()">
-              {{ successMessage() || 'Se sincroniza al instante con la PC' }}
+              <button type="button" (click)="captureSnapshot()" [disabled]="subiendo()"
+                      class="w-full min-h-12 py-4 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 disabled:bg-stone-700 disabled:text-stone-400 text-[#171412] font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
+                @if (subiendo()) {
+                  <span class="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></span>
+                  <span>Preparando foto...</span>
+                } @else {
+                  <span class="w-3.5 h-3.5 rounded-full bg-[#171412]"></span>
+                  <span>Sacar foto</span>
+                }
+              </button>
+              <div class="text-center text-xs font-mono" [class.text-emerald-300]="successMessage()" [class.text-stone-400]="!successMessage()">
+                {{ successMessage() || 'Sacá una, revisala y enviá. Sin cupo: de a una.' }}
+              </div>
             </div>
-          </div>
+          }
         </div>
       }
 
@@ -218,6 +245,10 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
   successMessage = signal<string | null>(null);
   
   fotosCapturadas = signal<string[]>([]);
+  /** Vista previa de la foto recién tomada (blob local) antes de enviarla. */
+  previewFoto = signal<string | null>(null);
+  private previewBlob: Blob | null = null;
+  private previewUrl: string | null = null;
   
   solicitudesOpen = signal<SolicitudBackend[]>([]);
   vehiculosMap = signal<Record<string, VehiculoFichaBackend>>({});
@@ -272,6 +303,7 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
     this.solicitudParaFoto.set(solicitud);
     this.overlayVisible.set(true);
     this.successMessage.set(null);
+    this.limpiarPreview();
     this.fotosCapturadas.set([]); // Resetear para el nuevo pedido
     this.updateTimestamp();
 
@@ -312,6 +344,7 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
 
   closeCameraOverlay() {
     this.stopCamera();
+    this.limpiarPreview();
     this.overlayVisible.set(false);
     this.solicitudParaFoto.set(null);
   }
@@ -372,37 +405,67 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
           this.subiendo.set(false);
           return;
         }
-        
-        console.log('[CamaraMovil] Blob generado, subiendo foto...', blob.size, 'bytes');
-        const file = new File([blob], `capture_${Date.now()}.jpg`, { type: 'image/jpeg' });
-        
-        this.api.subirFoto(file).subscribe({
-          next: (url) => {
-            console.log('[CamaraMovil] Foto subida exitosamente:', url);
-            if (url) {
-              this.fotosCapturadas.update(list => {
-                const newList = [...list, url];
-                this.camera.notifyPhotosUpdated(this.solicitudParaFoto()!.id, newList);
-                return newList;
-              });
-              this.successMessage.set(`✓ Foto ${this.fotosCapturadas().length}/4 enviada a PC`);
-              setTimeout(() => this.successMessage.set(null), 2000);
-            } else {
-              console.error('[CamaraMovil] La URL de la foto subida es nula.');
-            }
-            this.subiendo.set(false);
-          },
-          error: (err) => {
-            console.error('[CamaraMovil] Error al subir la foto al servidor:', err);
-            this.subiendo.set(false);
-            alert('Error al subir la foto. Por favor, intentá de nuevo.');
-          }
-        });
+
+        // La foto NO se envía sola: queda en vista previa para que el
+        // depositario la revise y decida enviarla (una a la vez).
+        console.log('[CamaraMovil] Blob generado, mostrando vista previa...', blob.size, 'bytes');
+        this.limpiarPreview();
+        this.previewBlob = blob;
+        this.previewUrl = URL.createObjectURL(blob);
+        this.previewFoto.set(this.previewUrl);
+        this.subiendo.set(false);
       }, 'image/jpeg', 0.8);
     } catch (err) {
       console.error('[CamaraMovil] Error inesperado en captureSnapshot:', err);
       this.subiendo.set(false);
     }
+  }
+
+  /** Envía la foto de la vista previa a la PC (de a una, por cada envío). */
+  enviarPreview(): void {
+    const blob = this.previewBlob;
+    const solicitudId = this.solicitudParaFoto()?.id;
+    if (!blob || !solicitudId || this.subiendo()) return;
+    this.subiendo.set(true);
+    const file = new File([blob], `capture_${Date.now()}.jpg`, { type: 'image/jpeg' });
+
+    this.api.subirFoto(file).subscribe({
+      next: (url) => {
+        console.log('[CamaraMovil] Foto subida exitosamente:', url);
+        if (url) {
+          this.fotosCapturadas.update(list => {
+            const newList = [...list, url];
+            this.camera.notifyPhotosUpdated(solicitudId, newList);
+            return newList;
+          });
+          this.successMessage.set(`✓ Foto ${this.fotosCapturadas().length} enviada a la PC`);
+          setTimeout(() => this.successMessage.set(null), 2500);
+        } else {
+          console.error('[CamaraMovil] La URL de la foto subida es nula.');
+          this.successMessage.set('No se pudo guardar la foto. Probá de nuevo.');
+        }
+        this.limpiarPreview();
+        this.subiendo.set(false);
+      },
+      error: (err) => {
+        console.error('[CamaraMovil] Error al subir la foto al servidor:', err);
+        this.subiendo.set(false);
+        alert('Error al subir la foto. Por favor, intentá de nuevo.');
+      }
+    });
+  }
+
+  /** Descarta la vista previa y vuelve al visor en vivo. */
+  descartarPreview(): void {
+    this.limpiarPreview();
+    this.successMessage.set(null);
+  }
+
+  private limpiarPreview(): void {
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+    this.previewUrl = null;
+    this.previewBlob = null;
+    this.previewFoto.set(null);
   }
 
   eliminarFoto(index: number) {

@@ -72,23 +72,35 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
       -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
       mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
     }
+    /* ── Transición estilo Typeform al confirmar «Tengo en stock»:
+       la pregunta sale hacia arriba y la siguiente vista (barra + precio + foto)
+       entra desplazándose desde abajo, escalonada, con easing suave. ── */
+    @keyframes tfvIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes tfvOut {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(-16px); }
+    }
+    .tfv-in {
+      animation: tfvIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .tfv-out {
+      animation: tfvOut 0.2s ease-in forwards;
+    }
     button:focus-visible {
       outline: 2px solid #F5C342;
       outline-offset: 2px;
-    }
-    /* Pantallas bajas: el bloque demo de sesiones no compite con los accesos
-       (Cerrar sesión tiene que caber siempre). */
-    @media (max-height: 739px) {
-      .sesiones-mostrador { display: none; }
     }
   `],
   template: `
   <div class="min-h-screen w-full flex text-[#171412]">
   <!-- SIDEBAR DEL MOSTRADOR -->
-  <aside class="hidden md:flex md:sticky md:top-0 md:h-screen md:w-56 lg:w-60 xl:w-64 shrink-0 bg-[#171412]/95 backdrop-blur-2xl border-r border-black/15 flex-col justify-between overflow-y-auto overscroll-contain p-4 lg:p-6 text-stone-100">
-    <div class="space-y-6">
+  <aside class="hidden md:flex md:sticky md:top-0 md:h-screen md:w-56 lg:w-60 xl:w-64 shrink-0 bg-[#171412]/95 backdrop-blur-2xl border-r border-black/15 flex-col justify-between gap-3 overflow-y-auto overscroll-contain p-3.5 lg:p-5 text-stone-100">
+    <div class="space-y-3 lg:space-y-4">
       <!-- BRAND -->
-      <div class="flex items-center gap-3 min-h-11 px-1 group">
+      <div class="flex items-center gap-3 min-h-10 px-1 group">
         <div class="w-9 h-9 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
           <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-lg mix-blend-screen contrast-125 brightness-110" />
         </div>
@@ -99,9 +111,9 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
       </div>
 
       <!-- NAVEGACIÓN: 3 secciones (Mostrador · Seguimiento · Caja) -->
-      <nav class="space-y-1.5 text-[13px] font-medium" aria-label="Secciones del mostrador">
+      <nav class="space-y-1 text-[13px] font-medium" aria-label="Secciones del mostrador">
         <button type="button" (click)="tab.set('cotizar')" [attr.aria-current]="tab() === 'cotizar' ? 'page' : null"
-          [class]="tab() === 'cotizar' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2.5 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2.5 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          [class]="tab() === 'cotizar' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
           <span>Mostrador</span>
           <span [class]="tab() === 'cotizar' ? 'min-w-5 h-5 px-1.5 rounded-full bg-[#171412]/15 text-[#171412] text-[11px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-mono font-bold flex items-center justify-center'">
             {{ pendientes().length }}
@@ -109,7 +121,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
         </button>
 
         <button type="button" (click)="tab.set('historial')" [attr.aria-current]="tab() === 'historial' ? 'page' : null"
-          [class]="tab() === 'historial' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2.5 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2.5 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          [class]="tab() === 'historial' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
           <span>Seguimiento</span>
           <span [class]="tab() === 'historial' ? 'min-w-5 h-5 px-1.5 rounded-full bg-[#171412]/15 text-[#171412] text-[11px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-white/10 text-stone-200 text-[11px] font-mono font-bold flex items-center justify-center'">
             {{ misCotizaciones().length }}
@@ -117,14 +129,14 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
         </button>
 
         <button type="button" (click)="tab.set('liquidaciones')" [attr.aria-current]="tab() === 'liquidaciones' ? 'page' : null"
-          [class]="tab() === 'liquidaciones' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2.5 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2.5 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          [class]="tab() === 'liquidaciones' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
           <span>Caja y Liquidaciones</span>
         </button>
 
         <!-- Accesos de trabajo (no son secciones principales) -->
-        <div class="pt-1.5 mt-1 border-t border-white/[0.08] space-y-1.5">
+        <div class="pt-1 mt-1 border-t border-white/[0.08] space-y-1">
           <button type="button" (click)="tab.set('retirados')"
-            class="w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer text-left">
+            class="w-full flex items-center justify-between min-h-11 px-3.5 py-1.5 rounded-xl text-stone-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer text-left">
             <span class="text-[12px]">Retiros confirmados</span>
             <span class="min-w-5 h-5 px-1.5 rounded-full bg-emerald-400/15 text-emerald-300 text-[11px] font-mono font-bold flex items-center justify-center"
                   [title]="listosParaTanda() + ' bultos listos de ' + cotizacionesAceptadas().length + ' pedidos aceptados'">
@@ -132,7 +144,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
             </span>
           </button>
           <button type="button" (click)="tab.set('retiros')"
-            class="w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer text-left">
+            class="w-full flex items-center justify-between min-h-11 px-3.5 py-1.5 rounded-xl text-stone-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer text-left">
             <span class="text-[12px]">Horarios de retiro</span>
             <span class="px-1.5 py-0.5 rounded-md bg-white/10 text-stone-300 font-mono text-[10px]">
               {{ horaProximoRetiro() }}
@@ -140,28 +152,14 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
           </button>
         </div>
       </nav>
-    </div>
 
-    <!-- ESTADO EN LÍNEA + VENDEDOR -->
-    <div class="space-y-2">
-      <div class="p-2.5 rounded-2xl border flex items-center justify-between gap-2"
-           [class]="online() ? 'bg-emerald-400/10 border-emerald-400/30' : 'bg-rose-400/10 border-rose-400/30'">
-        <span class="flex items-center gap-2 text-xs font-bold" [class.text-emerald-300]="online()" [class.text-rose-300]="!online()">
-          <span class="w-2 h-2 rounded-full" [class.bg-emerald-400]="online()" [class.bg-rose-400]="!online()"></span>
-          {{ online() ? 'En línea' : 'Pausado' }}
-        </span>
-        <button type="button" (click)="online.set(!online())"
-          class="min-h-11 px-4 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white cursor-pointer transition">
-          {{ online() ? 'Pausar' : 'Reanudar' }}
-        </button>
-      </div>
-
-      <!-- Sesiones del mostrador (sincronizadas en tiempo real) -->
+      <!-- Sesiones del mostrador: arriba, junto a la navegación, para que
+           siempre esté a la vista en pantallas chicas -->
       <div class="sesiones-mostrador p-2.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10px] font-mono uppercase tracking-wider text-stone-400">Sesiones activas</span>
           <button type="button" (click)="mostrarModalCamara.set(true)"
-                  class="px-1.5 py-0.5 rounded bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/20 text-[9px] font-mono font-bold text-amber-300 uppercase transition cursor-pointer">
+                  class="min-h-11 inline-flex items-center px-2.5 rounded bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/20 text-[10px] font-mono font-bold text-amber-300 uppercase transition cursor-pointer">
             Vincular
           </button>
         </div>
@@ -177,6 +175,21 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
             </span>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ESTADO EN LÍNEA + VENDEDOR -->
+    <div class="space-y-1.5">
+      <div class="p-2 rounded-2xl border flex items-center justify-between gap-2"
+           [class]="online() ? 'bg-emerald-400/10 border-emerald-400/30' : 'bg-rose-400/10 border-rose-400/30'">
+        <span class="flex items-center gap-2 text-xs font-bold" [class.text-emerald-300]="online()" [class.text-rose-300]="!online()">
+          <span class="w-2 h-2 rounded-full" [class.bg-emerald-400]="online()" [class.bg-rose-400]="!online()"></span>
+          {{ online() ? 'En línea' : 'Pausado' }}
+        </span>
+        <button type="button" (click)="online.set(!online())"
+          class="min-h-11 px-3.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white cursor-pointer transition">
+          {{ online() ? 'Pausar' : 'Reanudar' }}
+        </button>
       </div>
 
       <div class="flex items-center gap-3 px-2 pt-2 border-t border-white/[0.08]">
@@ -269,6 +282,29 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
         </div>
         <p class="hidden sm:block text-xs text-[#171412]/80 font-medium">En 2 pasos: el precio y la foto real. Siempre en mostrador.</p>
       </header>
+
+      <!-- SESIONES ACTIVAS EN PANTALLAS CHICAS (< md): PC Mostrador + Celular Depósito -->
+      <div class="md:hidden p-3 rounded-2xl bg-[#171412] border border-white/15 space-y-2 text-stone-100 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-stone-300">Sesiones activas</span>
+          <button type="button" (click)="mostrarModalCamara.set(true)"
+            class="shrink-0 min-h-11 px-3 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-[10px] font-mono font-bold text-amber-300 uppercase cursor-pointer transition">
+            Vincular
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-1.5 min-w-0">
+            <span class="font-semibold text-white truncate">PC Mostrador</span>
+            <span class="text-[10px] font-mono text-amber-300 shrink-0">Principal</span>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-1.5 min-w-0">
+            <span class="text-stone-300 truncate">Celular Dep.</span>
+            <span class="text-[10px] font-mono font-bold shrink-0" [class.text-emerald-400]="mobileConnected()" [class.text-stone-400]="!mobileConnected()">
+              {{ mobileConnected() ? 'En línea' : 'Sin sesión' }}
+            </span>
+          </div>
+        </div>
+      </div>
 
       <!-- AVISOS DE ACCIONES FUERA DE COTIZAR (Retirados, Horarios, Liquidar):
            en Cotizar el mensaje vive junto al botón de envío… salvo que no haya
@@ -500,10 +536,10 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                         </span>
                       </div>
                       <!-- 1) QUÉ PIEZA pide -->
-                      <h2 class="text-lg font-extrabold text-white mt-1 break-words">{{ tituloSolicitud(elegida()!) }}</h2>
+                      <h2 class="text-xl font-extrabold text-white mt-1 break-words">{{ tituloSolicitud(elegida()!) }}</h2>
                       <!-- 2) PARA QUÉ AUTO: lo que el repuestero necesita para saber si le queda -->
                       @if (lineaVehiculo()) {
-                        <div class="mt-1 inline-flex items-start gap-1.5 text-sm font-bold text-amber-300 break-words">
+                        <div class="mt-1.5 inline-flex items-start gap-1.5 text-[15px] font-extrabold text-amber-300 break-words">
                           <svg aria-hidden="true" class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path>
                             <path d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path>
@@ -511,8 +547,8 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                           <span>Para {{ lineaVehiculo() }}</span>
                         </div>
                       }
-                      <!-- 3) datos técnicos de la pieza (alto contraste para mostrador) -->
-                      <div class="text-xs sm:text-sm text-[#E5E5E5] mt-1.5 break-words">{{ detalleSolicitud(elegida()!) }}</div>
+                      <!-- 3) datos técnicos de la pieza (15px, alto contraste para mostrador) -->
+                      <div class="text-[15px] leading-relaxed text-stone-100 mt-2 break-words">{{ detalleSolicitud(elegida()!) }}</div>
                     </div>
                   </div>
 
@@ -524,7 +560,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
                 <!-- 1) RESPUESTA BINARIA: primero SOLO la decisión (Tengo / No tengo) -->
                 @if (!stockConfirmado()) {
-                  <div class="space-y-2.5">
+                  <div [class]="saliendoStock() ? 'space-y-2.5 tfv-out' : 'space-y-2.5 tfv-in'">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400">1) ¿Tenés el repuesto en stock?</p>
                     <div class="grid grid-cols-2 gap-3" role="group" aria-label="Disponibilidad del repuesto">
                       <button type="button" (click)="confirmarTengo()"
@@ -541,7 +577,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                   </div>
                 } @else {
                   <!-- Confirmado: barra compacta + se desbloquea precio y foto -->
-                  <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30">
+                  <div class="tfv-in flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30">
                     <span class="text-sm font-extrabold text-emerald-300">✓ Tengo en stock · 2) Ahora precio y foto</span>
                     <div class="flex items-center gap-2">
                       <button type="button" (click)="stockConfirmado.set(false)"
@@ -556,7 +592,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                   </div>
                 }
 
-                <!-- FOTOS DE MUESTRA DEL CLIENTE (solo fotos reales; sin relleno genérico) -->
+                <!-- FOTOS DE MUESTRA DEL CLIENTE (solo fotos reales; click = agrandar) -->
                 <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
                   <div class="flex items-center gap-2.5 flex-wrap">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mr-1">Lo que mandó el cliente:</span>
@@ -567,12 +603,19 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                       </span>
                     }
                     @for (url of fotosMuestra(elegida()!); track url) {
-                      <a [href]="url" target="_blank" rel="noopener">
-                        <img [src]="url" alt="Muestra del cliente" class="w-11 h-11 rounded-xl object-cover border border-white/20 hover:border-amber-400 transition" />
-                      </a>
+                      <button type="button" (click)="fotoGrande.set(url)"
+                        class="group relative w-16 h-16 rounded-xl overflow-hidden border border-white/25 hover:border-amber-400 focus-visible:border-amber-400 transition cursor-zoom-in shrink-0"
+                        [attr.aria-label]="'Agrandar la foto que mandó el cliente'">
+                        <img [src]="url" alt="Muestra del cliente" class="w-full h-full object-cover" />
+                        <span class="absolute right-1 bottom-1 w-5 h-5 rounded-full bg-black/65 flex items-center justify-center" aria-hidden="true">
+                          <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path></svg>
+                        </span>
+                      </button>
                     }
                   </div>
-                  <span class="text-[11px] text-stone-400">Así lo pidió el cliente</span>
+                  <span class="text-[11px] text-stone-400">
+                    {{ fotosMuestra(elegida()!).length ? 'Tocá la foto para agrandar' : 'Así lo pidió el cliente' }}
+                  </span>
                 </div>
 
                 <!-- CONSULTA RÁPIDA DESPLEGABLE (CONECTADA AL BACKEND) -->
@@ -599,7 +642,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
                 <!-- PROGRESO: solo en móvil y solo cuando ya arrancó la cotización -->
                 @if (stockConfirmado()) {
-                <div class="lg:hidden space-y-2.5 pb-3 border-b border-white/[0.08]">
+                <div class="lg:hidden tfv-in space-y-2.5 pb-3 border-b border-white/[0.08]" style="animation-delay: 60ms">
                   <div class="flex items-center justify-between gap-3">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">
                       Paso {{ pasoCotiza() }} de 2 · {{ pasosCotiza[pasoCotiza() - 1] }}
@@ -624,13 +667,13 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                 }
 
                 <!-- PASO 1: PRECIO + MARCA (recién después de confirmar stock) -->
-                <div [class]="!stockConfirmado() ? 'hidden' : (pasoCotiza() === 1 ? 'space-y-4' : 'hidden lg:block space-y-4')">
+                <div [class]="!stockConfirmado() ? 'hidden' : (pasoCotiza() === 1 ? 'tfv-in space-y-4' : 'hidden lg:block tfv-in space-y-4')" style="animation-delay: 110ms">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="space-y-1.5">
                       <label class="text-[11px] font-bold uppercase tracking-wider text-stone-300">Precio total (ARS)</label>
                       <div class="flex items-center h-12 px-4 rounded-2xl bg-white/[0.05] border border-white/15 focus-within:border-amber-400">
                         <span class="text-sm font-mono text-stone-400 mr-2">$</span>
-                        <input id="input-precio-cotiza" [(ngModel)]="monto" (ngModelChange)="recienEnviada.set(false)" type="number" min="1" placeholder="21500" class="w-full bg-transparent text-lg font-mono font-extrabold text-white focus:outline-none" />
+                        <input id="input-precio-cotiza" [(ngModel)]="monto" (ngModelChange)="recienEnviada.set(false)" type="number" min="1" placeholder="21500" class="w-full bg-transparent text-xl font-mono font-extrabold text-white focus:outline-none" />
                       </div>
                     </div>
                     <div class="space-y-1.5">
@@ -646,7 +689,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                 </div>
 
                 <!-- PASO 2: FOTO REAL + OPCIONES -->
-                <div [class]="!stockConfirmado() ? 'hidden' : (pasoCotiza() === 2 ? 'space-y-3' : 'hidden lg:block space-y-3')">
+                <div [class]="!stockConfirmado() ? 'hidden' : (pasoCotiza() === 2 ? 'tfv-in space-y-3' : 'hidden lg:block tfv-in space-y-3')" style="animation-delay: 170ms">
                   <!-- RESUMEN DE LO ELEGIDO (solo móvil, en desktop ya está arriba) -->
                   <div class="lg:hidden p-3 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
                     @if (lineaVehiculo()) {
@@ -673,15 +716,23 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                         <div class="flex -space-x-2 overflow-hidden">
                           @if (fotoRemotaUrls().length > 0) {
                             @for (url of fotoRemotaUrls(); track url) {
-                              <div class="relative inline-block">
-                                <img [src]="url" alt="Foto remota" class="w-10 h-10 rounded-xl object-cover border-2 border-[#171412] shrink-0" />
-                                <div class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border border-[#171412] flex items-center justify-center shadow-lg">
+                              <button type="button" (click)="fotoGrande.set(url)"
+                                class="relative inline-block w-14 h-14 rounded-xl overflow-hidden border-2 border-[#171412] shrink-0 cursor-zoom-in"
+                                [attr.aria-label]="'Agrandar la foto enviada desde el celular'">
+                                <img [src]="url" alt="Foto remota" class="w-full h-full object-cover" />
+                                <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border border-[#171412] flex items-center justify-center shadow-lg">
                                   <svg class="w-2 h-2 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
-                                </div>
-                              </div>
+                                </span>
+                              </button>
                             }
+                          } @else if (fotoPreview()) {
+                            <button type="button" (click)="fotoGrande.set(fotoPreview()!)"
+                              class="relative inline-block w-14 h-14 rounded-xl overflow-hidden border-2 border-emerald-400/50 shrink-0 cursor-zoom-in"
+                              aria-label="Agrandar la foto que adjuntaste">
+                              <img [src]="fotoPreview()!" alt="Foto cargada" class="w-full h-full object-cover" />
+                            </button>
                           } @else {
-                            <img [src]="fotoPreview() || '/img/vendedor-pastillas.jpg'" alt="Foto cargada" class="w-10 h-10 rounded-xl object-cover border border-white/15 shrink-0" />
+                            <div class="w-14 h-14 rounded-xl border border-dashed border-white/20 flex items-center justify-center text-stone-500" aria-hidden="true">📷</div>
                           }
                         </div>
                         <div class="min-w-0">
@@ -759,7 +810,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                 </div>
 
                 <!-- CTA PRINCIPAL: aparece junto con precio y foto, no antes -->
-                <div [class]="!stockConfirmado() && !recienEnviada() ? 'hidden' : (pasoCotiza() === 2 ? 'pt-1 space-y-2' : 'hidden lg:block pt-1 space-y-2')">
+                <div [class]="!stockConfirmado() && !recienEnviada() ? 'hidden' : (pasoCotiza() === 2 ? 'tfv-in pt-1 space-y-2' : 'hidden lg:block tfv-in pt-1 space-y-2')" style="animation-delay: 210ms">
                   <button type="button" (click)="recienEnviada() ? irAPendientes() : cotizar()"
                     [disabled]="enviando() || (!recienEnviada() && (!stockConfirmado() || !monto || (!fotoArchivo() && this.fotoRemotaUrls().length === 0)))"
                     [class]="claseBotonCotiza()"
@@ -1455,6 +1506,29 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
             </button>
           </div>
 
+          <!-- Sesiones activas (PC Mostrador + Celular Depósito) -->
+          <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-stone-400">Sesiones activas</span>
+              <button type="button" (click)="cerrarMenuAvatar(); mostrarModalCamara.set(true)"
+                class="min-h-11 inline-flex items-center px-3 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-[10px] font-mono font-bold text-amber-300 uppercase cursor-pointer transition">
+                Vincular
+              </button>
+            </div>
+            <div class="space-y-1 text-xs">
+              <div class="flex items-center justify-between text-stone-200">
+                <span class="font-semibold">PC Mostrador</span>
+                <span class="text-[11px] font-mono text-amber-300">Principal</span>
+              </div>
+              <div class="flex items-center justify-between text-stone-300">
+                <span>Celular Depósito</span>
+                <span class="text-[11px] font-mono font-bold" [class.text-emerald-400]="mobileConnected()" [class.text-stone-400]="!mobileConnected()">
+                  {{ mobileConnected() ? 'En línea' : 'Sin sesión' }}
+                </span>
+              </div>
+            </div>
+          </div>
+
           <!-- Accesos secundarios -->
           <div class="space-y-1.5 text-xs font-semibold">
             <button type="button" (click)="tab.set('retiros'); cerrarMenuAvatar()"
@@ -1552,6 +1626,25 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
         </div>
       </div>
     }
+    <!-- LIGHTBOX: foto ampliada a pantalla completa (click en cualquier miniatura) -->
+    @if (fotoGrande()) {
+      <div class="fixed inset-0 z-[110] flex flex-col bg-black/95 animate-in fade-in duration-200"
+           role="dialog" aria-modal="true" aria-label="Foto ampliada"
+           (click)="fotoGrande.set(null)">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 shrink-0">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-stone-400 truncate">Tocá afuera de la foto para cerrar</span>
+          <button type="button" (click)="fotoGrande.set(null)"
+            class="min-h-11 min-w-11 px-4 rounded-full bg-white/10 hover:bg-white/20 text-sm font-bold text-white cursor-pointer transition shrink-0"
+            aria-label="Cerrar foto ampliada">
+            ✕ Cerrar
+          </button>
+        </div>
+        <div class="flex-1 min-h-0 flex items-center justify-center px-4 pb-6" (click)="$event.stopPropagation()">
+          <img [src]="fotoGrande()" alt="Foto ampliada de la solicitud"
+               class="max-w-full max-h-full object-contain rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]" />
+        </div>
+      </div>
+    }
   </div>
   `,
 })
@@ -1565,6 +1658,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   // --- MODO CÁMARA REMOTA ---
   mobileConnected = this.camera.mobileConnected;
   mostrarModalCamara = signal(false);
+  /** Foto ampliada a pantalla completa (lightbox): se abre con click en cualquier miniatura. */
+  fotoGrande = signal<string | null>(null);
   fotoRemotaUrls = signal<string[]>([]);
   linkCopiado = signal(false);
 
@@ -1748,6 +1843,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   modoUnoAVez = signal(false);
   /** Confirmación binaria «✓ Tengo en stock»: requisito para poder cotizar. */
   stockConfirmado = signal(false);
+  /** true durante la salida animada de la pregunta binaria (efecto Typeform). */
+  saliendoStock = signal(false);
   /** Feedback breve del botón "Actualizar cola". */
   colaActualizando = signal(false);
   /** Pedidos marcados «No tengo» (acción real del vendedor, persistida en el navegador). */
@@ -2208,11 +2305,22 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     setTimeout(() => this.colaActualizando.set(false), 1200);
   }
 
-  /** «✓ Tengo en stock»: confirma disponibilidad y enfoca el precio. */
+  /** «✓ Tengo en stock»: confirma disponibilidad y enfoca el precio.
+   *  Efecto Typeform: la pregunta sale hacia arriba (200 ms) y recién
+   *  entonces aparece la siguiente vista, que entra desplazándose. */
   confirmarTengo(): void {
-    this.stockConfirmado.set(true);
-    this.recienEnviada.set(false);
-    setTimeout(() => document.getElementById('input-precio-cotiza')?.focus(), 60);
+    if (this.saliendoStock() || this.stockConfirmado()) return;
+    const idSolicitud = this.elegida()?.id;
+    this.saliendoStock.set(true);
+    window.setTimeout(() => {
+      this.saliendoStock.set(false);
+      // Si en estos 200 ms cambió la solicitud, no se confirma nada.
+      if (this.elegida()?.id !== idSolicitud) return;
+      this.stockConfirmado.set(true);
+      this.recienEnviada.set(false);
+      // Enfoca el precio cuando la animación de entrada ya asentó.
+      window.setTimeout(() => document.getElementById('input-precio-cotiza')?.focus(), 320);
+    }, 200);
   }
 
   /** «✕ No tengo» (Esc): registra la pieza como stock perdido y pasa a la
@@ -2270,7 +2378,9 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     const enConsulta = tag === 'INPUT' && !!(objetivo as HTMLInputElement)?.placeholder?.includes('¿');
 
     if (ev.key === 'Escape') {
-      // La X del modal de error la maneja onEscape(); acá solo el «No tengo».
+      // Primero el lightbox de la foto; después la X del modal de error;
+      // acá solo el «No tengo».
+      if (this.fotoGrande()) { this.fotoGrande.set(null); ev.preventDefault(); return; }
       if (this.mostrarModalError()) return;
       if (!this.elegida() || this.enviando()) return;
       ev.preventDefault();
@@ -2754,9 +2864,10 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     return (this.mensaje() ?? '').replace(/^[⚠✓]\s*/, '');
   }
 
-  /** Esc cierra la ventana emergente. */
+  /** Esc cierra la ventana emergente (y antes, la foto ampliada). */
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.fotoGrande()) { this.fotoGrande.set(null); return; }
     if (this.mostrarModalError()) this.cerrarMensaje();
   }
 }
