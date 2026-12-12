@@ -17,6 +17,12 @@ export class RemoteCameraService {
   // Estado del celular vinculado
   mobileConnected = signal<boolean>(false);
   currentRequestId = signal<string | null>(null);
+  /** Cola exacta que está viendo la PC (la publica el panel con QUEUE_SYNC y
+   *  el móvil la usa para mostrar la MISMA lista de solicitudes).
+   *  null = todavía no llegó ninguna sincronización. */
+  queueIds = signal<string[] | null>(null);
+  /** El panel provee su cola actual para re-publicar cuando se conecta el móvil. */
+  queueProvider: (() => string[] | null) | null = null;
   
   // Evento de fotos actualizadas
   private photosCallback: ((payload: { requestId: string; imageUrls: string[] }) => void) | null = null;
@@ -26,6 +32,7 @@ export class RemoteCameraService {
       console.log('[RemoteCamera] Canal ya existe, no reinicializo.');
       return;
     }
+    this.queueIds.set(null);
 
     console.log(`[RemoteCamera] Inicializando canal para vendedor: ${vendorId} (Móvil: ${isMobile})`);
 
@@ -48,12 +55,14 @@ export class RemoteCameraService {
           this.mobileConnected.set(!!state['pc']);
         } else {
           this.mobileConnected.set(!!state['mobile']);
+          // El móvil entró (o ya estaba): mandarle la cola actual de la PC.
+          if (state['mobile']) this.publicarCola();
         }
       })
       .on('presence', { event: 'join' }, ({ key, newPresences }) => {
         console.log(`[RemoteCamera] Presence Join: ${key}`, newPresences);
         if (isMobile && key === 'pc') this.mobileConnected.set(true);
-        if (!isMobile && key === 'mobile') this.mobileConnected.set(true);
+        if (!isMobile && key === 'mobile') { this.mobileConnected.set(true); this.publicarCola(); }
       })
       .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
         console.log(`[RemoteCamera] Presence Leave: ${key}`, leftPresences);
@@ -73,6 +82,12 @@ export class RemoteCameraService {
           this.photosCallback(payload);
         }
       })
+      .on('broadcast', { event: 'QUEUE_SYNC' }, ({ payload }) => {
+        console.log('[RemoteCamera] Broadcast Recibido QUEUE_SYNC:', payload?.ids?.length);
+        if (isMobile && Array.isArray(payload?.ids)) {
+          this.queueIds.set(payload.ids);
+        }
+      })
       .subscribe(async (status) => {
         console.log(`[RemoteCamera] Estado suscripción: ${status}`);
         if (status === 'SUBSCRIBED') {
@@ -84,6 +99,25 @@ export class RemoteCameraService {
           });
         }
       });
+  }
+
+  /** Publica la cola visible de la PC: el móvil filtra su lista por estos ids
+   *  para mostrar exactamente lo mismo que el escritorio. */
+  publishQueue(ids: string[]): void {
+    if (!this.channel) return;
+    void this.channel.send({
+      type: 'broadcast',
+      event: 'QUEUE_SYNC',
+      payload: { ids },
+    }).then(res => {
+      console.log('[RemoteCamera] QUEUE_SYNC enviado:', ids.length, 'ids,', res);
+    });
+  }
+
+  /** Re-publica la cola actual (la que provee el panel) al conectar el móvil. */
+  private publicarCola(): void {
+    const ids = this.queueProvider?.();
+    if (ids) this.publishQueue(ids);
   }
 
   selectRequest(requestId: string) {

@@ -1,8 +1,9 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, effect, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
 import { RemoteCameraService } from '../../../application/services/remote-camera.service';
-import { DemoApiService, SolicitudBackend, VehiculoFichaBackend } from '../../../application/services/demo-api.service';
+import { DemoApiService, SolicitudBackend, VehiculoFichaBackend, CotizacionBackend } from '../../../application/services/demo-api.service';
 
 @Component({
   selector: 'app-camara-movil',
@@ -251,19 +252,48 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
   private previewUrl: string | null = null;
   
   solicitudesOpen = signal<SolicitudBackend[]>([]);
+  cargando = signal(false);
+  /** Ids pedidos por la cola de la PC que ya se intentó cargar sin éxito
+   *  (evita reintentos en bucle si la solicitud ya no está abierta). */
+  private idsPorCargar = new Set<string>();
   vehiculosMap = signal<Record<string, VehiculoFichaBackend>>({});
   currentRequestId = this.camera.currentRequestId;
   
   solicitudParaFoto = signal<SolicitudBackend | null>(null);
   timestamp = signal<string>('');
 
+  /** MISMA lista que el escritorio: si la PC publicó su cola (QUEUE_SYNC)
+   *  se filtra por esos ids; sin PC, se usa el mismo criterio del escritorio
+   *  (ciudad de la tienda + cotizaciones propias ya hechas). */
+  solicitudesVisibles = computed(() => {
+    const ids = this.camera.queueIds();
+    const base = this.solicitudesOpen();
+    if (!ids) return base;
+    const set = new Set(ids);
+    return base.filter(s => set.has(s.id));
+  });
+
   solicitudElegida = computed(() => 
-    this.solicitudesOpen().find(s => s.id === this.currentRequestId())
+    this.solicitudesVisibles().find(s => s.id === this.currentRequestId())
   );
 
   otrosPendientes = computed(() => 
-    this.solicitudesOpen().filter(s => s.id !== this.currentRequestId())
+    this.solicitudesVisibles().filter(s => s.id !== this.currentRequestId())
   );
+
+  constructor() {
+    // La PC publicó una cola con pedidos que todavía no cargamos (llegó una
+    // solicitud nueva): recargar para poder mostrarlos.
+    effect(() => {
+      const ids = this.camera.queueIds();
+      if (!ids || !ids.length || this.cargando()) return;
+      const base = this.solicitudesOpen();
+      const faltan = ids.filter(id => !base.some(s => s.id === id));
+      if (!faltan.length || faltan.every(id => this.idsPorCargar.has(id))) return;
+      faltan.forEach(id => this.idsPorCargar.add(id));
+      this.refreshSolicitudes();
+    });
+  }
 
   ngOnInit() {
     this.updateTimestamp();
@@ -271,8 +301,10 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
     if (vendorId) {
       this.camera.initialize(vendorId, true);
       this.conectado.set(true);
-      this.refreshSolicitudes();
     }
+    // Siempre cargar la cola (con la ciudad `c` si el link la trae): era el
+    // motivo de no ver las mismas solicitudes que el escritorio.
+    this.refreshSolicitudes();
   }
 
   ngOnDestroy() {
@@ -281,12 +313,29 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
   }
 
   refreshSolicitudes() {
-    this.api.solicitudesAbiertas().subscribe({
-      next: (list) => {
-        this.solicitudesOpen.set(list);
-        list.forEach(s => this.cargarVehiculo(s.vehicle_id));
+    if (this.cargando()) return;
+    this.cargando.set(true);
+    const params = this.route.snapshot.queryParamMap;
+    const vendor = params.get('v') ?? '';
+    const ciudad = params.get('c') ?? undefined;
+    // Igual que el escritorio: cola de la ciudad de la tienda y sin las
+    // solicitudes que este local ya cotizó (evita el 500 con id no-uuid).
+    const uuidOk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(vendor);
+    forkJoin({
+      solicitudes: this.api.solicitudesAbiertas(ciudad),
+      cotizadas: uuidOk ? this.api.misCotizaciones(vendor) : of([] as CotizacionBackend[]),
+    }).subscribe({
+      next: ({ solicitudes, cotizadas }) => {
+        const cotizadasIds = new Set(cotizadas.map(c => c.parts_request_id));
+        const lista = solicitudes.filter(s => !cotizadasIds.has(s.id));
+        this.solicitudesOpen.set(lista);
+        lista.forEach(s => this.cargarVehiculo(s.vehicle_id));
+        this.cargando.set(false);
       },
-      error: (err) => console.error('[CamaraMovil] Error:', err)
+      error: (err) => {
+        console.error('[CamaraMovil] Error:', err);
+        this.cargando.set(false);
+      }
     });
   }
 

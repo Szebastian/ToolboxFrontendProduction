@@ -1665,13 +1665,20 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
 
   qrCodeUrl = computed(() => {
     const vId = this.tienda()?.owner_id || usuarioSesion()?.id || this.api.idRepuestero;
-    const url = `${window.location.origin}/mostrador/camara?v=${vId}`;
+    const url = `${window.location.origin}/mostrador/camara?v=${vId}${this.ciudadLink()}`;
     return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
   });
 
   linkCorto = computed(() => {
     const vId = this.tienda()?.owner_id || usuarioSesion()?.id || this.api.idRepuestero;
-    return `${window.location.origin}/mostrador/camara?v=${vId}`;
+    return `${window.location.origin}/mostrador/camara?v=${vId}${this.ciudadLink()}`;
+  });
+
+  /** Ciudad de la tienda viajada en el link: el móvil pide la misma cola
+   *  filtrada que el escritorio aunque la PC no esté publicando. */
+  private ciudadLink = computed(() => {
+    const ciudad = this.tienda()?.city;
+    return ciudad ? `&c=${encodeURIComponent(ciudad)}` : '';
   });
 
   copiarLink(): void {
@@ -1686,6 +1693,15 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       if (s) {
         this.camera.selectRequest(s.id);
       }
+    });
+
+    // La cola visible de la PC se sincroniza con el móvil (modo cámara):
+    // el celular filtra su lista por estos ids y ve lo MISMO que el escritorio
+    // (incluye los «No tengo» y las cotizaciones recién hechas).
+    this.camera.queueProvider = () => this.pendientes().map(s => s.id);
+    effect(() => {
+      const ids = this.pendientes().map(s => s.id);
+      this.camera.publishQueue(ids);
     });
 
     effect(() => {
