@@ -18,13 +18,13 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         <header class="w-full pt-6 px-6 sm:px-10 z-40">
           <div class="max-w-6xl mx-auto flex items-center justify-between">
 
-            <!-- LOGO TOOLBOX PATAGONIA (clic = estado.volver al panel) -->
+            <!-- LOGO HOY REPUESTOS (clic = estado.volver al panel) -->
             <a href="#" (click)="estado.cerrarPasarela(); $event.preventDefault()" class="flex items-center gap-3 group">
               <div class="w-9 h-9 rounded-2xl bg-[#171412] p-1 border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center overflow-hidden group-hover:scale-105 transition-all">
-                <img src="/logo.svg" alt="Toolbox Logo" class="w-full h-full object-contain rounded-xl mix-blend-screen contrast-125 brightness-110">
+                <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-xl">
               </div>
               <span class="text-base font-extrabold tracking-tight text-[#171412] group-hover:text-black transition">
-                Toolbox Patagonia
+                Hoy Repuestos
               </span>
             </a>
 
@@ -167,7 +167,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
                   <div class="space-y-1.5 text-xs font-mono text-stone-400">
                     <div class="flex justify-between">
                       <span class="text-stone-500">Titular:</span>
-                      <span class="text-stone-200 font-medium">Toolbox Patagonia Red Oficial</span>
+                      <span class="text-stone-200 font-medium">Hoy Repuestos Red Oficial</span>
                     </div>
                     <div class="flex justify-between">
                       <span class="text-stone-500">CUIT:</span>
@@ -257,7 +257,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         <!-- Footer Steve Jobs -->
         <footer class="w-full py-6 px-8 border-t border-stone-900/10 text-xs text-stone-900 font-mono font-medium">
           <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div>© 2026 Toolbox Patagonia. Simplicidad y precisión en autopartes patagónicas.</div>
+            <div>© 2026 Hoy Repuestos. Simplicidad y precisión en autopartes patagónicas.</div>
             <div class="flex items-center gap-4 text-stone-700 font-semibold">
               <span>Trelew • Rawson • Gaiman</span>
               <span>·</span>

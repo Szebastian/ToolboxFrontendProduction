@@ -120,7 +120,7 @@ import {
                     <app-ilustracion-repuesto [nombre]="p.nombre" [tamano]="presentacion === 'lista' ? 48 : 76"
                                               class="rc-diagrama-img" />
                     <div class="rc-diagrama-copy">
-                      <p class="rc-diagrama-titulo">Ilustración Toolbox</p>
+                      <p class="rc-diagrama-titulo">Ilustración Hoy Repuestos</p>
                       <p class="rc-diagrama-nota">Vista orientativa · no confirma compatibilidad con tu vehículo</p>
                     </div>
                   </div>

@@ -1,17 +1,19 @@
 <div class="panel-frame w-full flex flex-col gap-5">
 
   <!-- ══ HEADER ══ -->
-  <header class="jobs-monolith px-5 sm:px-6 py-4 flex items-center justify-between gap-3 text-white">
-    <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-      <button (click)="volverAlInicio()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-stone-300 hover:text-white transition-all shrink-0" title="Volver al Inicio">
+  <header class="jobs-monolith px-5 sm:px-6 py-4 flex items-center justify-between gap-2 sm:gap-3 text-white">
+    <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+      <button (click)="volverAlInicio()" class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-stone-300 hover:text-white transition-all shrink-0" title="Volver al Inicio">
         <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
       </button>
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-400 font-black text-sm shrink-0">T</div>
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-[#F4EBD7] border border-amber-400/40 flex items-center justify-center shrink-0 overflow-hidden">
+          <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain" />
+        </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap">Toolbox Patagonia</h1>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-emerald-400 text-[10px] font-mono font-medium whitespace-nowrap">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate max-[399px]:text-[13px]">Hoy Repuestos</h1>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-emerald-400 text-[10px] font-mono font-medium whitespace-nowrap">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               Trelew DNRPA Online
             </span>
@@ -23,8 +25,10 @@
 
     <div class="flex items-center gap-2.5 text-xs font-mono text-stone-400 shrink-0">
       <span class="hidden sm:inline">¿Ya tenés cuenta?</span>
-      <button (click)="volverAlInicio()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300 font-bold transition whitespace-nowrap">
-        Iniciar Sesión
+      <button (click)="volverAlInicio()" class="min-h-11 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 max-[359px]:w-11 max-[359px]:px-0 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300 font-bold transition whitespace-nowrap" title="Iniciar sesión" aria-label="Iniciar sesión">
+        <svg class="hidden max-[359px]:block w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
+        <span class="sm:hidden max-[359px]:hidden">Ingresar</span>
+        <span class="hidden sm:inline">Iniciar Sesión</span>
       </button>
     </div>
   </header>
@@ -349,7 +353,7 @@
           }
           <div>
             <span class="text-xs font-mono uppercase tracking-widest text-emerald-400 font-bold block mb-1">✓ Cuenta Creada &amp; Auto Vinculado</span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">¡Bienvenido a Toolbox Patagonia!</h2>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">¡Bienvenido a Hoy Repuestos!</h2>
             <p class="text-stone-300 text-sm mt-1.5 max-w-xl">Tu cuenta y los datos de tu auto ya están listos. A partir de ahora podés pedir presupuestos a los mostradores de Trelew sin riesgo de recibir repuestos equivocados.</p>
           </div>
 
@@ -437,7 +441,7 @@
   </main>
 
   <footer class="text-center py-2 text-xs font-mono text-[#1F1916]">
-    Toolbox Patagonia · Registro con Cédula Verde · Trelew, Chubut
+    Hoy Repuestos · Registro con Cédula Verde · Trelew, Chubut
   </footer>
 
 </div>

@@ -5,7 +5,7 @@ import { normalizarTexto } from '../../domain/models/repuesto.js';
 // Adapter CotizaPartes — catálogo argentino real (sin API key, página pública)
 // Fuente: https://www.cotizapartes.com/catalogo.php?marca=Volkswagen&modelo=Passat+B6
 // Precios ARS observados (lista/transferencia o mercado). Opacidad de Fuente: sin comercio.
-// Las fotos salen del bucket público Toolbox (Supabase Storage): las URLs externas
+// Las fotos salen del bucket público Hoy Repuestos (Supabase Storage): las URLs externas
 // originales de cotizapartes devolvían 403 desde el navegador.
 //
 // El catálogo está indexado por TODO el texto técnico: nombre, código OEM, marca,

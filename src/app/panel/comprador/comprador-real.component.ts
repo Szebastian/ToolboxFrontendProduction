@@ -13,6 +13,7 @@ import {
   SolicitudBackend,
   VehiculoBackend,
 } from '../../../application/services/demo-api.service';
+import { SearchQueryService } from '../../../application/services/search-query.service';
 import { SupabaseService } from '../../../application/services/supabase.service';
 import { Router } from '@angular/router';
 
@@ -35,165 +36,230 @@ import { Router } from '@angular/router';
     <!-- ══ Sección Solicitudes: cotizaciones + avisos de pedidos ══ -->
     @if (seccion() === 'solicitudes') {
 
-    <!-- Encabezado -->
-    <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+    <!-- Encabezado Estilo Prototipo -->
+    <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
       <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-9 h-9 rounded-xl bg-amber-400/10 text-amber-300 flex items-center justify-center shrink-0">
-          <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
-        </span>
-        <span class="min-w-0">
-          <span class="block text-[11px] font-bold uppercase tracking-wider text-stone-500">Esperando respuestas</span>
-          <h3 class="text-[15px] font-black tracking-tight text-white truncate">Cotizaciones de repuestos</h3>
-        </span>
+        <div class="min-w-0">
+          <div class="text-[10px] font-extrabold tracking-[0.12em] uppercase text-amber-400">TUS PEDIDOS DE REPUESTOS</div>
+          <h3 class="text-xl font-extrabold text-white tracking-tight mt-0.5">Cotizaciones en curso</h3>
+        </div>
       </div>
-      <button (click)="recargar()" class="inline-flex items-center gap-1.5 min-h-[44px] px-2 -my-1 text-[11px] font-bold text-amber-300 hover:text-amber-200 transition cursor-pointer shrink-0" aria-label="Actualizar cotizaciones">
-        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-        Actualizar
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        @if (solicitudesListas().length > 0) {
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-black border border-emerald-500/30 uppercase tracking-wider">
+            {{ solicitudesListas().length }} con precio
+          </span>
+        }
+        <button (click)="recargar()" class="p-2 rounded-xl bg-white/5 border border-white/10 text-amber-300 hover:bg-white/10 transition cursor-pointer" aria-label="Actualizar">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+        </button>
+      </div>
     </div>
 
-    <p class="text-[11px] leading-relaxed text-stone-400">Pedí repuestos desde el inicio — acá llegan las respuestas de los repuesteros.</p>
-
-    @if (mensaje()) {
-      <p class="text-[11px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded-xl px-3 py-2">{{ mensaje() }}</p>
-    }
-
     <!-- Lista de solicitudes + cotizaciones recibidas -->
-    <div class="space-y-3">
+    <div class="space-y-6 pt-2">
       @if (cargando()) {
-        <p class="text-[13px] text-stone-500">Cargando solicitudes…</p>
+        <div class="py-12 text-center space-y-3">
+          <div class="inline-block w-8 h-8 border-2 border-amber-400/20 border-t-amber-400 rounded-full animate-spin"></div>
+          <p class="text-[13px] text-stone-500 font-medium">Actualizando radar de repuestos…</p>
+        </div>
       } @else if (solicitudes().length === 0) {
-        <div class="rounded-2xl border border-dashed border-white/15 p-5 text-center space-y-3">
-          <p class="text-[13px] text-stone-400 leading-snug">Todavía no tenés solicitudes activas — buscá un repuesto en el inicio para empezar.</p>
-          <button (click)="irAInicio()" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-[13px] font-black transition cursor-pointer">
+        <div class="rounded-3xl border border-dashed border-white/15 p-8 text-center space-y-4 bg-white/[0.02]">
+          <div class="w-12 h-12 rounded-full bg-amber-400/10 border border-amber-400/20 flex items-center justify-center mx-auto text-amber-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          </div>
+          <p class="text-[14px] text-stone-300 font-medium leading-relaxed">Todavía no tenés solicitudes activas.<br>Buscá un repuesto para que los locales coticen.</p>
+          <button (click)="irAInicio()" class="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 text-[13px] font-black transition cursor-pointer shadow-lg shadow-amber-400/10">
             <span>Buscar repuestos</span>
-            <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            <svg aria-hidden="true" class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
           </button>
         </div>
       }
 
-      @for (s of solicitudesVisibles(); track s.id) {
-        <div class="bg-black/40 border border-white/10 rounded-2xl p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[11px] text-stone-500">{{ s.created_at | date:'dd/MM HH:mm' }} · Pedido enviado</span>
-              <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-bold border border-amber-400/30">
-                {{ (s.current_broadcast_wave ?? 1) >= 2 ? 'Red completa' : (s.origin_city || 'Tu zona') }}
-              </span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-black border border-amber-400/40">{{ estadoSolicitud(s) }}</span>
-            </div>
+      <!-- BLOQUE 1: LISTAS PARA ELEGIR (YA TIENEN COTIZACIÓN O ACCIÓN) -->
+      @if (solicitudesListas().length > 0) {
+        <div class="space-y-3">
+          <div class="px-1 flex items-center justify-between">
+            <span class="text-[10px] font-extrabold tracking-[0.15em] uppercase text-amber-400">LISTAS PARA ELEGIR</span>
           </div>
 
-          @if (s.status === 'PENDING_OWNER_APPROVAL') {
-            <div class="mb-3 p-2.5 rounded-xl bg-amber-400/10 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[11px] text-amber-200">Lista armada por tu mecánico esperando aprobación</span>
-              <div class="flex gap-2">
-                <button (click)="decidirListaMecanico(s, true)" class="min-h-[44px] px-3 rounded-lg bg-emerald-400 text-stone-950 text-[11px] font-black cursor-pointer">APROBAR</button>
-                <button (click)="decidirListaMecanico(s, false)" class="min-h-[44px] px-3 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40 text-[11px] font-bold cursor-pointer">RECHAZAR</button>
+          @for (s of solicitudesListas(); track s.id) {
+            <div class="bg-[#1F1C14] border-[1.5px] border-amber-400/50 rounded-2xl p-4 shadow-xl shadow-black/40 overflow-hidden relative">
+              <!-- Indicador de Ola de Difusión -->
+              <div class="absolute top-0 right-0">
+                <span class="px-3 py-1 rounded-bl-xl bg-amber-400/10 border-l border-b border-amber-400/20 text-[9px] font-black uppercase tracking-widest text-amber-400/80">
+                  {{ (s.current_broadcast_wave ?? 1) >= 2 ? 'Red Corredor' : 'Zona Local' }}
+                </span>
               </div>
-            </div>
-          }
 
-          @for (it of s.items; track it.id) {
-            <div class="flex items-center gap-3">
-              @if (it.sample_photo_url) {
-                <img [src]="it.sample_photo_url" alt="Foto de la pieza" class="h-12 w-12 rounded-lg object-cover border border-white/15 shrink-0" />
+              <div class="flex items-center gap-2 mb-3">
+                <span class="text-[10px] font-bold text-stone-500 uppercase tracking-tight">{{ s.created_at | date:'dd/MM HH:mm' }}</span>
+                <span class="w-1 h-1 rounded-full bg-stone-700"></span>
+                <span class="text-[10px] font-black text-emerald-400 uppercase tracking-tight">{{ estadoSolicitud(s) }}</span>
+              </div>
+
+              @if (s.status === 'PENDING_OWNER_APPROVAL') {
+                <div class="mb-4 p-3 rounded-xl bg-amber-400/10 border border-amber-400/30 flex flex-col gap-3">
+                  <span class="text-[12px] font-bold text-amber-200 leading-tight">Tu mecánico armó una lista de repuestos que requiere tu aprobación para cotizar.</span>
+                  <div class="flex gap-2">
+                    <button (click)="decidirListaMecanico(s, true)" class="flex-1 h-10 rounded-lg bg-emerald-400 text-stone-950 text-[11px] font-black cursor-pointer uppercase tracking-wider">APROBAR LISTA</button>
+                    <button (click)="decidirListaMecanico(s, false)" class="px-4 h-10 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40 text-[11px] font-bold cursor-pointer">RECHAZAR</button>
+                  </div>
+                </div>
               }
-              <div class="min-w-0">
-                <p class="text-[15px] font-bold text-stone-100">{{ it.part_name }} <span class="text-stone-500 font-normal">× {{ it.quantity }}</span></p>
-                @if (it.position_side || it.variant_spec) {
-                  <p class="text-[11px] text-stone-400">{{ it.position_side || '' }} {{ it.variant_spec || '' }}</p>
+
+              <div class="space-y-3">
+                @for (it of s.items; track it.id) {
+                  <div class="flex items-start gap-3">
+                    <div class="relative">
+                      @if (it.sample_photo_url) {
+                        <img [src]="it.sample_photo_url" alt="Muestra" (click)="abrirVisor([it.sample_photo_url], 0)" class="h-14 w-14 rounded-xl object-cover border border-white/10 shrink-0 cursor-zoom-in shadow-md" />
+                      } @else {
+                        <div class="h-14 w-14 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-stone-600 shrink-0">
+                          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        </div>
+                      }
+                      <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-stone-900 border border-white/10 flex items-center justify-center text-[10px] font-black text-white">
+                        {{ it.quantity }}
+                      </span>
+                    </div>
+                    <div class="min-w-0 pt-0.5">
+                      <p class="text-[15px] font-black text-stone-100 leading-none mb-1">{{ it.part_name }}</p>
+                      @if (it.position_side || it.variant_spec) {
+                        <p class="text-[11px] font-bold text-stone-400 uppercase tracking-tight">{{ it.position_side || '' }} {{ it.variant_spec || '' }}</p>
+                      }
+                    </div>
+                  </div>
                 }
               </div>
-            </div>
-          }
 
-          <!-- Consultas estructuradas en panel (cero WhatsApp) -->
-          @if (s.aclaraciones && s.aclaraciones.length > 0) {
-            <div class="mt-2.5 space-y-1.5 border-t border-white/10 pt-2">
-              @for (ac of s.aclaraciones; track ac.id) {
-                <div class="bg-white/5 rounded-lg p-2 text-[11px] space-y-1">
-                  <p class="text-amber-200">❓ Consulta ({{ ac.sender_role }}): {{ ac.question_text }}</p>
-                  @if (ac.answer_text) {
-                    <p class="text-emerald-300">✓ Respuesta: {{ ac.answer_text }}</p>
-                  } @else {
-                    <div class="flex gap-1.5">
-                      <input #respInput placeholder="Responder en panel (sin teléfonos)…" class="campo-pago flex-1 min-h-[44px]" />
-                      <button (click)="responderConsulta(s.id, ac.id, respInput.value); respInput.value = ''" class="min-h-[44px] px-2.5 rounded-lg bg-amber-400 text-stone-950 font-black cursor-pointer">Responder</button>
+              <!-- Consultas estructuradas -->
+              @if (s.aclaraciones && s.aclaraciones.length > 0) {
+                <div class="mt-4 space-y-2 border-t border-white/5 pt-3">
+                  @for (ac of s.aclaraciones; track ac.id) {
+                    <div class="bg-white/5 rounded-xl p-3 text-[11px] border border-white/5">
+                      <p class="text-amber-300 font-bold mb-1 flex items-center gap-1.5">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        CONSULTA ({{ ac.sender_role === 'vendor' ? 'MOSTRADOR' : 'MECÁNICO' }})
+                      </p>
+                      <p class="text-stone-200 mb-2 leading-relaxed">{{ ac.question_text }}</p>
+                      @if (ac.answer_text) {
+                        <p class="text-emerald-400 font-bold mt-2 pt-2 border-t border-white/5">✓ Tu respuesta: <span class="text-stone-300 font-medium">{{ ac.answer_text }}</span></p>
+                      } @else {
+                        <div class="flex gap-2 mt-2">
+                          <input #respInput placeholder="Responder..." class="campo-pago flex-1 h-10 !rounded-lg text-xs" />
+                          <button (click)="responderConsulta(s.id, ac.id, respInput.value); respInput.value = ''" class="h-10 px-4 rounded-lg bg-amber-400 text-stone-950 font-black text-[10px] uppercase tracking-wider cursor-pointer transition active:scale-95">Enviar</button>
+                        </div>
+                      }
                     </div>
                   }
                 </div>
               }
-            </div>
-          }
 
-          <!-- Cotizaciones recibidas -->
-          <div class="mt-3 space-y-1.5">
-            @if (s.cotizaciones === undefined) {
-              <p class="text-[11px] text-stone-600">Buscando cotizaciones…</p>
-            } @else if (s.cotizaciones && s.cotizaciones.length > 0) {
-              @for (c of s.cotizaciones; track c.id) {
-                <div class="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-                  <div class="flex items-center gap-3 min-w-0">
-                    @if (c.item_photo_url) {
-                      <div class="flex -space-x-3 overflow-hidden shrink-0">
-                        @for (foto of fotosDeCotizacion(c.item_photo_url); track foto) {
-                          <img [src]="foto" alt="Foto del repuesto real" loading="lazy" decoding="async" class="h-14 w-14 rounded-lg object-cover border-2 border-[#121110] shadow-md" />
+              <!-- Cotizaciones Recibidas Estilo Cupertino -->
+              <div class="mt-5 space-y-2">
+                @if (s.cotizaciones && s.cotizaciones.length > 0) {
+                  <div class="flex items-center gap-2 mb-2 px-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-[10px] font-black text-stone-400 uppercase tracking-widest">Ofertas recibidas</span>
+                  </div>
+                  @for (c of s.cotizaciones; track c.id) {
+                    <div class="flex items-center justify-between gap-3 bg-black/40 border border-white/10 rounded-2xl p-3 hover:border-emerald-500/40 transition-colors">
+                      <div class="flex items-center gap-3 min-w-0">
+                        @if (c.item_photo_url) {
+                          <div class="flex -space-x-3 overflow-hidden shrink-0">
+                            @let urls = fotosDeCotizacion(c.item_photo_url);
+                            @for (foto of urls; track foto; let idx = $index) {
+                              <img [src]="foto" alt="Real" (click)="abrirVisor(urls, idx)" class="h-12 w-12 rounded-xl object-cover border-2 border-[#1F1C14] shadow-lg cursor-zoom-in" />
+                            }
+                          </div>
+                        }
+                        <div class="min-w-0">
+                          <p class="text-[11px] font-black text-stone-100 uppercase tracking-tight truncate">
+                            {{ c.part_brand || 'Marca no especificada' }}
+                            @if (c.item_condition) { <span class="text-stone-500 font-bold ml-1">· {{ c.item_condition.toUpperCase() }}</span> }
+                          </p>
+                          <p class="text-[11px] text-stone-400 font-medium truncate flex items-center gap-1">
+                            <svg class="w-3 h-3 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.828a2 2 0 01-2.828 0L6.586 16.657M12 11a3 3 0 110-6 3 3 0 010 6z"></path></svg>
+                            {{ c.branch_city || 'Corredor Patagónico' }}
+                          </p>
+                          @if (c.package_size === 'oversized') {
+                            <span class="mt-1 inline-flex px-1.5 py-0.5 rounded bg-amber-400/10 text-amber-300 text-[9px] font-black uppercase tracking-tighter border border-amber-400/20">Bulto Grande</span>
+                          }
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2.5 shrink-0">
+                        <div class="text-right">
+                          <p class="text-lg font-black text-emerald-400 leading-none tabular-nums">{{ c.currency }} $ {{ formato(c.total_amount) }}</p>
+                          <p class="text-[9px] font-bold text-stone-500 uppercase tracking-tighter mt-1">vence {{ c.expires_at | date:'HH:mm' }}</p>
+                        </div>
+                        @if (c.status === 'SUBMITTED') {
+                          <button (click)="aceptar(c)" [disabled]="aceptandoId() === c.id"
+                            class="h-10 px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 text-stone-950 text-[11px] font-black transition cursor-pointer active:scale-95 shadow-lg shadow-emerald-400/10">
+                            {{ aceptandoId() === c.id ? '…' : 'ELEGIR' }}
+                          </button>
                         }
                       </div>
-                    }
-                    <div class="min-w-0">
-                      <p class="text-[11px] font-bold text-stone-200 truncate">
-                        {{ c.part_brand || 'Repuesto' }}
-                        @if (c.item_condition) { <span class="text-stone-500 font-normal">· {{ c.item_condition }}</span> }
-                        @if (c.package_size === 'oversized') {
-                          <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[11px]">Bulto grande +$ {{ formato(c.oversized_surcharge || 0) }}</span>
-                        }
-                      </p>
-                      <p class="text-[11px] text-stone-400 truncate">
-                        {{ c.branch_city || 'Corredor Patagónico' }}
-                        @if (c.notes) { <span class="text-stone-500"> · {{ c.notes }}</span> }
-                      </p>
                     </div>
+                  }
+                } @else {
+                  <div class="py-4 text-center">
+                    <p class="text-[11px] font-bold text-stone-600 uppercase tracking-widest animate-pulse">Buscando las mejores ofertas…</p>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <div class="text-right">
-                      <p class="text-[15px] font-black text-emerald-300">{{ c.currency }} $ {{ formato(c.total_amount) }}</p>
-                      <p class="text-[11px] text-stone-500">vence {{ c.expires_at | date:'dd/MM HH:mm' }}</p>
-                    </div>
-                    @if (c.status === 'SUBMITTED') {
-                      <button (click)="aceptar(c)" [disabled]="aceptandoId() === c.id"
-                        class="min-h-[44px] px-3 rounded-lg bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 text-stone-950 text-[11px] font-black transition cursor-pointer">
-                        {{ aceptandoId() === c.id ? '…' : 'ACEPTAR' }}
-                      </button>
-                    }
-                  </div>
-                </div>
-              }
-            } @else {
-              <p class="text-[11px] text-stone-600">⏳ Sin cotizaciones todavía — los repuesteros la ven al instante.</p>
-            }
-          </div>
+                }
+              </div>
+            </div>
+          }
         </div>
       }
 
-      @if (solicitudes().length > PASO_LISTA) {
-        <button type="button" (click)="todasLasSolicitudes.set(!todasLasSolicitudes())"
-          [attr.aria-expanded]="todasLasSolicitudes()"
-          class="w-full min-h-[44px] rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/15 text-[13px] font-bold text-stone-200 transition cursor-pointer">
-          {{ todasLasSolicitudes() ? 'Mostrar menos' : 'Ver las ' + (solicitudes().length - PASO_LISTA) + ' solicitudes anteriores' }}
+      <!-- BLOQUE 2: ESPERANDO RESPUESTA -->
+      @if (solicitudesEnEspera().length > 0) {
+        <div class="space-y-3">
+          <div class="px-1 flex items-center justify-between">
+            <span class="text-[10px] font-bold tracking-[0.15em] uppercase text-stone-500">EN COLA DE COTIZACIÓN</span>
+          </div>
+
+          @for (s of solicitudesEnEspera(); track s.id) {
+            <div class="bg-white/[0.03] border border-white/10 rounded-2xl p-3.5 opacity-75 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-white/5 border border-white/5 flex items-center justify-center text-stone-500 shrink-0">
+                  <svg class="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-stone-200 truncate">{{ s.items[0]?.part_name || 'Pedido de repuesto' }}</p>
+                  <p class="text-[11px] font-medium text-stone-500 mt-0.5">Enviado {{ s.created_at | date:'HH:mm' }} · {{ (s.current_broadcast_wave ?? 1) >= 2 ? 'Red Corredor' : 'Zona Local' }}</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white/5 text-stone-400 text-[10px] font-black uppercase tracking-wider shrink-0 border border-white/5">
+                Buscando precio
+              </span>
+            </div>
+          }
+        </div>
+      }
+
+      @if (solicitudes().length > PASO_LISTA && !todasLasSolicitudes()) {
+        <button type="button" (click)="todasLasSolicitudes.set(true)"
+          class="w-full h-11 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[12px] font-black text-stone-400 uppercase tracking-widest transition cursor-pointer">
+          Ver las {{ solicitudes().length - PASO_LISTA }} anteriores ↓
         </button>
       }
     </div>
 
-    <!-- Aviso: los pedidos reales viven en la solapa Pedidos del menú inferior -->
+    <!-- Aviso flotante de pagos pendientes -->
     @if (pendientesPago() > 0) {
-      <button type="button" (click)="irAPedidos.emit()" class="w-full min-h-[44px] rounded-xl bg-rose-400/10 hover:bg-rose-400/15 border border-rose-400/30 px-3 flex items-center justify-between gap-2 text-left transition cursor-pointer">
-        <span class="text-[13px] font-bold text-rose-200">{{ pendientesPago() }} pedidos esperan comprobante</span>
-        <span class="text-[11px] font-black text-rose-300 shrink-0">Ir a Pedidos →</span>
-      </button>
+      <div class="fixed bottom-20 left-4 right-4 z-40 md:static md:mt-6">
+        <button type="button" (click)="irAPedidos.emit()" class="w-full h-14 rounded-2xl bg-rose-500/90 backdrop-blur-xl border border-rose-400/30 px-5 flex items-center justify-between gap-3 text-left transition cursor-pointer shadow-2xl shadow-rose-900/40 group">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+            </span>
+            <span class="text-[14px] font-black text-white uppercase tracking-tight">{{ pendientesPago() }} pedidos esperan tu pago</span>
+          </div>
+          <span class="text-[11px] font-black text-white bg-black/20 px-3 py-1 rounded-full group-hover:bg-black/30 transition">IR A PAGOS →</span>
+        </button>
+      </div>
     }
     } @if (seccion() === 'pedidos') {
 
@@ -208,10 +274,15 @@ import { Router } from '@angular/router';
           <h3 class="text-[15px] font-black tracking-tight text-white truncate">Tus pedidos</h3>
         </span>
       </div>
-      <button (click)="recargar()" class="inline-flex items-center gap-1.5 min-h-[44px] px-2 -my-1 text-[11px] font-bold text-amber-300 hover:text-amber-200 transition cursor-pointer shrink-0" aria-label="Actualizar pedidos">
-        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-        Actualizar
-      </button>
+      <div class="flex items-center gap-2">
+        <button (click)="mostrarHistorial.set(!mostrarHistorial())" class="inline-flex items-center gap-1.5 min-h-[44px] px-2 -my-1 text-[11px] font-bold text-stone-400 hover:text-stone-200 transition cursor-pointer shrink-0">
+          {{ mostrarHistorial() ? 'Ver activos' : 'Ver historial' }}
+        </button>
+        <button (click)="recargar()" class="inline-flex items-center gap-1.5 min-h-[44px] px-2 -my-1 text-[11px] font-bold text-amber-300 hover:text-amber-200 transition cursor-pointer shrink-0" aria-label="Actualizar pedidos">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          Actualizar
+        </button>
+      </div>
     </div>
 
     @if (mensaje()) {
@@ -233,7 +304,7 @@ import { Router } from '@angular/router';
       <p class="text-[11px] font-bold text-rose-300 bg-rose-400/10 border border-rose-400/30 rounded-xl px-3 py-2">{{ pendientesPago() }} pedidos esperan comprobante</p>
     }
     <div class="space-y-2">
-      @for (p of pedidos(); track p.id) {
+      @for (p of (mostrarHistorial() ? pedidosFinalizados() : pedidosActivos()); track p.id) {
         <div class="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="min-w-0">
@@ -257,6 +328,12 @@ import { Router } from '@angular/router';
                 <button (click)="autorizarReceptorPedido(p)" class="min-h-[44px] px-2 text-[11px] text-amber-300 hover:text-amber-200 transition cursor-pointer">receptor</button>
                 <button (click)="verConstanciaInterna(p)" class="min-h-[44px] px-2 text-[11px] text-emerald-300 hover:text-emerald-200 transition cursor-pointer">constancia</button>
                 <button (click)="solicitarReembolso(p)" class="min-h-[44px] px-2 text-[11px] text-rose-300 hover:text-rose-200 transition cursor-pointer">reembolso</button>
+              } @else if (p.status === 'delivered') {
+                <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 text-[11px] font-black border border-emerald-400/40">ENTREGADO</span>
+                <button (click)="repetirPedido(p)" class="min-h-[44px] px-2 text-[11px] text-amber-300 hover:text-amber-200 transition cursor-pointer">repetir</button>
+              } @else if (p.status === 'cancelled') {
+                <span class="px-2 py-0.5 rounded-full bg-stone-500/15 text-stone-400 text-[11px] font-black border border-stone-500/40">CANCELADO</span>
+                <button (click)="repetirPedido(p)" class="min-h-[44px] px-2 text-[11px] text-amber-300 hover:text-amber-200 transition cursor-pointer">reintentar</button>
               } @else {
                 <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-black border border-amber-400/40">PENDIENTE DE PAGO</span>
                 <button (click)="abrirPago(p)" class="min-h-[44px] px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 text-[11px] font-black transition cursor-pointer">CARGAR COMPROBANTE</button>
@@ -284,6 +361,9 @@ import { Router } from '@angular/router';
               @if (corte()) {
                 <p class="text-[11px] text-amber-300">
                   Próxima salida: {{ corte()!.windowLabel }} · cierra en {{ restanteCorte() }}
+                </p>
+                <p class="text-[11px] font-bold text-emerald-400">
+                  🚀 {{ proyeccionLlegada() }}
                 </p>
               } @else {
                 <p class="text-[11px] text-stone-500">Calculando próxima salida…</p>
@@ -385,6 +465,51 @@ import { Router } from '@angular/router';
     </div>
     }
   </div>
+
+  @if (visorFotos(); as v) {
+    <div class="fixed inset-0 z-[100] flex flex-col bg-black/95 backdrop-blur-sm overflow-hidden animate-in fade-in duration-200">
+      <div class="flex items-center justify-between p-4 text-white">
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Inspección de pieza</div>
+          <div class="text-[11px] text-stone-300 mt-0.5">{{ v.index + 1 }} de {{ v.urls.length }}</div>
+        </div>
+        <button type="button" (click)="visorFotos.set(null)"
+          class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 relative flex items-center justify-center p-4 group">
+        @if (v.urls.length > 1) {
+          <button type="button" (click)="retrocederFoto()" 
+            class="absolute left-2 z-10 w-10 h-10 rounded-full bg-black/40 border border-white/10 flex items-center justify-center text-white transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button type="button" (click)="avanzarFoto()" 
+            class="absolute right-2 z-10 w-10 h-10 rounded-full bg-black/40 border border-white/10 flex items-center justify-center text-white transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        }
+        
+        <img [src]="v.urls[v.index]" alt="Foto ampliada" class="max-w-full max-h-full object-contain rounded-xl shadow-2xl animate-in zoom-in-95 duration-300" />
+      </div>
+
+      @if (v.urls.length > 1) {
+        <div class="p-4 bg-gradient-to-t from-black to-transparent flex flex-col items-center gap-4">
+          <div class="flex items-center gap-2 overflow-x-auto max-w-full px-2 pb-1 no-scrollbar">
+            @for (url of v.urls; track url; let idx = $index) {
+              <button type="button" (click)="visorFotos.set({ urls: v.urls, index: idx })"
+                class="relative w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 transition-all"
+                [class.border-amber-400]="idx === v.index" [class.border-white/10]="idx !== v.index"
+                [class.opacity-50]="idx !== v.index" [class.scale-90]="idx !== v.index">
+                <img [src]="url" alt="Miniatura" class="w-full h-full object-cover" />
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
   `
 })
 export class CompradorRealComponent implements OnInit, OnDestroy {
@@ -392,6 +517,7 @@ export class CompradorRealComponent implements OnInit, OnDestroy {
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
   private readonly router = inject(Router);
+  private readonly q = inject(SearchQueryService);
   private tick?: ReturnType<typeof setInterval>;
   private desuscribir?: () => void;
 
@@ -413,6 +539,7 @@ export class CompradorRealComponent implements OnInit, OnDestroy {
   readonly PASO_LISTA = 4;
   todasLasSolicitudes = signal(false);
   permisosAbiertos = signal(false);
+  mostrarHistorial = signal(false);
 
   // Comprobante de transferencia
   abriendoId = signal<string | null>(null);
@@ -428,6 +555,26 @@ export class CompradorRealComponent implements OnInit, OnDestroy {
   // Seguimiento
   timelineAbierta = signal<string | null>(null);
   eventos = signal<Record<string, EventoOrdenBackend[]>>({});
+  visorFotos = signal<{ urls: string[], index: number } | null>(null);
+
+  abrirVisor(urls: string[], index: number): void {
+    if (urls.length === 0) return;
+    this.visorFotos.set({ urls, index });
+  }
+
+  retrocederFoto(): void {
+    const v = this.visorFotos();
+    if (!v) return;
+    const nuevoIndex = (v.index - 1 + v.urls.length) % v.urls.length;
+    this.visorFotos.set({ ...v, index: nuevoIndex });
+  }
+
+  avanzarFoto(): void {
+    const v = this.visorFotos();
+    if (!v) return;
+    const nuevoIndex = (v.index + 1) % v.urls.length;
+    this.visorFotos.set({ ...v, index: nuevoIndex });
+  }
 
   restanteCorte = computed(() => {
     const c = this.corte();
@@ -439,6 +586,41 @@ export class CompradorRealComponent implements OnInit, OnDestroy {
     const m = totalMin % 60;
     return h > 0 ? `${h} h ${m} min` : `${m} min`;
   });
+
+  /** Estimador visual de llegada (#21): hoy tarde, mañana mañana, etc. */
+  proyeccionLlegada = computed(() => {
+    const c = this.corte();
+    const a = this.arancelActual();
+    if (!c) return 'Calculando llegada...';
+    
+    // Si es Trelew local, llega en la misma ventana de despacho.
+    // Si es interurbano, sumamos las horas estimadas del tramo.
+    const dispatchDate = new Date(c.dispatchAt);
+    const travelHours = a?.estimatedHours || 0;
+    const arrivalDate = new Date(dispatchDate.getTime() + travelHours * 3600_000);
+    
+    const esHoy = arrivalDate.toDateString() === new Date().toDateString();
+    const esManana = arrivalDate.toDateString() === new Date(Date.now() + 86400_000).toDateString();
+    
+    let momento = '';
+    const hora = arrivalDate.getHours();
+    if (hora < 14) momento = 'media mañana';
+    else if (hora < 20) momento = 'media tarde';
+    else momento = 'noche';
+
+    const dia = esHoy ? 'hoy' : (esManana ? 'mañana' : arrivalDate.toLocaleDateString('es-AR', { weekday: 'long' }));
+    return `Llega ${dia} ${momento}`;
+  });
+
+  /** Solicitudes que ya tienen al menos una cotización o necesitan aprobación. */
+  solicitudesListas = computed(() =>
+    this.solicitudes().filter(s => (s.cotizaciones?.length ?? 0) > 0 || s.status === 'PENDING_OWNER_APPROVAL')
+  );
+
+  /** Solicitudes enviadas que todavía no tienen respuestas. */
+  solicitudesEnEspera = computed(() =>
+    this.solicitudes().filter(s => (s.cotizaciones?.length ?? 0) === 0 && s.status !== 'PENDING_OWNER_APPROVAL')
+  );
 
   /**
    * Lista comprimida: primero las solicitudes que necesitan acción (cotización
@@ -452,12 +634,17 @@ export class CompradorRealComponent implements OnInit, OnDestroy {
     return this.todasLasSolicitudes() ? lista : lista.slice(0, this.PASO_LISTA);
   });
 
+  /** Pedidos activos (en curso de pago o envío). */
+  pedidosActivos = computed(() => this.pedidos().filter(p => p.status !== 'delivered' && p.status !== 'cancelled'));
+
+  /** Historial de pedidos finalizados (#7). */
+  pedidosFinalizados = computed(() => this.pedidos().filter(p => p.status === 'delivered' || p.status === 'cancelled'));
+
   /** Pedidos que todavía esperan que el comprador cargue (o recargue) el comprobante. */
   pendientesPago = computed(() =>
-    this.pedidos().filter(p =>
+    this.pedidosActivos().filter(p =>
       p.latest_proof_status !== 'pending' &&
-      p.status !== 'paid' &&
-      p.status !== 'delivered',
+      p.status !== 'paid',
     ).length);
 
   ngOnInit(): void {
@@ -604,10 +791,17 @@ export class CompradorRealComponent implements OnInit, OnDestroy {
     this.archivo.set(input.files?.[0] ?? null);
   }
 
-  /** Total a transferir: repuesto (sin arancel previo) + arancel de la ciudad elegida. */
+  /** Total a transferir: repuesto (sin arancel previo) + arancel de la ciudad elegida + recargo por bulto (#37). */
   totalAPagar(p: PedidoBackend): number {
     const base = p.total_amount - (p.shipping_cost ?? 0);
-    return Math.round((base + (this.arancelActual()?.total ?? 0)) * 100) / 100;
+    const arancel = this.arancelActual()?.total ?? 0;
+    
+    // Buscamos si la cotización aceptada tiene recargo por bulto grande
+    const solicitud = this.solicitudes().find(s => s.id === p.parts_request_id);
+    const quote = solicitud?.cotizaciones?.find(c => c.id === p.vendor_quote_id);
+    const recargo = quote?.package_size === 'oversized' ? (quote.oversized_surcharge || 0) : 0;
+
+    return Math.round((base + arancel + recargo) * 100) / 100;
   }
 
   enviarComprobante(p: PedidoBackend): void {
@@ -747,11 +941,47 @@ export class CompradorRealComponent implements OnInit, OnDestroy {
     });
   }
 
+  repetirPedido(p: PedidoBackend): void {
+    const s = this.solicitudes().find(sol => sol.id === p.parts_request_id);
+    if (!s) {
+      this.mensaje.set('Buscando datos de la solicitud original...');
+      this.api.solicitudesComprador(this.api.idComprador).subscribe({
+        next: list => {
+          const found = list.find(sol => sol.id === p.parts_request_id);
+          if (found) this.hacerRepetir(found);
+          else this.mensaje.set('⚠ No se pudo recuperar la solicitud original.');
+        },
+        error: () => this.mensaje.set('⚠ Error de conexión al recuperar solicitud.')
+      });
+    } else {
+      this.hacerRepetir(s);
+    }
+  }
+
+  private hacerRepetir(s: SolicitudBackend): void {
+    const query = s.items.map(i => i.part_name).join(', ');
+    this.q.set(query);
+    // Convertimos los ítems de la solicitud a RepuestoCandidato para el servicio de búsqueda
+    this.q.setPiezas(s.items.map(i => ({
+      id: i.id,
+      nombre: i.part_name,
+      descripcionTecnica: i.description || '',
+      marca: '',
+      compatibilidad: [],
+      stockLocal: false,
+      precioRango: 'A cotizar',
+      fuente: 'toolbox-backend',
+      imagen: i.sample_photo_url || undefined
+    })));
+    this.mensaje.set('✓ Búsqueda recuperada. Redirigiendo...');
+    setTimeout(() => this.router.navigate(['/buscar']), 800);
+  }
+
   verConstanciaInterna(p: PedidoBackend): void {
     const win = window.open('', '_blank', 'width=540,height=620');
     if (!win) return;
     win.document.write(`
-      <html><head><title>Constancia Toolbox #${p.id.slice(0, 8)}</title></head>
+      <html><head><title>Constancia Hoy Repuestos #${p.id.slice(0, 8)}</title></head>
       <body style="font-family:monospace;padding:24px;background:#111;color:#f5f5f5">
         <h2>TOOLBOX PATAGONIA · CONSTANCIA INTERNA DE OPERACIÓN</h2>
         <p style="color:#aaa">Documento interno no fiscal (sin validez como factura AFIP)</p>

@@ -1,13 +1,11 @@
 <!-- HEADER MINIMALISTA -->
 <header class="w-full pt-8 sm:pt-9 px-6 sm:px-12 z-50">
   <div class="max-w-6xl mx-auto h-12 flex items-center justify-between">
-    <a routerLink="/" class="h-11 flex items-center gap-3 group px-1 min-w-0" aria-label="Volver al inicio">
-      <span class="w-10 h-10 rounded-2xl bg-[#171412] p-1 border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)] flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 group-hover:border-amber-400/40 transition-all duration-300">
-        <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-xl" />
-      </span>
-      <span class="text-base font-extrabold tracking-tight text-[#171412] group-hover:text-black transition leading-none truncate">
-        Toolbox Patagonia
-      </span>
+    <a routerLink="/" class="h-11 flex items-center gap-2.5 group px-1 min-w-0" aria-label="Volver al inicio">
+      <img src="/hoy-isotipo.png" alt="Hoy Repuestos"
+           class="w-11 h-11 object-contain shrink-0 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105" />
+      <img src="/hoy-wordmark.png" alt="Hoy Repuestos"
+           class="h-[32px] sm:h-[36px] w-auto object-contain object-left" />
     </a>
 
     <div class="flex items-center gap-2.5 sm:gap-3">
@@ -136,7 +134,7 @@
   <!-- ESTADO INICIAL -->
   @if (!buscado()) {
     <section class="idle">
-      <p class="idle-kicker">Catálogo Toolbox · 14 rubros</p>
+      <p class="idle-kicker">Catálogo Hoy Repuestos · 14 rubros</p>
       <h1 class="idle-title">¿Qué repuesto llevará tu<br /><span>{{ nombreCorto() }}</span>?</h1>
       <p class="idle-sub">Escribí por pieza, código OEM o medida. Si no sabés el nombre, describí lo que hace el auto.</p>
       <a routerLink="/identificacion-necesidad" class="idle-alt min-h-11">No sé qué pieza es · describir el problema →</a>
@@ -167,7 +165,7 @@
       <div class="mechanic-copy">
         <div class="flex flex-wrap items-center gap-2">
           <span class="mechanic-tag">Recomendado si no sabés cuál es la falla</span>
-          <span class="mechanic-meta">· Talleres de la red Toolbox</span>
+          <span class="mechanic-meta">· Talleres de la red Hoy Repuestos</span>
         </div>
         <h2>No compres a ciegas: consultá a un mecánico</h2>
         <p>
@@ -349,7 +347,7 @@
 <!-- FOOTER MINIMALISTA -->
 <footer class="mt-auto shrink-0 w-full py-5 px-8 border-t border-stone-900/10 text-xs text-stone-950 font-mono font-medium">
   <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-    <div class="font-bold text-stone-950">Toolbox Patagonia · Trelew &amp; Valle</div>
+    <div class="font-bold text-stone-950">Hoy Repuestos · Trelew &amp; Valle</div>
     <div class="flex items-center gap-3 text-stone-950 font-semibold">
       <span>Orientación asistida</span>
       <span>·</span>

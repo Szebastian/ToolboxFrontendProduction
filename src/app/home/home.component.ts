@@ -801,9 +801,9 @@ export class HomeComponent {
   rolesSesion = [
     { id: 'comprador' as const, nombre: 'Comprador de Repuestos', detalle: 'Lucas R. · Cliente particular · Trelew', desc: 'Presupuestos y compras de repuestos', inicial: 'LR', destino: '/cliente', color: 'text-amber-300', chip: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
     { id: 'repuestero' as const, nombre: 'Vendedor de repuestos', detalle: 'Tienda habilitada · elegís al entrar', desc: 'Cotizaciones en 3 clicks', inicial: 'RC', destino: '/mostrador', color: 'text-emerald-300', chip: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
-    { id: 'repartidor' as const, nombre: 'Repartidor', detalle: 'Flota Toolbox · Cadete en 30 min', desc: 'Rutas, entregas y cobros en viaje', inicial: 'RP', destino: '/repartidor', color: 'text-cyan-300', chip: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
+    { id: 'repartidor' as const, nombre: 'Repartidor', detalle: 'Flota Hoy Repuestos · Cadete en 30 min', desc: 'Rutas, entregas y cobros en viaje', inicial: 'RP', destino: '/repartidor', color: 'text-cyan-300', chip: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
     { id: 'mecanico' as const, nombre: 'Mecánico / Taller', detalle: 'Taller habilitado · elegís al entrar', desc: 'Fichas técnicas y listas de repuestos', inicial: 'MEC', destino: '/taller', color: 'text-lime-300', chip: 'bg-lime-500/20 text-lime-300 border-lime-500/30' },
-    { id: 'admin' as const, nombre: 'Administrador', detalle: 'Consola global · Marketplace Toolbox', desc: 'Auditoría, altas manuales y métricas', inicial: 'AD', destino: '/admin', color: 'text-rose-300', chip: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
+    { id: 'admin' as const, nombre: 'Administrador', detalle: 'Consola global · Marketplace Hoy Repuestos', desc: 'Auditoría, altas manuales y métricas', inicial: 'AD', destino: '/admin', color: 'text-rose-300', chip: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
   ];
 
   // ── Perfiles de tiendas habilitadas (entrada al mostrador) ──

@@ -30,9 +30,9 @@ import { SupabaseService } from '../../application/services/supabase.service';
     <!-- HEADER -->
     <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
       <a href="#" (click)="volver(); $event.preventDefault()" class="flex items-center gap-3 group">
-        <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-12 h-12 rounded-2xl object-contain group-hover:scale-105 transition-transform duration-300" />
+        <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-12 h-12 rounded-2xl object-contain group-hover:scale-105 transition-transform duration-300" />
         <div>
-          <div class="text-base font-extrabold tracking-tight leading-none">Toolbox <span class="font-mono text-amber-400">PATAGONIA</span></div>
+          <div class="text-base font-extrabold tracking-tight leading-none">HOY <span class="font-mono text-amber-400">REPUESTOS</span></div>
           <div class="text-[10px] text-stone-400 font-mono tracking-wider mt-1">Panel de Repartidor · 2 Ventanas &amp; 3 Tramos</div>
         </div>
       </a>

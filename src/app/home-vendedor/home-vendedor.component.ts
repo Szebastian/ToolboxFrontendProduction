@@ -30,10 +30,10 @@ import { rolSesion, setRolSesion } from '../sesion';
         <div class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
-              <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-lg mix-blend-screen contrast-125 brightness-110" />
+              <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
             </div>
             <div class="min-w-0">
-              <div class="text-[15px] font-extrabold tracking-tight text-white leading-none">Toolbox</div>
+              <div class="text-[15px] font-extrabold tracking-tight text-white leading-none">Hoy Repuestos</div>
               <div class="text-[11px] font-bold text-amber-300 truncate mt-0.5">Panel del repuestero</div>
             </div>
           </div>

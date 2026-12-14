@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, from, map, mergeMap, of, retry, timeout } from 'rxjs';
 import * as L from 'leaflet';
 import {
   AclaracionBackend,
@@ -13,6 +13,7 @@ import {
   DemoApiService,
   EventoOrdenBackend,
   MecanicoBackend,
+  NotificacionBackend,
   PedidoBackend,
   SolicitudBackend,
   TramoEnvioBackend,
@@ -20,13 +21,46 @@ import {
   usuarioSesion,
 } from '../../../application/services/demo-api.service';
 import { SupabaseService } from '../../../application/services/supabase.service';
+import {
+  PERIODOS_SERVICE,
+  PerfilPreventivoService,
+  RANGOS_KM,
+  SISTEMAS_MANTENIMIENTO,
+  SistemaEstado,
+  SistemaMantenimiento,
+  USOS,
+} from '../../perfil-preventivo.service';
 import { setRolSesion } from '../../sesion';
 
 type TabComprador = 'cotizaciones' | 'pedidos' | 'transferencias' | 'garage' | 'permisos';
-type QuoteSubView = 'requests' | 'responses' | 'accepted';
+type QuoteSubView = 'requests' | 'accepted';
 type SolicitudConOfertas = SolicitudBackend & {
   cotizaciones?: CotizacionBackend[];
   aclaraciones?: AclaracionBackend[];
+};
+
+/** Kits de mantenimiento que se envían como pedido real a los mostradores. */
+const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: string[] }> = {
+  aceite: {
+    titulo: 'Kit de aceite y filtros',
+    items: ['Filtro de aceite', 'Filtro de aire del motor', 'Filtro de habitáculo', 'Aceite de motor sintético (5 L)'],
+  },
+  refrigerante: {
+    titulo: 'Kit de refrigerante',
+    items: ['Refrigerante concentrado', 'Agua desmineralizada', 'Control de tapa y mangueras'],
+  },
+  distribucion: {
+    titulo: 'Kit de distribución y bomba',
+    items: ['Correa de distribución dentada', 'Rodillo tensor y guía', 'Bomba de agua con junta'],
+  },
+  frenos: {
+    titulo: 'Kit de frenos delanteros',
+    items: ['Juego de pastillas delanteras', 'Discos delanteros', 'Líquido de frenos'],
+  },
+  suspension: {
+    titulo: 'Kit de suspensión',
+    items: ['Amortiguadores delanteros', 'Bujes de parrilla', 'Extremos de dirección'],
+  },
 };
 
 // Consola Desktop del Comprador (estética Steve Jobs UX): sidebar focalizada,
@@ -43,88 +77,123 @@ type SolicitudConOfertas = SolicitudBackend & {
       min-height: 100vh;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
       -webkit-font-smoothing: antialiased;
+      color: #F5F5F7;
+      background-color: #1C1B18;
+      background-image: radial-gradient(ellipse 90% 80% at 50% 10%, #24221E 0%, #1C1B18 55%, #151412 100%);
+      background-attachment: fixed;
     }
     .buyer-card {
-      background: linear-gradient(180deg, #1A1614 0%, #120F0D 100%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 24px 55px -16px rgba(58, 28, 12, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      background: linear-gradient(180deg, #171411 0%, #100E0C 100%);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 24px 55px -16px rgba(24, 14, 6, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .sidebar-panel {
-      background: linear-gradient(180deg, #151210 0%, #0E0C0A 100%);
-      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      background: linear-gradient(180deg, #110F0D 0%, #0A0908 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .notif-popover {
+      background: rgba(20, 20, 22, 0.92);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 36px 80px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   `],
   template: `
-  <div class="min-h-screen w-full flex text-[#171412]">
+  <div class="min-h-screen w-full flex text-[#F5F5F7]">
 
     <!-- SIDEBAR FOCALIZADA (solo desktop >= md) -->
-    <aside class="hidden md:flex w-60 xl:w-64 sticky top-0 h-screen min-h-screen overflow-y-auto shrink-0 sidebar-panel flex-col justify-between p-5 text-stone-100">
-      <div class="space-y-8">
+    <aside class="hidden md:flex w-60 xl:w-64 sticky top-0 h-screen min-h-screen overflow-y-auto shrink-0 sidebar-panel flex-col justify-between p-5 text-white z-30">
+      <div class="space-y-7">
         <!-- BRAND -->
-        <a href="#" (click)="irABuscar(); $event.preventDefault()" class="flex items-center gap-3 px-1 py-1 group">
-          <div class="w-9 h-9 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
-            <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-lg mix-blend-screen contrast-125 brightness-110" />
+        <a href="#" (click)="irABuscar(); $event.preventDefault()" class="flex items-center gap-3 px-1 min-h-[44px] group transition-transform hover:scale-[1.02] active:scale-95">
+          <div class="w-9 h-9 rounded-xl bg-[#221D1A] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+            <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
           </div>
           <div>
-            <div class="text-sm font-extrabold tracking-tight text-white leading-none">Toolbox</div>
-            <div class="text-[11px] text-amber-300 font-semibold mt-1">Panel Comprador</div>
+            <div class="text-sm font-extrabold tracking-tight text-white leading-none">Hoy Repuestos</div>
+            <div class="text-[11px] font-medium text-stone-400 mt-1">Panel Comprador</div>
           </div>
         </a>
 
-        <!-- NAVEGACIÓN LIMPIA (4 DESTINOS CLAROS) -->
-        <nav class="space-y-1.5 text-[13px] font-medium">
+        <!-- NAVEGACIÓN (pills del mockup) -->
+        <nav class="space-y-1.5 text-sm font-medium">
           <button type="button" (click)="confirmandoEnvio.set(null); tab.set('cotizaciones')"
-            [class]="tab() === 'cotizaciones' ? 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+            [class]="tab() === 'cotizaciones' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span>Cotizaciones</span>
-            <span [class]="tab() === 'cotizaciones' ? 'w-5 h-5 rounded-full bg-[#171412]/15 text-[#171412] text-[11px] font-extrabold flex items-center justify-center' : 'w-5 h-5 rounded-full bg-white/10 text-stone-200 text-[11px] font-bold flex items-center justify-center'">
+            <span [class]="tab() === 'cotizaciones' ? 'px-2 py-0.5 rounded-full bg-[#171412]/15 text-[#171412] font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-white/10 text-stone-300 font-mono text-xs font-bold tabular-nums'">
               {{ solicitudes().length }}
             </span>
           </button>
 
-          <button type="button" (click)="confirmandoEnvio.set(null); tab.set('pedidos')"
-            [class]="tab() === 'pedidos' ? 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          <button type="button" (click)="irAPedidos()"
+            [class]="tab() === 'pedidos' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span>Mis pedidos</span>
-            <span class="px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold">
+            <span [class]="tab() === 'pedidos' ? 'px-2 py-0.5 rounded-full bg-[#171412]/15 text-[#171412] font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-[#F5C542]/15 text-[#F5C542] font-mono text-xs font-bold tabular-nums'">
               {{ pedidosPendientes().length || pedidos().length }}
             </span>
           </button>
 
           <button type="button" (click)="confirmandoEnvio.set(null); irATransferencias()"
-            [class]="tab() === 'transferencias' ? 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+            [class]="tab() === 'transferencias' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span>Transferencias</span>
-            <span [class]="tab() === 'transferencias' ? 'px-1.5 py-0.5 rounded-full bg-[#171412]/15 text-[#171412] text-[10px] font-extrabold' : 'px-1.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[10px] font-bold'">
+            <span [class]="tab() === 'transferencias' ? 'px-2 py-0.5 rounded-full bg-[#171412]/15 text-[#171412] font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold tabular-nums'">
               {{ transferencias().length }}
             </span>
           </button>
 
-          <button type="button" (click)="tab.set('garage')"
-            [class]="tab() === 'garage' ? 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
-            <span>Mi garaje</span>
-            <span class="text-[11px] font-mono" [class.text-stone-900]="tab() === 'garage'" [class.text-stone-400]="tab() !== 'garage'">
-              {{ vehiculos().length }}
+          <button type="button" (click)="irAGaraje()"
+            [class]="tab() === 'garage' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
+            <span class="flex items-center gap-2 min-w-0">
+              <span>Mi garaje</span>
+              @if (vehiculoActivo() && perfilSvc.alertas() > 0) {
+                <span class="w-2 h-2 rounded-full bg-[#B45309] shrink-0"
+                  [attr.title]="perfilSvc.alertas() + (perfilSvc.alertas() === 1 ? ' service para revisar' : ' services para revisar')"
+                  [attr.aria-label]="perfilSvc.alertas() + ' services para revisar'"></span>
+              }
             </span>
+            <span [class]="tab() === 'garage' ? 'font-mono text-xs font-bold text-[#171412]' : 'font-mono text-xs font-bold text-stone-400'">{{ vehiculos().length }}</span>
           </button>
 
           <button type="button" (click)="tab.set('permisos')"
-            [class]="tab() === 'permisos' ? 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-3.5 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+            [class]="tab() === 'permisos' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span>Permisos taller</span>
           </button>
         </nav>
+
+        <!-- TU GARAJE: filtrar las respuestas por vehículo (datos reales) -->
+        @if (vehiculos().length) {
+          <div class="pt-5 mt-5 space-y-1.5 border-t border-white/[0.08]">
+            <div class="px-2 text-[11px] font-bold uppercase tracking-widest text-stone-500">Tu garaje</div>
+            <button type="button" (click)="filtrarPorVehiculo('all')"
+              [class]="filtroVehiculoId() === 'all' ? 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] text-xs font-bold cursor-pointer shadow-sm' : 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:bg-white/[0.06] hover:text-white text-xs font-medium cursor-pointer transition'">
+              <span class="truncate">Todos los vehículos</span>
+              <span class="font-mono text-[11px] font-bold shrink-0">{{ solicitudes().length }}</span>
+            </button>
+            @for (v of vehiculos(); track v.id) {
+              <button type="button" (click)="filtrarPorVehiculo(v.id)"
+                [class]="filtroVehiculoId() === v.id ? 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] text-xs font-bold cursor-pointer shadow-sm' : 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:bg-white/[0.06] hover:text-white text-xs font-medium cursor-pointer transition'">
+                <span class="truncate">{{ v.brand }} {{ v.model }}</span>
+                <span class="font-mono text-[11px] font-bold shrink-0">{{ conteoVehiculo(v.id) }}</span>
+              </button>
+            }
+          </div>
+        }
       </div>
 
       <!-- PERFIL + SALIR -->
-      <div class="space-y-3">
-        <div class="flex items-center gap-3 px-2 pt-3 border-t border-white/[0.08]">
-          <div class="w-8 h-8 rounded-full bg-amber-400 text-[#171412] font-bold text-xs flex items-center justify-center shrink-0">{{ iniciales }}</div>
+      <div class="pt-4 border-t border-white/10 space-y-3">
+        <div class="flex items-center gap-2.5 px-1">
+          <div class="w-8 h-8 rounded-full bg-[#F5C542] text-[#171412] font-mono text-xs font-extrabold flex items-center justify-center shrink-0">{{ iniciales }}</div>
           <div class="min-w-0">
             <div class="text-xs font-bold text-white truncate">{{ nombreUsuario }}</div>
-            <div class="text-[11px] text-stone-300 truncate">Trelew · Particular</div>
+            <div class="text-[11px] text-stone-400 truncate">Trelew · Particular</div>
           </div>
         </div>
 
         <button type="button" (click)="cerrarSesion()"
-          class="w-full flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-white/[0.04] hover:bg-rose-400/15 border border-white/10 hover:border-rose-400/30 text-xs font-semibold text-stone-300 hover:text-rose-200 cursor-pointer transition">
+          class="w-full min-h-[44px] flex items-center justify-center gap-2 px-3.5 py-2 rounded-full border border-white/10 text-stone-400 hover:text-white hover:bg-white/[0.05] text-xs font-medium transition cursor-pointer">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
           </svg>
@@ -141,16 +210,74 @@ type SolicitudConOfertas = SolicitudBackend & {
         <div class="md:hidden flex items-center justify-between gap-3 pb-2 border-b border-white/10">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-[#171412] p-1 border border-white/15 flex items-center justify-center shrink-0">
-              <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-lg mix-blend-screen contrast-125 brightness-110" />
+              <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
             </div>
             <div class="min-w-0">
-              <div class="text-xs font-extrabold tracking-tight text-white uppercase leading-none">Toolbox <span class="text-amber-400">Patagonia</span></div>
+              <div class="text-xs font-extrabold tracking-tight text-white uppercase leading-none">Hoy Repuestos</div>
               <div class="text-[10px] text-stone-400 font-mono mt-0.5">Consola Comprador</div>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
+            <!-- CAMPANA (misma que desktop) -->
+            <div class="relative shrink-0">
+              @if (notifAbierta()) {
+                <div class="fixed inset-0 z-40" (click)="cerrarNotificaciones()" aria-hidden="true"></div>
+              }
+              <button type="button" (click)="alternarNotificaciones()" aria-label="Notificaciones"
+                [attr.aria-expanded]="notifAbierta()"
+                class="relative w-11 h-11 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-white cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                @if (notifNoLeidas() > 0) {
+                  <span class="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-400 text-[#171412] text-[9px] font-black leading-[16px] text-center ring-2 ring-[#171412]">
+                    {{ notifNoLeidas() > 9 ? '9+' : notifNoLeidas() }}
+                  </span>
+                }
+              </button>
+              @if (notifAbierta()) {
+                <section class="notif-popover fixed left-3 right-3 top-[4.5rem] z-50 rounded-3xl overflow-hidden animate-fadeIn">
+                  <div class="px-4 pt-4 pb-2.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <p class="text-[15px] font-semibold text-[#F5F5F7] tracking-tight">Notificaciones</p>
+                      @if (notifNoLeidas() > 0) {
+                        <span class="text-[11px] font-medium text-stone-300 tabular-nums">{{ notifNoLeidas() }} nuevas</span>
+                      }
+                    </div>
+                    <button type="button" (click)="cerrarNotificaciones()" aria-label="Cerrar notificaciones"
+                      class="w-11 h-11 -mr-2 flex items-center justify-center text-stone-400 hover:text-white transition-colors cursor-pointer">✕</button>
+                  </div>
+                  @if (notificaciones().length === 0) {
+                    <div class="px-6 py-8 text-center">
+                      <div class="w-12 h-12 bg-white/[0.05] rounded-2xl flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                      </div>
+                      <p class="text-[12px] font-medium text-stone-400">Todo al día por aquí</p>
+                    </div>
+                  } @else {
+                    <div class="px-2 pb-2 space-y-1 max-h-[58vh] overflow-y-auto overscroll-contain">
+                      @for (n of notificaciones(); track n.id) {
+                        <div class="px-2.5 py-2.5 rounded-2xl bg-white/[0.04] flex gap-3 items-start">
+                          <span class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center text-base"
+                            [class.bg-emerald-500/15]="n.topic !== 'payment.rejected'" [class.text-emerald-300]="n.topic !== 'payment.rejected'"
+                            [class.bg-rose-500/15]="n.topic === 'payment.rejected'" [class.text-rose-300]="n.topic === 'payment.rejected'">
+                            {{ n.topic === 'payment.rejected' ? '⚠' : '✓' }}
+                          </span>
+                          <div class="min-w-0 flex-1 pt-0.5">
+                            <p class="text-[13px] font-medium text-[#F5F5F7] leading-snug">{{ mensajeNotificacion(n) }}</p>
+                            <p class="text-[11px] font-mono text-stone-400 mt-1 uppercase tracking-wider">{{ n.created_at | date:'dd MMM · HH:mm' }}</p>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                  <div class="px-4 py-2.5 border-t border-white/[0.07] flex items-center justify-between text-[11px]">
+                    <span class="text-stone-400">En vivo · Trelew</span>
+                    <button type="button" (click)="cerrarNotificaciones()" class="min-h-[44px] font-medium text-stone-300 hover:text-white transition cursor-pointer">Cerrar</button>
+                  </div>
+                </section>
+              }
+            </div>
             <button type="button" (click)="cerrarSesion()"
-              class="min-h-[36px] px-3 rounded-xl bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-stone-200 cursor-pointer">
+              class="min-h-[44px] px-3 rounded-xl bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-stone-200 cursor-pointer">
               Salir
             </button>
             <div class="w-9 h-9 rounded-xl bg-amber-400 text-[#171412] font-extrabold text-xs flex items-center justify-center shadow-md" [title]="nombreUsuario">
@@ -160,54 +287,129 @@ type SolicitudConOfertas = SolicitudBackend & {
         </div>
 
         <!-- TOPBAR -->
-        <header class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300 md:text-[#171412]/75">
-              Hola, {{ primerNombre }} · {{ vehiculoActivo() ? vehiculoActivo()!.brand + ' ' + vehiculoActivo()!.model : 'Tu garaje' }}
-            </p>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white md:text-[#171412] mt-0.5">{{ tituloTab() }}</h1>
-            <p class="hidden md:block text-xs text-[#171412]/80 font-medium mt-0.5">{{ subtituloTab() }}</p>
+        <header class="space-y-3 animate-fadeIn">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-[11px] font-bold tracking-wider uppercase text-[#F5C542]">
+                Hola, {{ primerNombre }}{{ vehiculoActivo() ? ' · ' + vehiculoActivo()!.brand + ' ' + vehiculoActivo()!.model : '' }}
+              </p>
+              <h1 class="text-2xl md:text-[26px] font-extrabold text-[#F5F5F7] tracking-tight leading-tight mt-1">{{ tituloTab() }}</h1>
+            </div>
+            <p class="hidden lg:block text-xs font-medium text-stone-400 max-w-xs text-right">{{ subtituloTab() }}</p>
           </div>
 
-          <div class="flex items-center gap-2.5 flex-wrap">
-            @if (otroAutoConRespuestas(); as otro) {
-              <button type="button" (click)="abrirRespuestasDe(otro)"
-                class="px-3.5 py-2.5 sm:py-3.5 rounded-full bg-[#171412] hover:bg-[#241F1C] border border-emerald-400/50 text-xs font-bold text-white shadow-sm flex items-center gap-2 cursor-pointer transition">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="text-emerald-300">Otro auto:</span>
-                <span>{{ nombreVehiculo(otro.vehicle_id) }} · {{ otro.cotizaciones?.length ?? 0 }} resp.</span>
-              </button>
-            }
-
-            @if (vehiculos().length === 1 && vehiculoActivo()) {
-              <button type="button" (click)="tab.set('garage')"
-                class="hidden md:flex px-3.5 py-3.5 rounded-full bg-[#171412] hover:bg-[#241F1C] border border-white/15 text-xs font-bold text-white shadow-md items-center gap-2 cursor-pointer transition">
-                <span>{{ vehiculoActivo()!.brand }} {{ vehiculoActivo()!.model }}</span>
-                <span class="font-mono text-stone-400 text-[11px]">{{ vehiculoActivo()!.license_plate }}</span>
-              </button>
-            }
-
-            @if (vehiculos().length > 1) {
-              <div class="inline-flex p-1 rounded-full bg-[#171412] border border-white/15 shadow-md overflow-x-auto max-w-full">
-                <button type="button" (click)="filtroVehiculoId.set('all')"
-                  [class]="filtroVehiculoId() === 'all' ? 'px-3 sm:px-3.5 py-1.5 rounded-full bg-white/15 text-white text-xs font-bold transition cursor-pointer whitespace-nowrap' : 'px-3 sm:px-3.5 py-1.5 rounded-full text-stone-400 hover:text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap'">
-                  Todos ({{ vehiculos().length }})
-                </button>
+          <!-- FILA DE ACCIÓN: VEHÍCULO + BUSCADOR + CAMPANA -->
+          <div class="flex flex-wrap md:flex-nowrap items-center gap-2.5">
+            <!-- Selector maestro de vehículo (datos reales del garaje) -->
+            <div class="relative shrink-0 order-1 md:order-none">
+              <svg class="w-3.5 h-3.5 text-[#F5C542] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l1.5-4.5A2 2 0 018.4 7h7.2a2 2 0 011.9 1.5L19 13m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5m-14 0h14M7.5 16h.01M16.5 16h.01"></path></svg>
+              <select [ngModel]="filtroVehiculoId()" (ngModelChange)="filtroVehiculoId.set($event)"
+                aria-label="Cambiar vehículo del garaje"
+                class="h-[46px] pl-10 pr-9 rounded-full bg-[#171412] border border-white/20 text-white text-xs font-bold shadow-md hover:bg-[#231F1B] hover:border-[#F5C542]/40 transition cursor-pointer focus:outline-none focus:border-[#F5C542]/60 appearance-none">
+                <option value="all">Todos los vehículos</option>
                 @for (v of vehiculos(); track v.id) {
-                  <button type="button" (click)="filtroVehiculoId.set(v.id)"
-                    [class]="filtroVehiculoId() === v.id ? 'px-3 sm:px-3.5 py-1.5 rounded-full bg-white/15 text-amber-300 text-xs font-bold transition cursor-pointer whitespace-nowrap' : 'px-3 sm:px-3.5 py-1.5 rounded-full text-stone-400 hover:text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap'">
-                    {{ v.brand }} {{ v.model }}
-                  </button>
+                  <option [value]="v.id">{{ v.brand }} {{ v.model }} · {{ v.license_plate }}</option>
                 }
-              </div>
-            }
+              </select>
+              <svg class="w-3 h-3 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
 
-            <button type="button" (click)="irABuscar()"
-              class="hidden md:flex px-4 py-3.5 rounded-full bg-[#171412] hover:bg-black text-amber-400 border border-amber-400/35 text-xs font-extrabold shadow-md cursor-pointer transition items-center gap-1.5">
-              <span>+</span> Solicitar repuesto
-            </button>
+            <!-- Buscador protagonista -->
+            <form (submit)="irABuscar(); $event.preventDefault()"
+              class="order-3 md:order-none w-full md:flex-1 min-w-0 h-[48px] flex items-center gap-2 pl-4 pr-0 rounded-full overflow-hidden bg-[#14120F] border-[1.5px] border-[#E5B842]/55 focus-within:border-[#F5C542] shadow-lg transition">
+              <svg class="w-4 h-4 text-[#F5C542] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2m1.7-4.8a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg>
+              <input type="text" placeholder="¿Qué repuesto necesitás para tu {{ vehiculoActivo()?.model || 'vehículo' }}?"
+                aria-label="Buscar y pedir un repuesto nuevo"
+                class="w-full min-w-0 h-full bg-transparent text-[13px] font-medium text-white placeholder-stone-400 focus:outline-none" />
+              <button type="submit"
+                class="h-[45px] px-5 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition shrink-0 cursor-pointer">
+                Pedir
+              </button>
+            </form>
+
+            <!-- CAMPANA DE NOTIFICACIONES (solo desktop; en móvil vive en la topbar) -->
+            <div class="relative shrink-0 order-2 md:order-none ml-auto md:ml-0 hidden md:block">
+              @if (notifAbierta()) {
+                <div class="fixed inset-0 z-40" (click)="cerrarNotificaciones()" aria-hidden="true"></div>
+              }
+              <button type="button" (click)="alternarNotificaciones()" aria-label="Notificaciones"
+                [attr.aria-expanded]="notifAbierta()"
+                class="relative flex items-center gap-1.5 h-[46px] px-3.5 rounded-full bg-[#161617]/95 backdrop-blur-xl border border-white/15 text-[#F5F5F7] text-xs font-semibold shadow-lg hover:bg-[#242426] transition cursor-pointer">
+                <svg class="w-4 h-4 text-[#F5C542]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                @if (notifNoLeidas() > 0) {
+                  <span class="px-1.5 py-0.5 rounded-full bg-[#F5C542] text-[#110E0C] font-mono text-[11px] font-bold leading-none tabular-nums">
+                    {{ notifNoLeidas() > 9 ? '9+' : notifNoLeidas() }}
+                  </span>
+                }
+              </button>
+
+              @if (notifAbierta()) {
+                <section class="notif-popover absolute right-0 top-full mt-3 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-3xl overflow-hidden animate-fadeIn">
+                  <div class="px-4 pt-4 pb-2.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <p class="text-[15px] font-semibold text-[#F5F5F7] tracking-tight">Notificaciones</p>
+                      @if (notifNoLeidas() > 0) {
+                        <span class="text-[11px] font-medium text-stone-300 tabular-nums">{{ notifNoLeidas() }} nuevas</span>
+                      }
+                    </div>
+                    <button type="button" (click)="cerrarNotificaciones()" aria-label="Cerrar"
+                      class="w-11 h-11 -mr-2 flex items-center justify-center text-stone-400 hover:text-white transition-colors cursor-pointer">✕</button>
+                  </div>
+                  @if (notificaciones().length === 0) {
+                    <div class="px-6 py-8 text-center">
+                      <div class="w-12 h-12 bg-white/[0.05] rounded-2xl flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                      </div>
+                      <p class="text-[12px] font-medium text-stone-400">Todo al día por aquí</p>
+                    </div>
+                  } @else {
+                    <div class="px-2 pb-2 space-y-1 max-h-[24rem] overflow-y-auto overscroll-contain">
+                      @for (n of notificaciones(); track n.id) {
+                        <div class="px-2.5 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.07] transition flex gap-3 items-start">
+                          <span class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center text-base"
+                            [class.bg-emerald-500/15]="n.topic !== 'payment.rejected'" [class.text-emerald-300]="n.topic !== 'payment.rejected'"
+                            [class.bg-rose-500/15]="n.topic === 'payment.rejected'" [class.text-rose-300]="n.topic === 'payment.rejected'">
+                            {{ n.topic === 'payment.rejected' ? '⚠' : '✓' }}
+                          </span>
+                          <div class="min-w-0 flex-1 pt-0.5">
+                            <p class="text-[13px] font-medium text-[#F5F5F7] leading-snug">{{ mensajeNotificacion(n) }}</p>
+                            <p class="text-[11px] font-mono text-stone-400 mt-1 uppercase tracking-wider">{{ n.created_at | date:'dd MMM · HH:mm' }}</p>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                  <div class="px-4 py-2.5 border-t border-white/[0.07] flex items-center justify-between text-[11px]">
+                    <span class="text-stone-400">En vivo · Trelew</span>
+                    <button type="button" (click)="cerrarNotificaciones()" class="font-medium text-stone-300 hover:text-white transition cursor-pointer">Cerrar</button>
+                  </div>
+                </section>
+              }
+            </div>
           </div>
         </header>
+
+        <!-- TOAST DE NOTIFICACIÓN (llega cuando el admin acredita el pago) -->
+        @if (notifToast(); as n) {
+          <div role="status" class="fixed top-3 right-3 left-3 sm:left-auto z-[110] sm:w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl bg-[#171412] border border-amber-400/50 shadow-2xl p-4 flex gap-3 items-start">
+            <span class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-black"
+              [class.bg-emerald-500/20]="n.topic !== 'payment.rejected'" [class.text-emerald-300]="n.topic !== 'payment.rejected'"
+              [class.bg-rose-500/20]="n.topic === 'payment.rejected'" [class.text-rose-300]="n.topic === 'payment.rejected'">
+              {{ n.topic === 'payment.rejected' ? '⚠' : '✓' }}
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="text-[13px] font-bold text-white leading-snug">{{ mensajeNotificacion(n) }}</p>
+              <button type="button" (click)="notifToast.set(null); alternarNotificaciones()"
+                class="mt-1 min-h-[44px] text-[11px] font-mono font-bold text-amber-300 underline cursor-pointer">
+                Ver notificaciones
+              </button>
+            </div>
+            <button type="button" (click)="notifToast.set(null)" aria-label="Cerrar notificación"
+              class="w-11 h-11 shrink-0 -mt-1 -mr-1 flex items-center justify-center text-stone-400 hover:text-white cursor-pointer">
+              ✕
+            </button>
+          </div>
+        }
 
         @if (mensaje()) {
           <div class="px-4 py-2.5 rounded-2xl bg-[#171412] text-xs font-mono text-emerald-300 border border-emerald-400/30 flex items-center justify-between gap-3">
@@ -245,7 +447,7 @@ type SolicitudConOfertas = SolicitudBackend & {
                     </div>
                   </button>
 
-                  <div class="flex items-center justify-center gap-3 px-4 py-2 rounded-xl bg-amber-400/15 border border-amber-400/50">
+                  <div class="flex items-center justify-center gap-3 px-4 py-2 min-h-[44px] rounded-xl bg-amber-400/15 border border-amber-400/50">
                     <span class="w-8 h-8 rounded-full bg-amber-400 text-[#171412] flex items-center justify-center text-xs font-mono font-extrabold shrink-0">2</span>
                     <div class="min-w-0">
                       <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300 font-extrabold">Paso 2 · Estás acá</div>
@@ -409,12 +611,14 @@ type SolicitudConOfertas = SolicitudBackend & {
                   <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
                     <div class="flex -space-x-3 overflow-hidden shrink-0">
                       @if (env.oferta.item_photo_url) {
-                        @for (foto of fotosDeCotizacion(env.oferta.item_photo_url); track foto) {
-                          <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" class="w-16 h-16 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md" />
-                        }
-                      } @else {
-                        <img [src]="fotoSolicitud(env.solicitud)" [alt]="tituloSolicitud(env.solicitud)" class="w-16 h-16 rounded-xl object-cover border border-white/10" />
-                      }
+                            @let urls = fotosDeCotizacion(env.oferta.item_photo_url);
+                            @for (foto of urls; track foto; let idx = $index) {
+                              <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" (click)="abrirVisor(urls, idx)" class="w-16 h-16 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md cursor-zoom-in" />
+                            }
+                          } @else {
+                            @let fotosS = fotosDeSolicitud(env.solicitud);
+                            <img [src]="fotoSolicitud(env.solicitud)" [alt]="tituloSolicitud(env.solicitud)" (click)="abrirVisor(fotosS.length > 0 ? fotosS : [fotoSolicitud(env.solicitud)], 0)" class="w-16 h-16 rounded-xl object-cover border border-white/10 cursor-zoom-in" />
+                          }
                     </div>
                     <div class="min-w-0">
                       <div class="text-sm font-extrabold text-white truncate">{{ tituloSolicitud(env.solicitud) }}</div>
@@ -489,7 +693,7 @@ type SolicitudConOfertas = SolicitudBackend & {
                     </div>
                   </button>
 
-                  <div class="flex items-center justify-end gap-3 px-4 py-2 rounded-xl bg-amber-400/15 border border-amber-400/50">
+                  <div class="flex items-center justify-end gap-3 px-4 py-2 min-h-[44px] rounded-xl bg-amber-400/15 border border-amber-400/50">
                     <div class="text-right min-w-0">
                       <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300 font-extrabold">Paso 3 de 3 · Estás acá</div>
                       <div class="text-xs font-extrabold text-white truncate">Pago y despacho</div>
@@ -537,7 +741,7 @@ type SolicitudConOfertas = SolicitudBackend & {
                             {{ datoCopiado() === 'cbu' ? '✓' : 'Copiar' }}
                           </button>
                         </div>
-                        <span class="text-stone-400">Toolbox Patagonia S.R.L.</span>
+                        <span class="text-stone-400">Hoy Repuestos S.R.L.</span>
                       </div>
                     </div>
 
@@ -592,12 +796,14 @@ type SolicitudConOfertas = SolicitudBackend & {
                   <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
                   <div class="flex -space-x-3 overflow-hidden shrink-0">
                     @if (env.oferta.item_photo_url) {
-                      @for (foto of fotosDeCotizacion(env.oferta.item_photo_url); track foto) {
-                        <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" class="w-16 h-16 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md" />
+                      @let urls = fotosDeCotizacion(env.oferta.item_photo_url);
+                      @for (foto of urls; track foto; let idx = $index) {
+                        <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" (click)="abrirVisor(urls, idx)" class="w-16 h-16 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md cursor-zoom-in" />
                       }
                     } @else {
-                      <img [src]="fotoSolicitud(env.solicitud)" [alt]="tituloSolicitud(env.solicitud)" class="w-16 h-16 rounded-xl object-cover border border-white/10" />
-                    }
+                        @let fotosS = fotosDeSolicitud(env.solicitud);
+                        <img [src]="fotoSolicitud(env.solicitud)" [alt]="tituloSolicitud(env.solicitud)" (click)="abrirVisor(fotosS.length > 0 ? fotosS : [fotoSolicitud(env.solicitud)], 0)" class="w-16 h-16 rounded-xl object-cover border border-white/10 cursor-zoom-in" />
+                      }
                   </div>
                     <div class="min-w-0">
                       <div class="text-sm font-extrabold text-white truncate">{{ tituloSolicitud(env.solicitud) }}</div>
@@ -640,148 +846,196 @@ type SolicitudConOfertas = SolicitudBackend & {
           } @else {
           <div class="space-y-4">
 
-            <!-- BARRA DE TABS Y FILTROS: 1 fila limpia en móvil -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
-              <!-- Estados claros en 1 sola fila horizontal -->
-              <div class="flex items-center p-1 rounded-full bg-[#171412] border border-white/15 shadow-md overflow-x-auto no-scrollbar max-w-full">
-                <button type="button" (click)="subVista.set('requests'); solicitudDetalleId.set(null); detalleMovilAbierto.set(false)"
-                  [class]="subVista() === 'requests' ? 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full bg-amber-400 text-[#171412] text-[11px] sm:text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap' : 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-[11px] sm:text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap'">
-                  <span class="sm:hidden">Listas</span><span class="hidden sm:inline">Listas para elegir</span>
-                  <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px]"
-                    [class]="subVista() === 'requests' ? 'bg-[#171412]/15 text-[#171412]' : 'bg-emerald-400/20 text-emerald-300'">
-                    {{ solicitudesPorElegir().length }}
-                  </span>
-                </button>
-                <button type="button" (click)="subVista.set('responses'); detalleMovilAbierto.set(false)"
-                  [class]="subVista() === 'responses' ? 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full bg-amber-400 text-[#171412] text-[11px] sm:text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap' : 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-[11px] sm:text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap'">
-                  <span class="sm:hidden">En espera</span><span class="hidden sm:inline">Esperando mostradores</span>
-                  <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px]"
-                    [class]="subVista() === 'responses' ? 'bg-[#171412]/15 text-[#171412]' : 'bg-white/10 text-stone-300'">
-                    {{ solicitudesEnEspera().length }}
-                  </span>
-                </button>
-                @if (solicitudesAceptadas().length > 0) {
-                  <button type="button" (click)="subVista.set('accepted'); solicitudDetalleId.set(null); detalleMovilAbierto.set(false)"
-                    [class]="subVista() === 'accepted' ? 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full bg-emerald-400 text-[#171412] text-[11px] sm:text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap' : 'shrink-0 px-3 sm:px-4 py-1.5 rounded-full text-stone-300 hover:text-white text-[11px] sm:text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap'">
-                    <span>Aceptadas</span>
-                    <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px]"
-                      [class]="subVista() === 'accepted' ? 'bg-[#171412]/15 text-[#171412]' : 'bg-emerald-400/20 text-emerald-300'">
-                      {{ solicitudesAceptadas().length }}
-                    </span>
-                  </button>
+            <!-- BUSCADOR INTERNO + ORDEN (datos reales) -->
+            <div class="flex flex-wrap items-center gap-2.5 animate-fadeIn">
+              <div class="relative flex-1 min-w-[170px]">
+                <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2m1.7-4.8a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg>
+                <input type="text"
+                  [ngModel]="busquedaPedido()"
+                  (ngModelChange)="busquedaPedido.set($event)"
+                  placeholder="Buscar entre tus pedidos…"
+                  aria-label="Buscar entre tus cotizaciones"
+                  class="w-full h-[46px] pl-10 pr-10 rounded-full bg-[#14120F] border border-white/[0.12] text-[13px] font-medium text-white placeholder-stone-500 focus:outline-none focus:border-[#F5C542]/60" />
+                @if (busquedaPedido()) {
+                  <button type="button" (click)="busquedaPedido.set('')" aria-label="Limpiar búsqueda"
+                    class="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full text-stone-400 hover:text-white cursor-pointer">✕</button>
                 }
               </div>
 
-              <!-- Buscador + orden en 1 sola fila compacta -->
-              <div class="flex items-center gap-2 w-full lg:w-auto">
-                <div class="relative flex-1 lg:flex-initial">
-                  <svg class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                  <input type="text"
-                    [ngModel]="busquedaPedido()"
-                    (ngModelChange)="busquedaPedido.set($event)"
-                    placeholder="Filtrar repuesto..."
-                    class="w-full lg:w-52 pl-8 pr-7 py-1.5 rounded-full bg-[#171412] border border-white/15 text-xs text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-400/60" />
-                  @if (busquedaPedido()) {
-                    <button type="button" (click)="busquedaPedido.set('')" aria-label="Limpiar búsqueda"
-                      class="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white text-xs cursor-pointer">✕</button>
-                  }
-                </div>
-
-                @if (subVista() === 'requests') {
-                  <div class="inline-flex p-0.5 rounded-full bg-[#171412] border border-white/15 shrink-0">
-                    <button type="button" (click)="ordenRespuestas.set('recientes')"
-                      [class]="ordenRespuestas() === 'recientes' ? 'px-2.5 sm:px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold transition cursor-pointer' : 'px-2.5 sm:px-3 py-1 rounded-full text-stone-400 hover:text-white text-[11px] font-semibold transition cursor-pointer'">
-                      Recientes
-                    </button>
-                    <button type="button" (click)="ordenRespuestas.set('menor_precio')"
-                      [class]="ordenRespuestas() === 'menor_precio' ? 'px-2.5 sm:px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold transition cursor-pointer' : 'px-2.5 sm:px-3 py-1 rounded-full text-stone-400 hover:text-white text-[11px] font-semibold transition cursor-pointer'">
-                      <span class="sm:hidden">Precio</span><span class="hidden sm:inline">Menor precio</span>
-                    </button>
-                  </div>
-                }
-
-                <button type="button" (click)="recargar()" title="Actualizar ahora"
-                  class="hidden sm:flex px-3 py-1.5 rounded-full bg-[#171412]/85 hover:bg-[#171412] border border-white/10 text-[11px] text-emerald-300 font-medium items-center gap-1.5 cursor-pointer transition shrink-0">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  En vivo
+              <div class="inline-flex p-1 rounded-full bg-[#14120F] border border-white/[0.12] shrink-0">
+                <button type="button" (click)="ordenRespuestas.set('recientes')"
+                  [class]="ordenRespuestas() === 'recientes' ? 'px-3.5 min-h-[44px] rounded-full bg-white/[0.10] text-white text-xs font-semibold cursor-pointer' : 'px-3.5 min-h-[44px] rounded-full text-stone-400 hover:text-white text-xs font-medium cursor-pointer transition'">
+                  Recientes
+                </button>
+                <button type="button" (click)="ordenRespuestas.set('menor_precio')"
+                  [class]="ordenRespuestas() === 'menor_precio' ? 'px-3.5 min-h-[44px] rounded-full bg-white/[0.10] text-white text-xs font-semibold cursor-pointer' : 'px-3.5 min-h-[44px] rounded-full text-stone-400 hover:text-white text-xs font-medium cursor-pointer transition'">
+                  Menor precio
                 </button>
               </div>
+
+              <button type="button" (click)="recargar()" title="Actualizar"
+                class="hidden sm:inline-flex items-center gap-2 min-h-[46px] px-4 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-semibold cursor-pointer transition hover:bg-emerald-500/15 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                En vivo
+              </button>
             </div>
 
-            <!-- MAESTRO-DETALLE: 6 COLS LISTA + 6 COLS DETALLE (para Listas para elegir o Aceptadas) -->
-            @if (subVista() === 'requests' || subVista() === 'accepted') {
-              @let listaActiva = subVista() === 'accepted' ? solicitudesAceptadasVisibles() : solicitudesConRespuestaVisibles();
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            @let hayDetalle = solicitudesConRespuestaVisibles().length > 0 || solicitudesAceptadasVisibles().length > 0;
+            <!-- LISTA ÚNICA AGRUPADA + DETALLE -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-                <!-- COLUMNA IZQUIERDA (6 COLS): LISTA LIMPIA Y ESCANEABLE -->
-                <section [class]="'lg:col-span-6 buyer-card rounded-[1.75rem] overflow-hidden lg:max-h-[700px] text-stone-100 ' + (detalleMovilAbierto() ? 'hidden lg:flex lg:flex-col' : 'flex flex-col')">
-                  <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-stone-300">
-                      {{ subVista() === 'accepted' ? 'Cotizaciones ya aceptadas' : 'Respuestas recibidas' }}
-                    </span>
-                    <span class="text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-0.5 rounded-full">
-                      {{ listaActiva.length }} {{ subVista() === 'accepted' ? 'aceptadas' : 'con precio' }}
-                    </span>
+              <!-- COLUMNA IZQUIERDA: LISTA ÚNICA AGRUPADA -->
+              <section [class]="'appliance-card rounded-[1.5rem] overflow-hidden text-[#F5F5F7] lg:max-h-[74vh] lg:overflow-y-auto ' + (hayDetalle ? 'lg:col-span-6' : 'lg:col-span-12') + (detalleMovilAbierto() ? ' hidden lg:block' : ' block')">
+                @if (cargando()) {
+                  <div class="px-5 py-10 text-xs font-mono text-stone-400">Cargando tus cotizaciones…</div>
+                } @else if (!solicitudesConRespuestaVisibles().length && !solicitudesEnEsperaVisibles().length && !solicitudesAceptadasVisibles().length) {
+                  <div class="px-5 py-10 text-xs font-mono text-stone-400">
+                    {{ busquedaPedido() ? 'No encontramos cotizaciones con esa búsqueda.' : 'Todavía no pediste ningún repuesto.' }}
                   </div>
+                } @else {
 
-                  <div class="overflow-y-auto divide-y divide-white/[0.06]">
-                    @if (cargando()) {
-                      <div class="px-5 py-8 text-xs font-mono text-stone-300">Cargando solicitudes…</div>
-                    } @else if (listaActiva.length === 0) {
-                      <div class="px-5 py-8 text-xs font-mono text-stone-300">
-                        {{ busquedaPedido() ? 'No encontramos cotizaciones con ese filtro.' : (subVista() === 'accepted' ? 'No tenés cotizaciones aceptadas.' : 'No tenés cotizaciones pendientes de elegir.') }}
-                      </div>
-                    } @else {
-                      @for (s of listaActiva; track s.id) {
-                        @let cant = s.cotizaciones?.length ?? 0;
-                        @let ofertaMin = mejorOferta(s);
-                        @let sel = solicitudDetalle()?.id === s.id;
-                        @let yaAceptada = tieneAceptada(s);
-                        <button type="button" (click)="abrirRespuestasDe(s)"
-                          [class]="'w-full text-left px-5 py-4 flex items-center justify-between gap-3 transition cursor-pointer ' + (sel ? 'bg-amber-400/[0.09] border-l-2 border-l-amber-400' : 'hover:bg-white/[0.03]')">
-                          <div class="flex items-center gap-3.5 min-w-0">
-                            <img [src]="fotoSolicitud(s)" [alt]="tituloSolicitud(s)"
-                              [class]="'w-11 h-11 rounded-xl object-cover border shrink-0 ' + (sel ? 'border-amber-400/50' : 'border-white/10')" />
+                  <!-- GRUPO 1: LISTAS PARA ELEGIR -->
+                  @if (solicitudesConRespuestaVisibles().length) {
+                    <div class="flex items-center justify-between px-4 pt-4 pb-2">
+                      <h2 class="text-[11px] font-mono font-bold uppercase tracking-[0.16em] text-[#F5C542]">Listas para elegir</h2>
+                      <span class="text-[11px] font-mono text-stone-400 tabular-nums">{{ solicitudesConRespuestaVisibles().length }}</span>
+                    </div>
+                    @for (s of solicitudesConRespuestaVisibles(); track s.id) {
+                      @let cant = s.cotizaciones?.length ?? 0;
+                      @let ofertaMin = mejorOferta(s);
+                      @let precioMax = precioMaximo(s);
+                      @let sel = solicitudDetalle()?.id === s.id;
+                      @let fotosS = fotosDeSolicitud(s);
+                      <button type="button" (click)="abrirRespuestasDe(s)"
+                        [class]="'w-full text-left px-4 py-3.5 flex items-center gap-3 transition border-t border-white/[0.06] cursor-pointer ' + (sel ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]')">
+                        <img [src]="fotoSolicitud(s)" [alt]="tituloSolicitud(s)" (click)="$event.stopPropagation(); abrirVisor(fotosS.length > 0 ? fotosS : [fotoSolicitud(s)], 0)"
+                          [class]="'w-11 h-11 rounded-xl object-cover border shrink-0 cursor-zoom-in ' + (sel ? 'border-[#F5C542]/50' : 'border-white/10')" />
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-[13px] font-semibold text-[#F5F5F7] truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
+                            @if (vehiculos().length > 1) {
+                              <span class="px-2 py-0.5 rounded-full bg-white/[0.08] text-stone-300 text-[10px] font-medium shrink-0">{{ nombreVehiculo(s.vehicle_id) }}</span>
+                            }
+                          </div>
+                          <div class="text-[11px] text-stone-400 mt-0.5 truncate">
+                            {{ cant === 1 ? '1 respuesta' : cant + ' respuestas' }} · {{ s.created_at | date:'dd/MM HH:mm' }}@if (ofertaMin) { · {{ ofertaMin.branch_city || 'Trelew' }} }
+                          </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                          @if (ofertaMin) {
+                            <div class="font-mono text-[13px] font-bold text-[#F5C542] tabular-nums whitespace-nowrap">
+                              @if (cant > 1 && precioMax > ofertaMin.total_amount) {
+                                $ {{ ofertaMin.total_amount.toLocaleString('es-AR') }} – $ {{ precioMax.toLocaleString('es-AR') }}
+                              } @else {
+                                $ {{ ofertaMin.total_amount.toLocaleString('es-AR') }}
+                              }
+                            </div>
+                            <div class="text-[11px] text-stone-400 truncate max-w-[9rem]">{{ marcaLimpia(ofertaMin.part_brand) || 'Repuesto compatible' }}</div>
+                          }
+                        </div>
+                        <svg class="w-4 h-4 shrink-0" [class]="sel ? 'text-[#F5C542]' : 'text-stone-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                      </button>
+                    }
+                  }
+
+                  <!-- GRUPO 2: ESPERANDO RESPUESTA DE MOSTRADORES -->
+                  @if (solicitudesEnEsperaVisibles().length) {
+                    <div class="flex items-center justify-between px-4 pt-5 pb-2 border-t border-white/[0.07]" [class.mt-2]="solicitudesConRespuestaVisibles().length > 0">
+                      <h2 class="text-[11px] font-mono font-bold uppercase tracking-[0.16em] text-stone-400">Esperando respuesta de mostradores</h2>
+                      <span class="text-[11px] font-mono text-stone-400 tabular-nums">{{ solicitudesEnEsperaVisibles().length }}</span>
+                    </div>
+                    @for (s of solicitudesEnEsperaVisibles(); track s.id) {
+                      @let fotosS = fotosDeSolicitud(s);
+                      <div class="px-4 py-3.5 border-t border-white/[0.06] space-y-2.5 hover:bg-white/[0.03] transition">
+                        <div class="flex items-center justify-between gap-3">
+                          <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <img [src]="fotoSolicitud(s)" [alt]="tituloSolicitud(s)" (click)="abrirVisor(fotosS.length > 0 ? fotosS : [fotoSolicitud(s)], 0)"
+                              class="w-11 h-11 rounded-xl object-cover border border-white/10 shrink-0 cursor-zoom-in" />
                             <div class="min-w-0">
                               <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-sm font-bold text-white line-clamp-2 sm:truncate">{{ tituloSolicitud(s) }}</span>
-                                @if (yaAceptada) {
-                                  <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold shrink-0">Aceptada</span>
-                                } @else if (vehiculos().length > 1) {
-                                  <span class="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[10px] font-bold shrink-0">
-                                    {{ nombreVehiculo(s.vehicle_id) }}
-                                  </span>
+                                <span class="text-[13px] font-semibold text-[#F5F5F7] truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
+                                @if (vehiculos().length > 1) {
+                                  <span class="px-2 py-0.5 rounded-full bg-white/[0.08] text-stone-300 text-[10px] font-medium shrink-0">{{ nombreVehiculo(s.vehicle_id) }}</span>
                                 }
                               </div>
-                              <div class="text-xs text-stone-300 mt-0.5">
-                                {{ cant === 1 ? '1 respuesta' : cant + ' respuestas' }} · {{ s.created_at | date:'dd/MM HH:mm' }}
+                              <div class="text-[11px] text-stone-400 mt-0.5 truncate">
+                                {{ (s.current_broadcast_wave ?? 1) >= 2 ? 'Red completa del corredor' : (s.origin_city ? 'Mostradores de ' + s.origin_city : 'Mostradores de tu zona') }} · {{ s.created_at | date:'dd/MM HH:mm' }}
                               </div>
                             </div>
                           </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            @if (s.status === 'PENDING_OWNER_APPROVAL') {
+                              <button type="button" (click)="decidirListaMecanico(s, true)" class="min-h-[44px] px-3.5 rounded-full bg-emerald-400 text-[#171412] text-xs font-bold cursor-pointer">Aprobar lista</button>
+                              <button type="button" (click)="decidirListaMecanico(s, false)" class="min-h-[44px] px-3.5 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs font-semibold cursor-pointer">Rechazar</button>
+                            } @else {
+                              <span class="px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-stone-400 text-[11px] font-medium whitespace-nowrap">En espera</span>
+                            }
+                          </div>
+                        </div>
 
-                          <div class="flex items-center gap-3 shrink-0">
-                            @if (ofertaMin) {
-                              <div class="text-right">
-                                <div class="font-mono text-sm font-extrabold text-emerald-400 tabular-nums whitespace-nowrap">
-                                  {{ cant > 1 ? 'Desde ' : '' }}$ {{ ofertaMin.total_amount.toLocaleString('es-AR') }}
-                                </div>
-                                <div class="text-[10px] text-stone-400">
-                                  @if (marcaLimpia(ofertaMin.part_brand)) { {{ marcaLimpia(ofertaMin.part_brand) }} · }{{ ofertaMin.branch_city || 'Trelew' }}
-                                </div>
+                        @if (s.aclaraciones && s.aclaraciones.length > 0) {
+                          <div class="pl-14 space-y-1.5">
+                            @for (ac of s.aclaraciones; track ac.id) {
+                              <div class="bg-white/[0.04] rounded-xl p-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-cyan-200">❓ {{ ac.question_text }}</span>
+                                @if (ac.answer_text) {
+                                  <span class="text-emerald-300 font-semibold">✓ {{ ac.answer_text }}</span>
+                                } @else {
+                                  <div class="flex gap-1.5">
+                                    <input #respIn placeholder="Responder en panel…" aria-label="Responder consulta del mostrador" class="px-2.5 py-2 rounded-lg bg-black/50 border border-white/15 text-xs text-white outline-none" />
+                                    <button type="button" (click)="responderConsulta(s.id, ac.id, respIn.value); respIn.value = ''" class="min-h-[44px] px-3 rounded-lg bg-amber-400 text-[#171412] text-xs font-bold cursor-pointer">Enviar</button>
+                                  </div>
+                                }
                               </div>
                             }
-                            <svg class="w-4 h-4 shrink-0" [class]="sel ? 'text-amber-400' : 'text-stone-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                           </div>
-                        </button>
-                      }
+                        }
+                      </div>
                     }
-                  </div>
-                </section>
+                  }
+
+                  <!-- GRUPO 3: ACEPTADAS -->
+                  @if (solicitudesAceptadasVisibles().length) {
+                    <div class="flex items-center justify-between px-4 pt-5 pb-2 border-t border-white/[0.07]" [class.mt-2]="solicitudesConRespuestaVisibles().length > 0 || solicitudesEnEsperaVisibles().length > 0">
+                      <h2 class="text-[11px] font-mono font-bold uppercase tracking-[0.16em] text-emerald-300">Aceptadas</h2>
+                      <span class="text-[11px] font-mono text-stone-400 tabular-nums">{{ solicitudesAceptadasVisibles().length }}</span>
+                    </div>
+                    @for (s of solicitudesAceptadasVisibles(); track s.id) {
+                      @let cant = s.cotizaciones?.length ?? 0;
+                      @let ofertaAceptada = ofertaActivaDetalle(s);
+                      @let sel = solicitudDetalle()?.id === s.id;
+                      @let fotosS = fotosDeSolicitud(s);
+                      <button type="button" (click)="abrirRespuestasDe(s)"
+                        [class]="'w-full text-left px-4 py-3.5 flex items-center gap-3 transition border-t border-white/[0.06] cursor-pointer ' + (sel ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]')">
+                        <img [src]="fotoSolicitud(s)" [alt]="tituloSolicitud(s)" (click)="$event.stopPropagation(); abrirVisor(fotosS.length > 0 ? fotosS : [fotoSolicitud(s)], 0)"
+                          [class]="'w-11 h-11 rounded-xl object-cover border shrink-0 cursor-zoom-in ' + (sel ? 'border-emerald-400/50' : 'border-white/10')" />
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-[13px] font-semibold text-[#F5F5F7] truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-[10px] font-semibold shrink-0">Aceptada</span>
+                          </div>
+                          <div class="text-[11px] text-stone-400 mt-0.5 truncate">
+                            {{ cant === 1 ? '1 respuesta' : cant + ' respuestas' }} · {{ s.created_at | date:'dd/MM HH:mm' }}@if (ofertaAceptada) { · {{ ofertaAceptada.branch_city || 'Trelew' }} }
+                          </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                          @if (ofertaAceptada) {
+                            <div class="font-mono text-[13px] font-bold text-emerald-300 tabular-nums whitespace-nowrap">$ {{ ofertaAceptada.total_amount.toLocaleString('es-AR') }}</div>
+                            <div class="text-[11px] text-stone-400 truncate max-w-[9rem]">{{ marcaLimpia(ofertaAceptada.part_brand) || 'Repuesto compatible' }}</div>
+                          }
+                        </div>
+                        <svg class="w-4 h-4 shrink-0" [class]="sel ? 'text-emerald-300' : 'text-stone-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                      </button>
+                    }
+                  }
+                }
+              </section>
 
                 <!-- COLUMNA DERECHA (6 COLS): DETALLE Y COMPARACIÓN DIRECTA -->
-                <section [class]="'lg:col-span-6 buyer-card rounded-[1.75rem] overflow-hidden sticky top-6 text-stone-100 ' + (detalleMovilAbierto() ? 'block' : 'hidden lg:block')">
+                @if (hayDetalle) {
+                <section [class]="'lg:col-span-6 appliance-card rounded-[1.5rem] overflow-hidden lg:sticky lg:top-5 text-[#F5F5F7] ' + (detalleMovilAbierto() ? 'block' : 'hidden lg:block')">
                   <button type="button" (click)="detalleMovilAbierto.set(false)"
-                    class="lg:hidden w-full px-5 py-3 border-b border-white/[0.08] bg-white/[0.04] text-left text-xs font-bold text-amber-300 flex items-center gap-1.5 cursor-pointer">
+                    class="lg:hidden w-full px-5 py-3.5 min-h-[44px] border-b border-white/[0.08] bg-white/[0.04] text-left text-xs font-semibold text-[#F5C542] flex items-center gap-1.5 cursor-pointer">
                     <span>← Volver a la lista</span>
                   </button>
                   @if (solicitudDetalle(); as det) {
@@ -803,12 +1057,33 @@ type SolicitudConOfertas = SolicitudBackend & {
 
                     @if (activa) {
                       <div class="p-6 space-y-5">
+                        <!-- BARRA DE CONFIANZA (solo datos reales de la oferta) -->
+                        <div class="flex flex-wrap gap-2">
+                          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-bold text-emerald-300">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            {{ ofertas.length }} {{ ofertas.length === 1 ? 'respuesta con precio y foto' : 'respuestas con precio y foto' }}
+                          </span>
+                          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/25 text-[11px] font-bold text-amber-300">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Vence {{ activa.expires_at | date:'dd/MM HH:mm' }}
+                          </span>
+                          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/25 text-[11px] font-bold text-sky-300">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                            Transferencia aceptada
+                          </span>
+                          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold text-stone-300">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            Mostrador en {{ activa.branch_city || 'Trelew' }}
+                          </span>
+                        </div>
+
                         <!-- Imagen principal de la opción seleccionada -->
                         <div class="flex items-center gap-4 p-4 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
                           @if (activa.item_photo_url) {
                             <div class="flex -space-x-4 overflow-hidden shrink-0">
-                              @for (foto of fotosDeCotizacion(activa.item_photo_url); track foto) {
-                                <img [src]="foto" [alt]="'Foto del repuesto: ' + (marcaLimpia(activa.part_brand) || 'repuesto')" class="w-24 h-24 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md" />
+                              @let urls = fotosDeCotizacion(activa.item_photo_url);
+                              @for (foto of urls; track foto; let idx = $index) {
+                                <img [src]="foto" [alt]="'Foto del repuesto: ' + (marcaLimpia(activa.part_brand) || 'repuesto')" (click)="abrirVisor(urls, idx)" class="w-24 h-24 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md cursor-zoom-in" />
                               }
                             </div>
                           } @else {
@@ -883,83 +1158,13 @@ type SolicitudConOfertas = SolicitudBackend & {
                     }
                   } @else {
                     <div class="p-10 text-center text-xs font-mono text-stone-400">
-                      Elegí un repuesto de la lista para ver la foto real, marca y confirmar tu compra.
+                      Elegí un repuesto de la lista para ver la foto real.
                     </div>
                   }
                 </section>
+                }
 
               </div>
-            }
-
-            <!-- SUBVISTA B: ESPERANDO MOSTRADORES -->
-            @if (subVista() === 'responses') {
-              <section class="buyer-card rounded-[1.75rem] overflow-hidden text-stone-100">
-                <div class="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
-                  <div>
-                    <h2 class="text-sm font-extrabold text-white">Esperando respuesta de mostradores</h2>
-                    <p class="text-xs text-stone-300 mt-0.5">Apenas un mostrador cotice con precio y foto, pasa automáticamente a "Listas para elegir".</p>
-                  </div>
-                  <span class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-xs font-mono text-stone-300 shrink-0">
-                    {{ solicitudesEnEsperaVisibles().length }} en curso
-                  </span>
-                </div>
-
-                <div class="divide-y divide-white/[0.06]">
-                  @if (solicitudesEnEsperaVisibles().length === 0) {
-                    <div class="px-6 py-8 text-xs font-mono text-stone-300">
-                      {{ busquedaPedido() ? 'Sin pedidos pendientes para esa búsqueda.' : 'No tenés solicitudes esperando cotización.' }}
-                    </div>
-                  } @else {
-                    @for (s of solicitudesEnEsperaVisibles(); track s.id) {
-                      <div class="px-6 py-4 space-y-2.5 hover:bg-white/[0.03] transition">
-                        <div class="flex items-center justify-between gap-3">
-                          <div class="flex items-center gap-3.5 min-w-0 flex-1">
-                            <img [src]="fotoSolicitud(s)" [alt]="tituloSolicitud(s)" class="w-11 h-11 rounded-xl object-cover border border-white/10 shrink-0" />
-                            <div class="min-w-0">
-                              <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-sm font-bold text-white truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
-                                <span class="px-2 py-0.5 rounded-full bg-white/[0.08] text-stone-300 text-[10px] font-semibold">{{ nombreVehiculo(s.vehicle_id) }}</span>
-                              </div>
-                              <div class="text-xs text-stone-300 mt-0.5 truncate">
-                                {{ (s.current_broadcast_wave ?? 1) >= 2 ? 'Red completa del corredor' : (s.origin_city ? 'Mostradores de ' + s.origin_city : 'Mostradores de tu zona') }} · {{ s.created_at | date:'dd/MM HH:mm' }}
-                              </div>
-                            </div>
-                          </div>
-                          <div class="flex items-center gap-2 shrink-0">
-                            @if (s.status === 'PENDING_OWNER_APPROVAL') {
-                              <button type="button" (click)="decidirListaMecanico(s, true)" class="px-3.5 py-1.5 rounded-full bg-emerald-400 text-[#171412] text-xs font-extrabold cursor-pointer">Aprobar lista</button>
-                              <button type="button" (click)="decidirListaMecanico(s, false)" class="px-3.5 py-1.5 rounded-full bg-rose-500/20 text-rose-200 text-xs font-bold cursor-pointer">Rechazar</button>
-                            } @else {
-                              <span class="px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-stone-300 text-[11px] font-semibold whitespace-nowrap">
-                                En espera
-                              </span>
-                            }
-                          </div>
-                        </div>
-
-                        @if (s.aclaraciones && s.aclaraciones.length > 0) {
-                          <div class="pl-14 space-y-1.5">
-                            @for (ac of s.aclaraciones; track ac.id) {
-                              <div class="bg-white/[0.04] rounded-xl p-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-cyan-200">❓ {{ ac.question_text }}</span>
-                                @if (ac.answer_text) {
-                                  <span class="text-emerald-300 font-semibold">✓ {{ ac.answer_text }}</span>
-                                } @else {
-                                  <div class="flex gap-1.5">
-                                    <input #respIn placeholder="Responder en panel…" class="px-2.5 py-1 rounded-lg bg-black/50 border border-white/15 text-xs text-white outline-none" />
-                                    <button type="button" (click)="responderConsulta(s.id, ac.id, respIn.value); respIn.value = ''" class="px-3 py-1 rounded-lg bg-amber-400 text-[#171412] text-xs font-bold cursor-pointer">Enviar</button>
-                                  </div>
-                                }
-                              </div>
-                            }
-                          </div>
-                        }
-                      </div>
-                    }
-                  }
-                </div>
-              </section>
-            }
           </div>
         }
 
@@ -969,127 +1174,333 @@ type SolicitudConOfertas = SolicitudBackend & {
         <!-- VISTA 2: MIS PEDIDOS                                             -->
         <!-- ════════════════════════════════════════════════════════════════ -->
         @if (tab() === 'pedidos') {
-          <div class="space-y-5">
-            @for (p of pedidosPendientes(); track p.id) {
-              <section class="buyer-card rounded-3xl p-6 text-stone-100 space-y-4 border border-amber-400/35">
-                <div class="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                      [class]="p.latest_proof_status === 'pending' ? 'bg-cyan-400/20 text-cyan-300' : p.latest_proof_status === 'rejected' ? 'bg-rose-400/20 text-rose-300' : 'bg-amber-400/15 text-amber-300'">
-                      {{ p.latest_proof_status === 'pending' ? 'Comprobante en verificación' : p.latest_proof_status === 'rejected' ? 'Comprobante rechazado' : 'Pendiente de pago' }}
-                    </span>
-                    <h2 class="text-base font-extrabold text-white mt-1.5">Pedido #{{ p.id.slice(0, 8) }}</h2>
-                    <p class="text-xs text-stone-400 mt-0.5">Transferí y cargá el comprobante antes del corte para asignar tanda.</p>
-                  </div>
-                  <div class="flex items-center gap-4">
-                    <div class="text-xl font-extrabold font-mono text-white tabular-nums">$ {{ p.total_amount.toLocaleString('es-AR') }}</div>
-                    @if (p.latest_proof_status !== 'pending') {
-                      <button type="button" (click)="abrirPago(p)"
-                        class="px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#171412] text-xs font-extrabold cursor-pointer transition">
-                        {{ abriendoId() === p.id ? 'Cerrar' : 'Cargar comprobante →' }}
-                      </button>
-                    }
+          <div class="space-y-4 sm:space-y-5">
+
+            <!-- ENCABEZADO + FILTROS SEGMENTADOS (datos reales de las órdenes) -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[13px] text-stone-400">
+                  {{ pedidosBase().length }} {{ pedidosBase().length === 1 ? 'pedido' : 'pedidos' }}
+                  @if (vehiculoActivo()) {
+                    · {{ vehiculoActivo()!.brand }} {{ vehiculoActivo()!.model }} ·
+                    <span class="font-mono text-stone-300">{{ vehiculoActivo()!.license_plate }}</span>
+                  }
+                </p>
+              </div>
+
+              <div class="w-full sm:w-auto overflow-x-auto -mx-1 px-1">
+                <div class="inline-flex items-center p-1 rounded-full bg-[#171412] border border-white/10 gap-0.5 whitespace-nowrap" role="tablist" aria-label="Filtrar pedidos">
+                  <button type="button" (click)="cambiarFiltroPedido('all')"
+                    [ngClass]="filtroPedido() === 'all' ? 'bg-[#F5C542] text-[#171412] font-bold' : 'text-stone-400 hover:text-white font-medium'"
+                    class="min-h-[44px] px-3.5 py-2 rounded-full text-[13px] transition cursor-pointer">
+                    Todos <span class="font-mono opacity-70 ml-0.5">{{ conteoPedido('all') }}</span>
+                  </button>
+                  <button type="button" (click)="cambiarFiltroPedido('active')"
+                    [ngClass]="filtroPedido() === 'active' ? 'bg-[#F5C542] text-[#171412] font-bold' : 'text-stone-400 hover:text-white font-medium'"
+                    class="min-h-[44px] px-3.5 py-2 rounded-full text-[13px] transition cursor-pointer">
+                    En curso <span class="font-mono opacity-70 ml-0.5">{{ conteoPedido('active') }}</span>
+                  </button>
+                  <button type="button" (click)="cambiarFiltroPedido('pending')"
+                    [ngClass]="filtroPedido() === 'pending' ? 'bg-[#F5C542] text-[#171412] font-bold' : 'text-stone-400 hover:text-white font-medium'"
+                    class="min-h-[44px] px-3.5 py-2 rounded-full text-[13px] transition cursor-pointer">
+                    Por confirmar <span class="font-mono opacity-70 ml-0.5">{{ conteoPedido('pending') }}</span>
+                  </button>
+                  <button type="button" (click)="cambiarFiltroPedido('delivered')"
+                    [ngClass]="filtroPedido() === 'delivered' ? 'bg-[#F5C542] text-[#171412] font-bold' : 'text-stone-400 hover:text-white font-medium'"
+                    class="min-h-[44px] px-3.5 py-2 rounded-full text-[13px] transition cursor-pointer">
+                    Entregados <span class="font-mono opacity-70 ml-0.5">{{ conteoPedido('delivered') }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PRÓXIMA SALIDA REAL (solo si hay comprobantes por cargar y corte vigente) -->
+            @if (corte() && pedidosFaltaTransferir().length) {
+              <section class="buyer-card rounded-3xl p-4 sm:p-5 border border-amber-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="w-11 h-11 rounded-2xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path></svg>
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-300">Próxima salida · {{ corte()!.windowLabel }}</p>
+                    <p class="text-[15px] font-extrabold text-white mt-0.5">Cierra en {{ restanteCorte() }}</p>
+                    <p class="text-[13px] text-stone-400 mt-0.5">
+                      {{ pedidosFaltaTransferir().length }} {{ pedidosFaltaTransferir().length === 1 ? 'pedido espera' : 'pedidos esperan' }} tu comprobante · despacho {{ corte()!.dispatchAt | date:'dd/MM HH:mm' }} hs
+                    </p>
                   </div>
                 </div>
-
-                @if (abriendoId() === p.id) {
-                  <div class="p-4 sm:p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-4">
-                    <!-- Datos para transferir (Alias / CBU + Total) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-black/35 border border-amber-400/25">
-                      <div class="flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                          <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Alias para transferir</div>
-                          <div class="text-xs font-mono font-bold text-white truncate">{{ aliasCbu.alias }}</div>
-                        </div>
-                        <button type="button" (click)="copiarDato('alias', aliasCbu.alias)"
-                          class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-amber-300 cursor-pointer shrink-0">
-                          {{ datoCopiado() === 'alias' ? '✓ Copiado' : 'Copiar' }}
-                        </button>
-                      </div>
-                      <div class="flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                          <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">CBU</div>
-                          <div class="text-xs font-mono font-bold text-white truncate">{{ aliasCbu.cbu }}</div>
-                        </div>
-                        <button type="button" (click)="copiarDato('cbu', aliasCbu.cbu)"
-                          class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-amber-300 cursor-pointer shrink-0">
-                          {{ datoCopiado() === 'cbu' ? '✓ Copiado' : 'Copiar' }}
-                        </button>
-                      </div>
-                      <div class="sm:text-right">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Total a transferir</div>
-                        <div class="text-base font-mono font-extrabold text-emerald-300 tabular-nums">$ {{ totalAPagar(p).toLocaleString('es-AR') }}</div>
-                      </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-3">
-                      <label class="text-xs text-stone-300 font-semibold">Ciudad de entrega:</label>
-                      <select [value]="ciudadPago()" (change)="cambiarCiudad($any($event.target).value)"
-                        class="px-3 py-1.5 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white outline-none">
-                        <option value="Trelew">Trelew</option>
-                        <option value="Puerto Madryn">Puerto Madryn</option>
-                        <option value="Comodoro Rivadavia">Comodoro Rivadavia</option>
-                        <option value="Rawson">Rawson</option>
-                        <option value="Gaiman">Gaiman</option>
-                      </select>
-                      @if (corte()) {
-                        <span class="text-xs font-mono text-amber-300">Próxima salida: {{ corte()!.windowLabel }} · cierra en {{ restanteCorte() }}</span>
-                      }
-                    </div>
-                    @if (arancelActual()) {
-                      <p class="text-xs font-mono text-stone-300">Arancel tramo: $ {{ arancelActual()!.total.toLocaleString('es-AR') }} · Total a transferir: <strong class="text-white">$ {{ totalAPagar(p).toLocaleString('es-AR') }}</strong></p>
-                    }
-                    <div class="flex flex-wrap items-center gap-3">
-                      <input type="file" accept="image/*" (change)="onArchivo($event)" class="text-xs text-stone-300" />
-                      <input [value]="referencia()" (input)="referencia.set($any($event.target).value)" placeholder="N° operación / referencia" class="px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white outline-none" />
-                      <button type="button" (click)="enviarComprobante(p)" [disabled]="subiendo() || !archivo()"
-                        class="px-4 py-2 rounded-full bg-emerald-400 disabled:opacity-40 text-[#171412] text-xs font-extrabold cursor-pointer">
-                        {{ subiendo() ? 'Subiendo…' : 'Enviar comprobante' }}
-                      </button>
-                    </div>
-                    @if (errorPago()) {
-                      <p class="text-xs font-mono text-rose-300">{{ errorPago() }}</p>
-                    }
-                  </div>
-                }
+                <button type="button" (click)="cambiarFiltroPedido('pending')"
+                  class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-[13px] font-bold shrink-0 cursor-pointer transition">
+                  Ver pendientes
+                </button>
               </section>
             }
 
+            <!-- LISTA DE PEDIDOS (misma tarjeta para todos los estados) -->
+            <div class="px-1 flex items-center justify-between gap-3">
+              <h2 class="text-[11px] font-semibold text-stone-400 tracking-wide uppercase">Actividad de pedidos</h2>
+              <span class="text-[11px] text-stone-500 tabular-nums">Mostrando {{ pedidosListados().length }} de {{ pedidosVisibles().length }} pedidos</span>
+            </div>
+
             <section class="buyer-card rounded-3xl overflow-hidden text-stone-100">
-              <div class="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
-                <h3 class="text-sm font-bold text-white">Historial de pedidos acreditados</h3>
-                <span class="text-xs text-stone-400">{{ pedidosAcreditados().length }} entregas</span>
-              </div>
-              <div class="divide-y divide-white/[0.06] text-xs">
-                @if (pedidosAcreditados().length === 0) {
-                  <div class="px-6 py-6 font-mono text-stone-400">Todavía no tenés pedidos acreditados.</div>
-                } @else {
-                  @for (p of pedidosAcreditados(); track p.id) {
-                    <div class="px-6 py-4 space-y-2">
-                      <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                          <div class="text-sm font-bold text-white">Pedido #{{ p.id.slice(0, 8) }}</div>
-                          <div class="text-stone-400 mt-0.5">{{ p.status === 'delivered' ? 'Entregado · Conformidad sin devolución' : 'Acreditado · En tanda de despacho' }}</div>
+              @if (pedidosVisibles().length === 0) {
+                <div class="px-6 py-12 text-center">
+                  <div class="w-12 h-12 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                  </div>
+                  <p class="text-[15px] font-semibold text-white">
+                    {{ pedidosBase().length === 0 ? 'Todavía no tenés pedidos' : 'No hay pedidos en este estado' }}
+                  </p>
+                  <p class="text-[13px] text-stone-400 mt-1 max-w-sm mx-auto">
+                    {{ pedidosBase().length === 0 ? 'Cuando aceptes una cotización y confirmes el pago, el pedido aparece acá.' : 'Probá con otro filtro para ver el resto de tus pedidos.' }}
+                  </p>
+                  @if (pedidosBase().length > 0 && filtroPedido() !== 'all') {
+                    <button type="button" (click)="cambiarFiltroPedido('all')"
+                      class="mt-4 min-h-[44px] px-4 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-[13px] font-semibold text-stone-200 cursor-pointer transition">
+                      Ver todos los pedidos
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="divide-y divide-white/[0.07]">
+                  @for (p of pedidosListados(); track p.id) {
+                    @let foto = fotoTransferencia(p);
+                    @let fotos = fotosTransferencia(p);
+                    @let abierto = pedidoDetalleId() === p.id;
+                    <article class="px-4 sm:px-5 py-4 hover:bg-white/[0.02] transition">
+                      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <!-- Producto -->
+                        <div class="flex items-center gap-3 min-w-0 lg:w-[46%]">
+                          @if (foto) {
+                            <button type="button" (click)="abrirVisor(fotos.length > 0 ? fotos : [foto], 0)"
+                              [attr.aria-label]="'Ver foto de ' + tituloTransferencia(p)"
+                              class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-white/10 shrink-0 cursor-zoom-in">
+                              <img [src]="foto" [alt]="tituloTransferencia(p)" class="w-full h-full object-cover" />
+                            </button>
+                          } @else {
+                            <span class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0">
+                              <svg class="w-5 h-5 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                            </span>
+                          }
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                              <h3 class="text-[15px] font-semibold text-white leading-snug truncate" [title]="tituloTransferencia(p)">{{ tituloTransferencia(p) }}</h3>
+                              <span class="font-mono text-[11px] text-stone-500">{{ codigoTransferencia(p) }}</span>
+                            </div>
+                            <p class="text-[13px] text-stone-400 mt-0.5 truncate">
+                              {{ vehiculoTransferencia(p) || 'Vehículo sin asignar' }} · {{ fechaPedido(p) }}
+                            </p>
+                          </div>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span class="font-mono font-bold text-emerald-300 text-sm tabular-nums mr-2">$ {{ p.total_amount.toLocaleString('es-AR') }}</span>
-                          <button type="button" (click)="verTimeline(p)" class="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white font-semibold cursor-pointer">Seguimiento</button>
-                          <button type="button" (click)="autorizarReceptorPedido(p)" class="px-3 py-1.5 rounded-full bg-amber-400/15 text-amber-300 font-semibold cursor-pointer">Receptor</button>
-                          <button type="button" (click)="verConstanciaInterna(p)" class="px-3 py-1.5 rounded-full bg-emerald-400/15 text-emerald-300 font-semibold cursor-pointer">Constancia</button>
-                          <button type="button" (click)="solicitarReembolso(p)" class="px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-300 font-semibold cursor-pointer">Reembolso</button>
+
+                        <!-- Estado + precio + acción -->
+                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-2.5 sm:gap-4 flex-1">
+                          <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap" [ngClass]="etiquetaEstadoPedido(p).clase">{{ etiquetaEstadoPedido(p).texto }}</span>
+                            <span class="font-mono text-[15px] font-semibold tabular-nums whitespace-nowrap" [class]="tipoPedido(p) === 'delivered' ? 'text-stone-300' : 'text-white'">$ {{ p.total_amount.toLocaleString('es-AR') }}</span>
+                          </div>
+                          <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                            <button type="button" (click)="accionPedido(p)"
+                              [ngClass]="accionPedidoClase(p)"
+                              class="flex-1 sm:flex-none min-h-[44px] px-4 rounded-full text-[13px] whitespace-nowrap transition cursor-pointer">
+                              {{ etiquetaAccionPedido(p) }}
+                            </button>
+                            <button type="button" (click)="alternarDetallePedido(p.id)" [attr.aria-expanded]="abierto"
+                              aria-label="Ver detalle del pedido"
+                              class="w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-stone-300 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0">
+                              <svg class="w-4 h-4 transition-transform" [class.rotate-180]="abierto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                          </div>
                         </div>
                       </div>
-                      @if (timelineAbierta() === p.id) {
-                        <div class="pl-3 border-l border-cyan-400/30 space-y-1">
-                          @for (e of eventos()[p.id] ?? []; track e.id) {
-                            <p class="text-[11px] font-mono text-stone-300">{{ e.created_at | date:'dd/MM HH:mm' }} · {{ e.event_type }}</p>
+
+                      <!-- DETALLE EXPANDIBLE: estado, entrega y acciones reales -->
+                      @if (abierto) {
+                        <div class="mt-3.5 pt-3.5 border-t border-white/[0.08] space-y-3">
+                          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] px-3 py-2.5 min-w-0">
+                              <div class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Estado</div>
+                              <div class="text-[13px] font-semibold mt-0.5 truncate" [ngClass]="etiquetaEstadoPedido(p).textoClase">{{ etiquetaEstadoCorto(p) }}</div>
+                            </div>
+                            <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] px-3 py-2.5 min-w-0">
+                              <div class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Pedido</div>
+                              <div class="text-[13px] font-mono font-semibold text-white mt-0.5 truncate">{{ codigoTransferencia(p) }}</div>
+                            </div>
+                            <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] px-3 py-2.5 min-w-0">
+                              <div class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Total</div>
+                              <div class="text-[13px] font-mono font-semibold text-white mt-0.5 truncate">$ {{ p.total_amount.toLocaleString('es-AR') }}</div>
+                            </div>
+                            <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] px-3 py-2.5 min-w-0">
+                              <div class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Entrega</div>
+                              <div class="text-[13px] font-semibold text-white mt-0.5 truncate">{{ p.delivery_city || 'Se elige al transferir' }}</div>
+                            </div>
+                          </div>
+
+                          <p class="text-[11px] font-mono text-stone-500">
+                            Creado {{ fmtFecha(p.created_at) }}@if (p.payment_verified_at) { · Pago aprobado {{ fmtFecha(p.payment_verified_at) }} }
+                          </p>
+
+                          <div class="flex flex-wrap items-center gap-2">
+                            @if (p.status === 'delivered') {
+                              <button type="button" (click)="irAGaraje()"
+                                class="min-h-[44px] px-3.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/25 text-emerald-300 text-[13px] font-semibold cursor-pointer transition">
+                                Actualizar Mi garaje →
+                              </button>
+                            }
+                            <button type="button" (click)="verTimeline(p)"
+                              [attr.aria-expanded]="timelineAbierta() === p.id"
+                              class="min-h-[44px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-stone-200 text-[13px] font-semibold cursor-pointer transition">
+                              Línea de tiempo
+                            </button>
+                            @if (p.status === 'paid' || p.status === 'delivered') {
+                              <button type="button" (click)="autorizarReceptorPedido(p)"
+                                class="min-h-[44px] px-3.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 text-[13px] font-semibold cursor-pointer transition">
+                                Receptor
+                              </button>
+                              <button type="button" (click)="verConstanciaInterna(p)"
+                                class="min-h-[44px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-stone-200 text-[13px] font-semibold cursor-pointer transition">
+                                Constancia
+                              </button>
+                              <button type="button" (click)="solicitarReembolso(p)"
+                                class="min-h-[44px] px-3.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[13px] font-semibold cursor-pointer transition">
+                                Reembolso
+                              </button>
+                            }
+                            @if (p.latest_proof_url) {
+                              <a [href]="p.latest_proof_url" target="_blank" rel="noopener"
+                                class="min-h-[44px] inline-flex items-center px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-stone-200 text-[13px] font-semibold transition">
+                                Ver comprobante
+                              </a>
+                            }
+                            @if (solicitudDePedido(p); as solHist) {
+                              <button type="button" (click)="alternarHistorial(p.id)"
+                                [attr.aria-expanded]="historialPedidoId() === p.id"
+                                class="min-h-[44px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-stone-200 text-[13px] font-semibold cursor-pointer transition">
+                                Historial de cotizaciones · {{ (solHist.cotizaciones?.length ?? 0) }}
+                              </button>
+                            }
+                          </div>
+
+                          @if (timelineAbierta() === p.id) {
+                            <div class="pl-3 border-l border-emerald-400/30 space-y-1">
+                              @if ((eventos()[p.id] ?? []).length === 0) {
+                                <p class="text-[11px] font-mono text-stone-500">Sin eventos registrados todavía.</p>
+                              } @else {
+                                @for (e of eventos()[p.id] ?? []; track e.id) {
+                                  <p class="text-[11px] font-mono text-stone-300">{{ e.created_at | date:'dd/MM HH:mm' }} · {{ e.event_type }}</p>
+                                }
+                              }
+                            </div>
+                          }
+
+                          @if (solicitudDePedido(p); as solHist) {
+                            @if (historialPedidoId() === p.id) {
+                              <div class="space-y-2">
+                                @for (c of cotizacionesHistorial(solHist); track c.id) {
+                                  <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white/[0.04] border"
+                                    [class.border-amber-400/50]="c.id === p.vendor_quote_id"
+                                    [class.border-white/[0.08]]="c.id !== p.vendor_quote_id">
+                                    <div class="min-w-0">
+                                      <div class="text-[13px] font-bold text-white truncate">{{ marcaLimpia(c.part_brand) || 'Repuesto compatible' }}</div>
+                                      <div class="text-[11px] text-stone-400 mt-0.5">{{ c.branch_city || 'Trelew' }} · {{ c.item_condition || 'nuevo' }} · {{ c.created_at | date:'dd/MM HH:mm' }}</div>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                      <div class="font-mono text-[13px] font-extrabold tabular-nums" [class]="c.id === p.vendor_quote_id ? 'text-amber-300' : 'text-emerald-300'">
+                                        $ {{ c.total_amount.toLocaleString('es-AR') }}
+                                      </div>
+                                      @if (c.id === p.vendor_quote_id) {
+                                        <div class="text-[11px] font-black text-amber-400 uppercase tracking-wider">Elegida</div>
+                                      }
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            }
                           }
                         </div>
                       }
+
+                      <!-- PAGO INLINE: alias/CBU, ciudad, arancel y comprobante -->
+                      @if (abriendoId() === p.id) {
+                        <div class="mt-3.5 p-4 sm:p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-4">
+                          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-black/35 border border-amber-400/25">
+                            <div class="flex items-center justify-between gap-2">
+                              <div class="min-w-0">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Alias para transferir</div>
+                                <div class="text-[13px] font-mono font-bold text-white truncate">{{ aliasCbu.alias }}</div>
+                              </div>
+                              <button type="button" (click)="copiarDato('alias', aliasCbu.alias)"
+                                class="min-h-[44px] px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-300 cursor-pointer shrink-0">
+                                {{ datoCopiado() === 'alias' ? '✓ Copiado' : 'Copiar' }}
+                              </button>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                              <div class="min-w-0">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">CBU</div>
+                                <div class="text-[13px] font-mono font-bold text-white truncate">{{ aliasCbu.cbu }}</div>
+                              </div>
+                              <button type="button" (click)="copiarDato('cbu', aliasCbu.cbu)"
+                                class="min-h-[44px] px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-300 cursor-pointer shrink-0">
+                                {{ datoCopiado() === 'cbu' ? '✓ Copiado' : 'Copiar' }}
+                              </button>
+                            </div>
+                            <div class="sm:text-right">
+                              <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Total a transferir</div>
+                              <div class="text-[15px] font-mono font-extrabold text-emerald-300 tabular-nums">$ {{ totalAPagar(p).toLocaleString('es-AR') }}</div>
+                            </div>
+                          </div>
+
+                          <div class="flex flex-wrap items-center gap-3">
+                            <label class="text-[13px] text-stone-300 font-semibold">Ciudad de entrega:</label>
+                            <select [value]="ciudadPago()" (change)="cambiarCiudad($any($event.target).value)"
+                              aria-label="Ciudad de entrega"
+                              class="min-h-[44px] px-3 rounded-xl bg-[#1F1B18] border border-white/15 text-[13px] text-white outline-none">
+                              <option value="Trelew">Trelew</option>
+                              <option value="Puerto Madryn">Puerto Madryn</option>
+                              <option value="Comodoro Rivadavia">Comodoro Rivadavia</option>
+                              <option value="Rawson">Rawson</option>
+                              <option value="Gaiman">Gaiman</option>
+                            </select>
+                            @if (corte()) {
+                              <span class="text-[13px] font-mono text-amber-300">Próxima salida: {{ corte()!.windowLabel }} · cierra en {{ restanteCorte() }}</span>
+                            }
+                          </div>
+                          @if (arancelActual()) {
+                            <p class="text-[13px] font-mono text-stone-300">Arancel tramo: $ {{ arancelActual()!.total.toLocaleString('es-AR') }} · Total a transferir: <strong class="text-white">$ {{ totalAPagar(p).toLocaleString('es-AR') }}</strong></p>
+                          }
+                          <div class="flex flex-wrap items-center gap-3">
+                            <input type="file" accept="image/*" (change)="onArchivo($event)" aria-label="Comprobante de transferencia" class="min-h-[44px] text-[13px] text-stone-300" />
+                            <input [value]="referencia()" (input)="referencia.set($any($event.target).value)" placeholder="N° operación / referencia" aria-label="Número de operación o referencia" class="min-h-[44px] px-3 rounded-xl bg-black/50 border border-white/15 text-[13px] text-white outline-none" />
+                            <button type="button" (click)="enviarComprobante(p)" [disabled]="subiendo() || !archivo()"
+                              class="min-h-[44px] px-4 rounded-full bg-emerald-400 disabled:opacity-40 text-[#171412] text-[13px] font-extrabold cursor-pointer">
+                              {{ subiendo() ? 'Subiendo…' : 'Enviar comprobante' }}
+                            </button>
+                          </div>
+                          @if (errorPago()) {
+                            <p class="text-[13px] font-mono text-rose-300">{{ errorPago() }}</p>
+                          }
+                        </div>
+                      }
+                    </article>
+                  }
+
+                  @if (pedidosRestantes() > 0) {
+                    <div class="px-4 py-3.5 text-center bg-white/[0.015]">
+                      <button type="button" (click)="mostrarMasPedidos()"
+                        class="min-h-[44px] px-4 text-[13px] font-medium text-stone-400 hover:text-white transition cursor-pointer">
+                        Ver los {{ pedidosRestantes() }} pedidos anteriores ↓
+                      </button>
+                    </div>
+                  } @else if (pedidosVisibles().length > 8) {
+                    <div class="px-4 py-3.5 text-center bg-white/[0.015]">
+                      <button type="button" (click)="mostrarMenosPedidos()"
+                        class="min-h-[44px] px-4 text-[13px] font-medium text-stone-400 hover:text-white transition cursor-pointer">
+                        Mostrar menos ↑
+                      </button>
                     </div>
                   }
-                }
-              </div>
+                </div>
+              }
             </section>
           </div>
         }
@@ -1104,22 +1515,22 @@ type SolicitudConOfertas = SolicitudBackend & {
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="inline-flex flex-wrap p-1 rounded-full bg-[#171412] border border-white/15 shadow-md gap-1">
                 <button type="button" (click)="filtroTransferencia.set('all')"
-                  [ngClass]="filtroTransferencia() === 'all' ? 'bg-white text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
+                  [ngClass]="filtroTransferencia() === 'all' ? 'bg-[#F5C542] text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
                   class="min-h-[44px] px-4 py-2 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer transition">
                   Todos ({{ transferenciasPorBusqueda().length }})
                 </button>
                 <button type="button" (click)="filtroTransferencia.set('accepted')"
-                  [ngClass]="filtroTransferencia() === 'accepted' ? 'bg-white text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
+                  [ngClass]="filtroTransferencia() === 'accepted' ? 'bg-[#F5C542] text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
                   class="min-h-[44px] px-4 py-2 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer transition">
                   <span class="w-2 h-2 rounded-full bg-sky-400"></span> Aceptados ({{ conteoTransferencia('accepted') }})
                 </button>
                 <button type="button" (click)="filtroTransferencia.set('checking')"
-                  [ngClass]="filtroTransferencia() === 'checking' ? 'bg-white text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
+                  [ngClass]="filtroTransferencia() === 'checking' ? 'bg-[#F5C542] text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
                   class="min-h-[44px] px-4 py-2 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer transition">
                   <span class="w-2 h-2 rounded-full bg-amber-400"></span> Sin aprobar ({{ conteoTransferencia('checking') }})
                 </button>
                 <button type="button" (click)="filtroTransferencia.set('verified')"
-                  [ngClass]="filtroTransferencia() === 'verified' ? 'bg-white text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
+                  [ngClass]="filtroTransferencia() === 'verified' ? 'bg-[#F5C542] text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
                   class="min-h-[44px] px-4 py-2 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer transition">
                   <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Aprobados ({{ conteoTransferencia('verified') }})
                 </button>
@@ -1155,16 +1566,17 @@ type SolicitudConOfertas = SolicitudBackend & {
                         <span class="font-mono text-xs text-stone-400">{{ g.items.length }}</span>
                       </div>
 
-                      @for (p of g.items; track p.id) {
-                        <button type="button" (click)="seleccionarTransferencia(p)"
-                          [ngClass]="transferenciaSel()?.id === p.id ? 'bg-white/[0.09] border-l-2 border-l-amber-400' : 'hover:bg-white/[0.04]'"
-                          class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer transition">
-                          <div class="flex items-center gap-4 min-w-0 flex-1">
-                            @if (fotoTransferencia(p); as foto) {
-                              <img [src]="foto" [alt]="tituloTransferencia(p)"
-                                [ngClass]="transferenciaSel()?.id === p.id ? 'border-amber-400' : 'border-white/15'"
-                                class="w-14 h-14 rounded-2xl object-cover border shrink-0" />
-                            } @else {
+                          @for (p of g.items; track p.id) {
+                            @let fotos = fotosTransferencia(p);
+                            <button type="button" (click)="seleccionarTransferencia(p)"
+                              [ngClass]="transferenciaSel()?.id === p.id ? 'bg-white/[0.09] border-l-2 border-l-amber-400' : 'hover:bg-white/[0.04]'"
+                              class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer transition">
+                              <div class="flex items-center gap-4 min-w-0 flex-1">
+                                @if (fotos.length > 0) {
+                                  <img [src]="fotos[0]" [alt]="tituloTransferencia(p)" (click)="$event.stopPropagation(); abrirVisor(fotos, 0)"
+                                    [ngClass]="transferenciaSel()?.id === p.id ? 'border-amber-400' : 'border-white/15'"
+                                    class="w-14 h-14 rounded-2xl object-cover border shrink-0 cursor-zoom-in" />
+                                } @else {
                               <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/15 flex items-center justify-center shrink-0">
                                 <svg class="w-6 h-6 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
                               </div>
@@ -1260,13 +1672,13 @@ type SolicitudConOfertas = SolicitudBackend & {
                     <!-- UNA SOLA ACCIÓN PRINCIPAL -->
                     @if (estadoTransferencia(p) === 'checking' && p.latest_proof_status !== 'rejected' && p.latest_proof_url) {
                       <a [href]="p.latest_proof_url" target="_blank" rel="noopener"
-                        class="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-white hover:bg-stone-100 text-[#171412] font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                        class="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
                         <span>Ver comprobante de transferencia</span>
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                       </a>
                     } @else {
                       <button type="button" (click)="accionTransferencia(p)"
-                        [ngClass]="estadoTransferencia(p) === 'checking' ? 'bg-white hover:bg-stone-100' : 'bg-amber-400 hover:bg-amber-300'"
+                        [ngClass]="estadoTransferencia(p) === 'checking' ? 'bg-[#F5C542] hover:bg-[#E5B842]' : 'bg-amber-400 hover:bg-amber-300'"
                         class="w-full min-h-[56px] py-4 px-6 rounded-2xl text-[#171412] font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
                         <span>{{ etiquetaAccionTransferencia(p) }}</span>
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
@@ -1285,62 +1697,300 @@ type SolicitudConOfertas = SolicitudBackend & {
         <!-- VISTA 3: MI GARAJE                                               -->
         <!-- ════════════════════════════════════════════════════════════════ -->
         @if (tab() === 'garage') {
-          <div class="space-y-4">
-            @for (v of vehiculos(); track v.id; let idx = $index) {
-              <section class="buyer-card rounded-3xl p-6 text-stone-100 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-4">
-                  <img src="/img/veh-passat.jpg" [alt]="v.brand + ' ' + v.model" class="w-20 h-14 rounded-2xl object-cover border border-white/15" />
-                  <div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                      [class]="idx === 0 ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/10 text-stone-300'">
-                      {{ idx === 0 ? 'Vehículo activo' : 'Registrado' }}
-                    </span>
-                    <h2 class="text-lg font-extrabold text-white mt-1">{{ v.brand }} {{ v.model }} ({{ v.year }})</h2>
-                    <p class="text-xs text-stone-400 font-mono">{{ v.license_plate }} · {{ v.vin || 'Sin VIN' }} · {{ v.engine_details || 'Motor verificado' }}</p>
+          <div class="space-y-5 animate-fadeIn">
+
+            @if (vehiculoActivo(); as auto) {
+              <!-- HERO: VEHÍCULO REAL + ODÓMETRO CARGADO POR EL COMPRADOR -->
+              <section class="appliance-card rounded-[1.75rem] overflow-hidden">
+                <div class="p-5 sm:p-7 flex flex-col lg:flex-row gap-5 lg:gap-7 lg:items-center justify-between">
+                  <div class="min-w-0 flex-1 space-y-4">
+                    <div class="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-stone-400">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                      Vehículo activo
+                    </div>
+
+                    <div class="space-y-2">
+                      <h2 class="text-[22px] sm:text-[26px] font-black tracking-tight text-white leading-none">
+                        {{ auto.brand }} {{ auto.model }}
+                        <span class="text-stone-500 font-bold text-base">{{ auto.year }}</span>
+                      </h2>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="plate-badge">{{ auto.license_plate }}</span>
+                        @if (auto.engine_details) {
+                          <span class="text-[11px] font-mono text-stone-400 uppercase tracking-wide">{{ auto.engine_details }}</span>
+                        }
+                        @if (perfilSvc.perfil().uso) {
+                          <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px] font-medium text-stone-300">Uso {{ perfilSvc.perfil().uso }}</span>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="pt-1 space-y-3">
+                      @if (perfilSvc.perfil().km != null) {
+                        <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+                          <div>
+                            <div class="text-[11px] font-mono font-bold uppercase tracking-widest text-stone-500">Odómetro cargado por vos</div>
+                            <div class="font-mono text-[30px] sm:text-[34px] font-semibold text-white tabular-nums leading-none mt-1">
+                              {{ formatearKm(perfilSvc.perfil().km) }} <span class="text-sm text-stone-400 font-medium">km</span>
+                            </div>
+                          </div>
+                          @if (perfilSvc.alertas() > 0) {
+                            <span class="px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-bold border border-amber-400/25">
+                              {{ perfilSvc.alertas() }} {{ perfilSvc.alertas() === 1 ? 'service para revisar' : 'services para revisar' }}
+                            </span>
+                          }
+                        </div>
+                      } @else {
+                        <p class="text-[13px] text-stone-400 leading-snug max-w-sm">
+                          Todavía no cargaste el kilometraje. Con ese dato calculamos cuándo toca cada service.
+                        </p>
+                      }
+
+                      <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" (click)="abrirKmModal()"
+                          class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition cursor-pointer">
+                          {{ perfilSvc.perfil().km != null ? 'Actualizar km' : 'Cargar kilometraje' }}
+                        </button>
+                        <button type="button" (click)="abrirWizard()"
+                          class="min-h-[44px] px-4 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-stone-200 text-xs font-bold transition cursor-pointer">
+                          {{ perfilSvc.listo() ? 'Revisar perfil' : 'Configurar en 30 seg' }}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="relative w-full lg:w-[300px] h-40 sm:h-44 rounded-2xl overflow-hidden shrink-0 border border-white/10 bg-[#14120F]">
+                    @if (fotoVehiculo(auto); as foto) {
+                      <img [src]="foto" [alt]="auto.brand + ' ' + auto.model" class="w-full h-full object-cover opacity-90" />
+                    } @else {
+                      <div class="w-full h-full flex items-center justify-center text-stone-600">
+                        <svg class="w-14 h-14" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
+                      </div>
+                    }
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#100E0C] via-transparent to-transparent"></div>
+                    <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-mono text-stone-300 uppercase tracking-wider truncate">{{ auto.brand }} {{ auto.model }}</span>
+                      <span class="text-[11px] font-mono text-stone-400">{{ auto.year }}</span>
+                    </div>
                   </div>
                 </div>
-                <button type="button" (click)="irABuscar()" class="px-4 py-2 rounded-full bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer">
-                  Solicitar repuesto →
+              </section>
+
+              @if (garajeError()) {
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] px-4 py-3">
+                  <p class="text-xs text-amber-200">Mostramos los últimos datos guardados. No pudimos actualizarlos con el servidor.</p>
+                  <button type="button" (click)="recargarGaraje()"
+                    class="min-h-[44px] px-3.5 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-100 text-xs font-bold transition cursor-pointer">
+                    Reintentar
+                  </button>
+                </div>
+              }
+            } @else if (!garajeCargado()) {
+              <section class="appliance-card rounded-[1.75rem] p-5 sm:p-7 animate-pulse" aria-busy="true" aria-label="Cargando tu garaje">
+                <div class="h-3 w-32 rounded bg-white/10"></div>
+                <div class="h-7 w-64 max-w-full rounded bg-white/10 mt-4"></div>
+                <div class="h-9 w-44 max-w-full rounded bg-white/10 mt-3"></div>
+                <div class="flex gap-2 mt-5">
+                  <div class="h-11 w-40 rounded-full bg-white/10"></div>
+                  <div class="h-11 w-36 rounded-full bg-white/10"></div>
+                </div>
+                <p class="text-[11px] font-mono uppercase tracking-[0.18em] text-stone-500 mt-4">Cargando tu garaje…</p>
+              </section>
+            } @else if (garajeError()) {
+              <section class="appliance-card rounded-[1.75rem] p-6 sm:p-8 space-y-3">
+                <div class="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-rose-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                  No pudimos cargar tu garaje
+                </div>
+                <p class="text-[13px] text-stone-400 leading-relaxed max-w-md">Revisá la conexión y volvé a intentar. Tus datos preventivos siguen guardados en este navegador.</p>
+                <button type="button" (click)="recargarGaraje()"
+                  class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition cursor-pointer">
+                  Reintentar
+                </button>
+              </section>
+            } @else {
+              <section class="appliance-card rounded-[1.5rem] p-6 sm:p-8 space-y-3">
+                <div class="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-stone-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-stone-500"></span>
+                  Garaje vacío
+                </div>
+                <h2 class="text-xl font-black text-white tracking-tight">Todavía no hay un vehículo</h2>
+                <p class="text-[13px] text-stone-400 leading-relaxed max-w-md">
+                  Cuando registres tu auto vas a poder cargar el kilometraje, ver cuándo toca cada service y pedir el kit a los mostradores.
+                </p>
+                <button type="button" (click)="irABuscar()"
+                  class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition cursor-pointer">
+                  Buscar un repuesto
                 </button>
               </section>
             }
 
-            <!-- MANTENIMIENTO PREVENTIVO DEL AUTO ACTIVO -->
-            @if (vehiculoActivo(); as auto) {
-              <section class="buyer-card rounded-3xl p-6 text-stone-100 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Mantenimiento preventivo</div>
-                    <h3 class="text-base font-extrabold text-white mt-0.5">{{ auto.brand }} {{ auto.model }} · {{ auto.license_plate }}</h3>
+            @if (vehiculoActivo()) {
+            <!-- PERFIL PREVENTIVO: SÓLO DATOS QUE CARGÓ EL COMPRADOR -->
+            @if (!perfilSvc.listo()) {
+              <section class="appliance-card rounded-[1.5rem] p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold text-white">Completá tu perfil preventivo</h3>
+                    <p class="text-xs text-stone-400 mt-1 max-w-lg">Con 3 datos calculamos los vencimientos de tu auto. Se guardan en este navegador.</p>
                   </div>
-                  <button type="button" (click)="irABuscar()"
-                    class="px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs font-bold text-amber-300 cursor-pointer transition">
-                    + Solicitar repuesto
-                  </button>
+                  <span class="font-mono text-[11px] font-bold text-amber-300 tabular-nums">{{ perfilSvc.completitud() }}%</span>
                 </div>
+                <div class="h-1.5 rounded-full bg-white/10 overflow-hidden" role="progressbar" [attr.aria-valuenow]="perfilSvc.completitud()" aria-valuemin="0" aria-valuemax="100" aria-label="Perfil preventivo completado">
+                  <div class="h-full bg-[#F5C542] transition-all" [style.width.%]="perfilSvc.completitud()"></div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  @for (f of perfilSvc.etiquetaFaltante(); track f) {
+                    <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px] text-stone-300">Falta {{ f }}</span>
+                  }
+                </div>
+                <button type="button" (click)="abrirWizard()"
+                  class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition cursor-pointer">
+                  Completar ahora
+                </button>
+              </section>
+            }
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-400/30 space-y-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-sm font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-rose-400"></span>
-                        Distribución · toca a los 120.000 km
-                      </span>
-                      <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 text-[10px] font-extrabold uppercase">Urgente</span>
-                    </div>
-                    <p class="text-xs text-stone-300">{{ auto.brand }} {{ auto.model }} · Kit correa + tensor · alerta desde los 115.000 km</p>
-                  </div>
+            <!-- SALUD DEL VEHÍCULO: SISTEMAS DE MANTENIMIENTO, SÓLO CON REGISTROS REALES -->
+            <section class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <h2 class="text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-stone-400">Salud del vehículo</h2>
+                <span class="text-[11px] font-mono text-stone-500">{{ perfilSvc.sistemasConRegistro() }} de {{ perfilSvc.sistemas().length }} sistemas con registro</span>
+              </div>
 
-                  <div class="p-4 rounded-2xl bg-amber-400/10 border border-amber-400/30 space-y-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-sm font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        Cambio de aceite · vence a los 80.000 km
-                      </span>
-                      <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-extrabold uppercase">Pronto</span>
+              <div class="appliance-card rounded-[1.5rem] divide-y divide-white/[0.07] overflow-hidden">
+                @for (s of perfilSvc.sistemas(); track s.id) {
+                  <article class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-4 hover:bg-white/[0.015] transition">
+                    <div class="flex items-center gap-3.5 min-w-0 lg:w-[38%]">
+                      <div class="w-11 h-11 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#F5C542] shrink-0">
+                        @switch (s.id) {
+                          @case ('aceite') {
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3.6c3.2 3.4 6 6.4 6 9.9a6 6 0 11-12 0c0-3.5 2.8-6.5 6-9.9z"/></svg>
+                          }
+                          @case ('refrigerante') {
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V5a2 2 0 10-4 0v9.76a4 4 0 104 0z"/></svg>
+                          }
+                          @case ('distribucion') {
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3a2 2 0 013.4 0l.6 1a2 2 0 002.3.9l1.2-.3a2 2 0 012.3 2.9l-.6 1a2 2 0 00.4 2.5l.9.8a2 2 0 010 3l-.9.8a2 2 0 00-.4 2.5l.6 1a2 2 0 01-2.3 2.9l-1.2-.3a2 2 0 00-2.3.9l-.6 1a2 2 0 01-3.4 0l-.6-1a2 2 0 00-2.3-.9l-1.2.3a2 2 0 01-2.3-2.9l.6-1a2 2 0 00-.4-2.5l-.9-.8a2 2 0 010-3l.9-.8a2 2 0 00.4-2.5l-.6-1a2 2 0 012.3-2.9l1.2.3a2 2 0 002.3-.9l.6-1z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                          }
+                          @case ('suspension') {
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3M9 6h6M9.5 8.5l5 2M9.5 11l5 2M9.5 13.5l5 2M9 15.5h6M12 16v5"/></svg>
+                          }
+                          @default {
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.4"/><path stroke-linecap="round" d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg>
+                          }
+                        }
+                      </div>
+                      <div class="min-w-0">
+                        <h3 class="text-[15px] font-bold text-white leading-tight truncate">{{ s.nombre }}</h3>
+                        <div class="flex items-center gap-2 mt-1 min-w-0">
+                          <span [class]="'px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ' + claseBadgeSistema(s)">{{ etiquetaSistema(s) }}</span>
+                          <p class="text-xs text-stone-400 truncate">{{ s.detalle }}</p>
+                        </div>
+                      </div>
                     </div>
-                    <p class="text-xs text-stone-300">Sintético 5W-40 + filtro · último cambio hace 3.500 km</p>
+
+                    <div class="flex-1 max-w-md space-y-1.5">
+                      @if (s.estado === 'sin-registro') {
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                          <span class="text-stone-400 min-w-0 truncate">{{ s.id === 'aceite' && perfilSvc.perfil().ultimoServicePeriodo ? 'Service: ' + etiquetaPeriodo(perfilSvc.perfil().ultimoServicePeriodo) : 'Sin registro de cambio' }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <div class="flex-1 h-1 rounded-full bg-white/[0.06]"></div>
+                          <span class="font-mono text-[10px] text-stone-500 tabular-nums shrink-0">cada {{ formatearKm(s.intervaloKm) }} km</span>
+                        </div>
+                      } @else if (s.estado === 'sin-km') {
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                          <span class="text-amber-300 font-medium min-w-0 truncate">Cambio a los {{ formatearKm(s.ultimoKm) }} km</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <div class="flex-1 h-1 rounded-full bg-white/[0.06]"></div>
+                          <span class="font-mono text-[10px] text-stone-500 shrink-0">falta km actual</span>
+                        </div>
+                      } @else {
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                          <span [class]="claseTextoRestante(s)" class="min-w-0">{{ textoRestante(s) }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <div class="flex-1 h-1 rounded-full bg-white/[0.08] overflow-hidden">
+                            <div [class]="'h-full rounded-full transition-all duration-300 ' + claseBarraSistema(s)" [style.width.%]="s.usadoPct"></div>
+                          </div>
+                          <span class="font-mono text-[10px] text-stone-500 tabular-nums shrink-0"
+                            [attr.title]="'Próximo a los ' + formatearKm(s.kmObjetivo) + ' km'"
+                            [attr.aria-label]="'Próximo a los ' + formatearKm(s.kmObjetivo) + ' km'">
+                            → {{ formatearKm(s.kmObjetivo) }} km
+                          </span>
+                        </div>
+                      }
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button type="button" (click)="abrirCambio(s.id)"
+                        class="min-h-[44px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-stone-200 text-xs font-bold transition cursor-pointer">
+                        Ya lo cambié
+                      </button>
+                      <button type="button" (click)="abrirKit(s.id)" [disabled]="!vehiculoActivo()"
+                        [class]="'min-h-[44px] px-4 rounded-full text-xs font-extrabold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ' + claseBotonKit(s)">
+                        Pedir kit →
+                      </button>
+                    </div>
+                  </article>
+                }
+              </div>
+
+              <p class="px-1 text-[10px] font-mono text-stone-500 leading-relaxed">
+                Los intervalos son de referencia. El mostrador confirma la pieza y el intervalo exacto para tu motor.
+              </p>
+            </section>
+            }
+
+            <!-- ACTIVIDAD REAL DEL VEHÍCULO ACTIVO -->
+            @if (vehiculoActivo(); as auto) {
+              <section class="appliance-card rounded-[1.5rem] p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-stone-400">Actividad del {{ auto.brand }} {{ auto.model }}</h2>
+                  <button type="button" (click)="irACotizacionesDesdeKit()" class="min-h-[44px] px-3 text-xs font-bold text-amber-300 hover:text-amber-200 transition cursor-pointer">Ver cotizaciones →</button>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                  <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 py-3.5">
+                    <div class="font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{{ solicitudesDelVehiculo(auto.id) }}</div>
+                    <div class="text-[11px] text-stone-400 mt-1.5">Solicitudes enviadas</div>
                   </div>
+                  <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 py-3.5">
+                    <div class="font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{{ respuestasDelVehiculo(auto.id) }}</div>
+                    <div class="text-[11px] text-stone-400 mt-1.5">Respuestas recibidas</div>
+                  </div>
+                  <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 py-3.5">
+                    <div class="font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{{ pedidosDelVehiculo(auto.id) }}</div>
+                    <div class="text-[11px] text-stone-400 mt-1.5">Pedidos generados</div>
+                  </div>
+                </div>
+                <p class="text-[10px] font-mono text-stone-500">El perfil preventivo se guarda en este navegador, por comprador.</p>
+              </section>
+            }
+
+            <!-- OTROS VEHÍCULOS DEL GARAJE (DATOS REALES) -->
+            @if (vehiculos().length > 1) {
+              <section class="space-y-2.5">
+                <h2 class="px-1 text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-stone-400">Otros vehículos</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  @for (v of vehiculos(); track v.id) {
+                    @if (v.id !== vehiculoActivo()?.id) {
+                      <article class="appliance-card rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                          <div class="text-sm font-bold text-white truncate">{{ v.brand }} {{ v.model }} <span class="text-stone-500 font-medium">{{ v.year }}</span></div>
+                          <div class="flex items-center gap-2 mt-1.5">
+                            <span class="plate-badge">{{ v.license_plate }}</span>
+                            <span class="text-[11px] font-mono text-stone-500">{{ solicitudesDelVehiculo(v.id) }} pedidos</span>
+                          </div>
+                        </div>
+                        <button type="button" (click)="filtrarPorVehiculo(v.id); tab.set('cotizaciones')"
+                          class="min-h-[44px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-bold text-stone-200 transition cursor-pointer shrink-0">
+                          Ver
+                        </button>
+                      </article>
+                    }
+                  }
                 </div>
               </section>
             }
@@ -1359,18 +2009,18 @@ type SolicitudConOfertas = SolicitudBackend & {
               </div>
               @if (vehiculos().length && mecanicos().length) {
                 <div class="flex flex-wrap items-center gap-3">
-                  <select #vehSel class="px-3 py-2 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white outline-none">
+                  <select #vehSel aria-label="Vehículo a autorizar" class="min-h-[44px] px-3 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white outline-none">
                     @for (v of vehiculos(); track v.id) {
                       <option [value]="v.id">{{ v.license_plate }} · {{ v.brand }} {{ v.model }}</option>
                     }
                   </select>
-                  <select #mecSel class="px-3 py-2 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white outline-none">
+                  <select #mecSel aria-label="Mecánico a autorizar" class="min-h-[44px] px-3 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white outline-none">
                     @for (m of mecanicos(); track m.id) {
                       <option [value]="m.id">{{ m.full_name }}{{ m.business_name ? ' (' + m.business_name + ')' : '' }}</option>
                     }
                   </select>
                   <button type="button" (click)="habilitarMecanico(vehSel.value, mecSel.value)"
-                    class="px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#171412] text-xs font-extrabold cursor-pointer transition">
+                    class="min-h-[44px] px-5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#171412] text-xs font-extrabold cursor-pointer transition">
                     Habilitar 72 hs
                   </button>
                 </div>
@@ -1384,7 +2034,7 @@ type SolicitudConOfertas = SolicitudBackend & {
                   <div class="text-xs font-mono text-stone-400">Vence {{ auth.expires_at | date:'dd/MM HH:mm' }}</div>
                 </div>
                 @if (auth.status === 'active') {
-                  <button type="button" (click)="revocarPermiso(auth.id)" class="px-4 py-2 rounded-full bg-rose-500/20 text-rose-200 border border-rose-500/40 text-xs font-bold cursor-pointer">
+                  <button type="button" (click)="revocarPermiso(auth.id)" class="min-h-[44px] px-4 rounded-full bg-rose-500/20 text-rose-200 border border-rose-500/40 text-xs font-bold cursor-pointer">
                     Revocar
                   </button>
                 }
@@ -1399,7 +2049,7 @@ type SolicitudConOfertas = SolicitudBackend & {
       <!-- SEGUIMIENTO EN VIVO: MAPA REAL DEL PEDIDO ACREDITADO              -->
       <!-- ════════════════════════════════════════════════════════════════ -->
       @if (seguimiento(); as seg) {
-        <div class="fixed inset-0 z-[90] overflow-y-auto" style="background:radial-gradient(120% 90% at 50% -10%, #DDA072 0%, #CE8E5E 45%, #BD7C4D 100%)">
+        <div class="fixed inset-0 z-[90] overflow-y-auto" style="background:radial-gradient(ellipse 90% 80% at 50% 10%, #24221E 0%, #1C1B18 55%, #151412 100%)">
           <div class="min-h-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
 
             <!-- Barra superior: volver + identificación -->
@@ -1446,7 +2096,7 @@ type SolicitudConOfertas = SolicitudBackend & {
                     </div>
                   </div>
                 </div>
-                <p class="text-[11px] font-mono text-[#4A3120] px-1 leading-relaxed">
+                <p class="text-[11px] font-mono text-stone-400 px-1 leading-relaxed">
                   Trayecto estimado por ruta (Ruta 2 / Ruta 3). La posición del repartidor avanza según el estado real de cada tramo del envío.
                 </p>
               </div>
@@ -1531,7 +2181,7 @@ type SolicitudConOfertas = SolicitudBackend & {
       <!-- CONFIRMACIÓN: COMPROBANTE ENVIADO (datos reales del pedido)       -->
       <!-- ════════════════════════════════════════════════════════════════ -->
       @if (checkoutConfirmado(); as co) {
-        <div class="fixed inset-0 z-[95] overflow-y-auto" style="background:radial-gradient(ellipse 95% 85% at 50% 20%, #DDA072 0%, #CE8E5E 50%, #BD7C4D 100%)">
+        <div class="fixed inset-0 z-[95] overflow-y-auto" style="background:radial-gradient(ellipse 90% 80% at 50% 10%, #24221E 0%, #1C1B18 55%, #151412 100%)">
 
           <!-- Header minimalista -->
           <header class="w-full px-4 sm:px-8 pt-6 pb-3">
@@ -1543,9 +2193,9 @@ type SolicitudConOfertas = SolicitudBackend & {
               </button>
               <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-[#171412] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
-                  <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-lg mix-blend-screen contrast-125 brightness-110" />
+                  <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
                 </div>
-                <span class="text-sm font-extrabold text-[#171412] tracking-tight">Toolbox Patagonia</span>
+                <span class="text-sm font-extrabold text-white tracking-tight">Hoy Repuestos</span>
               </div>
               @if (vehiculoActivo(); as auto) {
                 <div class="hidden sm:flex px-3.5 py-2 rounded-full bg-[#171412] border border-white/15 text-[11px] font-mono font-bold text-stone-200 shadow-md">
@@ -1577,8 +2227,8 @@ type SolicitudConOfertas = SolicitudBackend & {
               <div class="border-y border-white/10 py-6 space-y-4">
                 <div class="flex items-center justify-between gap-4">
                   <div class="flex items-center gap-4 min-w-0">
-                    @if (co.foto) {
-                      <img [src]="co.foto" [alt]="co.titulo" class="w-14 h-14 rounded-xl object-cover border border-white/15 shrink-0" />
+                    @if (co.fotos.length > 0) {
+                      <img [src]="co.fotos[0]" [alt]="co.titulo" (click)="abrirVisor(co.fotos, 0)" class="w-14 h-14 rounded-xl object-cover border border-white/15 shrink-0 cursor-zoom-in" />
                     } @else {
                       <div class="w-14 h-14 rounded-xl bg-white/10 border border-white/15 shrink-0 flex items-center justify-center text-xl">📦</div>
                     }
@@ -1651,12 +2301,6 @@ type SolicitudConOfertas = SolicitudBackend & {
                   <span>Ver estado en Transferencias</span>
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                 </button>
-                <!-- Seguimiento bloqueado hasta que el administrador apruebe la transferencia -->
-                <div class="w-full sm:w-auto min-h-[48px] py-4 px-6 rounded-2xl bg-white/[0.05] border border-dashed border-white/20 text-stone-400 font-bold text-base flex items-center justify-center gap-2 select-none"
-                  role="status" aria-disabled="true">
-                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                  <span>Seguimiento al aprobarse el pago</span>
-                </div>
               </div>
               <p class="text-center text-[11px] font-mono text-stone-400 leading-relaxed">
                 El mapa en vivo del repartidor se habilita cuando el administrador aprueba la transferencia.
@@ -1680,7 +2324,7 @@ type SolicitudConOfertas = SolicitudBackend & {
   <div class="md:hidden fixed inset-x-0 bottom-0 z-40 px-2.5 pb-2" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
     <nav class="max-w-md mx-auto rounded-full bg-[#121110]/95 backdrop-blur-xl border border-white/15 shadow-2xl px-1.5 pt-1.5 pb-1 flex items-center justify-between gap-0.5 text-white" aria-label="Navegación comprador">
       <button type="button" (click)="confirmandoEnvio.set(null); detalleMovilAbierto.set(false); tab.set('cotizaciones')"
-        class="flex-1 min-w-0 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
+        class="flex-1 min-w-0 py-1.5 min-h-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
         [class]="tab() === 'cotizaciones' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
         <span class="relative inline-flex mt-0.5">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"></path></svg>
@@ -1691,21 +2335,21 @@ type SolicitudConOfertas = SolicitudBackend & {
         <span class="text-[9.5px] leading-none whitespace-nowrap">Cotizar</span>
       </button>
 
-      <button type="button" (click)="confirmandoEnvio.set(null); tab.set('garage')"
-        class="flex-1 min-w-0 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
+      <button type="button" (click)="confirmandoEnvio.set(null); irAGaraje()"
+        class="flex-1 min-w-0 py-1.5 min-h-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
         [class]="tab() === 'garage' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
         <svg class="w-4 h-4 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11M4 11h16v6a1 1 0 01-1 1h-1a1 1 0 01-1-1v-1H7v1a1 1 0 01-1 1H5a1 1 0 01-1-1v-6z"></path></svg>
         <span class="text-[9.5px] leading-none whitespace-nowrap">Garaje</span>
       </button>
 
       <button type="button" (click)="irABuscar()"
-        class="px-3.5 py-1.5 rounded-full bg-amber-400 text-[#171412] font-extrabold flex flex-col items-center justify-center gap-0.5 shadow-lg cursor-pointer active:scale-95 transition shrink-0">
+        class="px-3.5 py-1.5 min-h-[44px] rounded-full bg-amber-400 text-[#171412] font-extrabold flex flex-col items-center justify-center gap-0.5 shadow-lg cursor-pointer active:scale-95 transition shrink-0">
         <span class="text-sm leading-none font-black">+</span>
         <span class="text-[9.5px] leading-none whitespace-nowrap">Solicitar</span>
       </button>
 
       <button type="button" (click)="confirmandoEnvio.set(null); tab.set('transferencias')"
-        class="flex-1 min-w-0 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
+        class="flex-1 min-w-0 py-1.5 min-h-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
         [class]="tab() === 'transferencias' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
         <span class="relative inline-flex mt-0.5">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
@@ -1717,7 +2361,7 @@ type SolicitudConOfertas = SolicitudBackend & {
       </button>
 
       <button type="button" (click)="confirmandoEnvio.set(null); tab.set('pedidos')"
-        class="flex-1 min-w-0 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
+        class="flex-1 min-w-0 py-1.5 min-h-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
         [class]="tab() === 'pedidos' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
         <span class="relative inline-flex mt-0.5">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"></path></svg>
@@ -1729,12 +2373,262 @@ type SolicitudConOfertas = SolicitudBackend & {
       </button>
     </nav>
   </div>
+
+  <!-- VISOR DE FOTO GRANDE (Steve Jobs UX: foco total con navegación) -->
+  @if (visorFotos(); as v) {
+    <div class="fixed inset-0 z-[100] flex flex-col bg-black/95 backdrop-blur-sm overflow-hidden animate-in fade-in duration-200">
+      <div class="flex items-center justify-between p-4 sm:p-6 text-white">
+        <div class="min-w-0">
+          <div class="text-[11px] font-mono uppercase tracking-widest text-amber-400 font-black">Vista de inspección real</div>
+          <div class="text-sm font-bold truncate">Confirmá los detalles antes de pagar · {{ v.index + 1 }} de {{ v.urls.length }}</div>
+        </div>
+        <button type="button" (click)="visorFotos.set(null)"
+          class="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition cursor-pointer"
+          aria-label="Cerrar vista de foto">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 relative flex items-center justify-center p-4 sm:p-10 group">
+        @if (v.urls.length > 1) {
+          <button type="button" (click)="retrocederFoto()" 
+            class="absolute left-4 z-10 w-12 h-12 rounded-full bg-black/20 hover:bg-black/50 border border-white/10 flex items-center justify-center text-white transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button type="button" (click)="avanzarFoto()" 
+            class="absolute right-4 z-10 w-12 h-12 rounded-full bg-black/20 hover:bg-black/50 border border-white/10 flex items-center justify-center text-white transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        }
+        
+        <img [src]="v.urls[v.index]" alt="Foto ampliada del repuesto" 
+             class="max-w-full max-h-full object-contain rounded-2xl shadow-[0_0_80px_rgba(0,0,0,0.8)] border border-white/5 animate-in zoom-in-95 duration-300" />
+      </div>
+
+      <div class="p-6 bg-gradient-to-t from-black to-transparent flex flex-col items-center gap-6">
+        @if (v.urls.length > 1) {
+          <div class="flex items-center gap-2.5 overflow-x-auto max-w-full px-4 pb-2 no-scrollbar">
+            @for (url of v.urls; track url; let idx = $index) {
+              <button type="button" (click)="visorFotos.set({ urls: v.urls, index: idx })"
+                class="relative w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all"
+                [class.border-amber-400]="idx === v.index" [class.border-white/10]="idx !== v.index"
+                [class.opacity-50]="idx !== v.index" [class.scale-90]="idx !== v.index">
+                <img [src]="url" alt="Miniatura" class="w-full h-full object-cover" />
+              </button>
+            }
+          </div>
+        }
+        <p class="text-[11px] font-mono text-stone-500 uppercase tracking-widest">
+          Esta es la foto real del mostrador del vendedor
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL ODÓMETRO (dato real cargado por el comprador) -->
+  @if (kmModalAbierto()) {
+    <div class="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5"
+      (click)="kmModalAbierto.set(false)" role="presentation">
+      <section class="w-full max-w-md appliance-card rounded-[1.5rem] p-5 sm:p-6 space-y-4 my-auto" role="dialog" aria-modal="true" aria-labelledby="km-modal-title"
+        (click)="$event.stopPropagation()">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#F5C542]">Odómetro</div>
+            <h3 id="km-modal-title" class="text-lg font-extrabold text-white mt-0.5">Actualizar kilometraje</h3>
+          </div>
+          <button type="button" (click)="kmModalAbierto.set(false)" aria-label="Cerrar"
+            class="w-11 h-11 -mr-1 flex items-center justify-center rounded-full bg-white/[0.06] text-stone-300 hover:text-white cursor-pointer">✕</button>
+        </div>
+        <div class="space-y-2">
+          <label for="km-actual" class="block text-xs font-medium text-stone-300">Escribí el número que ves en el tablero:</label>
+          <input id="km-actual" type="number" inputmode="numeric" min="0" [value]="kmInput()" (input)="kmInput.set($any($event.target).value)"
+            class="w-full min-h-[52px] px-4 rounded-2xl bg-[#0B0A09] border border-white/20 focus:border-[#F5C542] font-mono text-xl font-extrabold text-white text-center outline-none" />
+        </div>
+        <button type="button" (click)="guardarKm()" [disabled]="kmInput() === ''"
+          class="w-full min-h-[52px] rounded-full bg-[#F5C542] hover:bg-[#E5B842] disabled:opacity-40 text-[#171412] text-sm font-extrabold transition cursor-pointer">
+          Guardar kilometraje
+        </button>
+      </section>
+    </div>
+  }
+
+  <!-- MODAL PERFIL PREVENTIVO: 3 PREGUNTAS (TYPEFORM) -->
+  @if (perfilSvc.abierto()) {
+    <div class="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      (click)="cerrarWizard()" role="presentation">
+      <section class="w-full max-w-md appliance-card rounded-[1.5rem] p-5 sm:p-6 space-y-5 my-auto" role="dialog" aria-modal="true" aria-labelledby="wizard-title"
+        (click)="$event.stopPropagation()">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-[11px] font-mono font-bold tracking-[0.12em] uppercase text-[#F5C542]">Pregunta {{ wizardPaso() }} de 3</span>
+          <button type="button" (click)="cerrarWizard()" aria-label="Cerrar"
+            class="w-11 h-11 -mr-1 flex items-center justify-center rounded-full bg-white/[0.06] text-stone-300 hover:text-white cursor-pointer">✕</button>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div class="h-full bg-[#F5C542] transition-all duration-200" [style.width.%]="wizardPaso() * 33.3"></div>
+        </div>
+
+        @if (wizardPaso() === 1) {
+          <div class="space-y-4">
+            <h3 id="wizard-title" class="text-lg font-extrabold text-white leading-snug">¿Cuántos kilómetros tiene hoy tu {{ vehiculoActivo()?.model || 'auto' }}?</h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              @for (r of rangosKm; track r.etiqueta) {
+                <button type="button" (click)="perfilSvc.setKm(r.km)"
+                  [class]="rangoSeleccionado(r.km) ? 'min-h-[48px] p-3 rounded-2xl bg-[#F5C542]/15 border border-[#F5C542] text-sm font-mono font-bold text-[#F5C542] cursor-pointer' : 'min-h-[48px] p-3 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-[#F5C542]/60 text-sm font-mono font-bold text-white cursor-pointer transition'">
+                  {{ r.etiqueta }}
+                </button>
+              }
+            </div>
+            <div class="space-y-2">
+              <label for="wizard-km" class="block text-xs font-medium text-stone-300">O escribí el número exacto:</label>
+              <input id="wizard-km" type="number" inputmode="numeric" min="0" [value]="perfilSvc.draft().km"
+                (input)="perfilSvc.setKm($any($event.target).value)"
+                class="w-full min-h-[52px] px-4 rounded-2xl bg-[#0B0A09] border border-white/20 focus:border-[#F5C542] font-mono text-xl font-extrabold text-white text-center outline-none" />
+            </div>
+          </div>
+        }
+
+        @if (wizardPaso() === 2) {
+          <div class="space-y-4">
+            <h3 class="text-lg font-extrabold text-white leading-snug">¿Cuándo fue el último cambio de aceite y filtros?</h3>
+            <div class="space-y-2">
+              @for (p of periodosService; track p.valor) {
+                <button type="button" (click)="perfilSvc.setPeriodo(p.valor)"
+                  [class]="perfilSvc.draft().periodo === p.valor ? 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-[#F5C542]/15 border border-[#F5C542] text-sm font-semibold text-[#F5C542] cursor-pointer' : 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-[#F5C542]/60 text-sm font-semibold text-white cursor-pointer transition'">
+                  {{ p.etiqueta }}
+                </button>
+              }
+            </div>
+            <div class="space-y-2">
+              <label for="wizard-service" class="block text-xs font-medium text-stone-300">Si lo sabés, a qué kilometraje:</label>
+              <input id="wizard-service" type="number" inputmode="numeric" min="0" placeholder="Opcional" [value]="perfilSvc.draft().service"
+                (input)="perfilSvc.setService($any($event.target).value)"
+                class="w-full min-h-[52px] px-4 rounded-2xl bg-[#0B0A09] border border-white/20 focus:border-[#F5C542] font-mono text-lg font-bold text-white text-center outline-none placeholder:text-stone-600" />
+            </div>
+          </div>
+        }
+
+        @if (wizardPaso() === 3) {
+          <div class="space-y-4">
+            <h3 class="text-lg font-extrabold text-white leading-snug">¿Cómo usás el auto la mayor parte del tiempo?</h3>
+            <div class="space-y-2">
+              @for (u of usosVehiculo; track u.valor) {
+                <button type="button" (click)="perfilSvc.setUso(u.valor)"
+                  [class]="perfilSvc.draft().uso === u.valor ? 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-[#F5C542]/15 border border-[#F5C542] text-sm font-semibold text-[#F5C542] cursor-pointer' : 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-[#F5C542]/60 text-sm font-semibold text-white cursor-pointer transition'">
+                  {{ u.etiqueta }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (wizardError()) {
+          <p class="text-xs font-medium text-rose-300" role="alert">{{ wizardError() }}</p>
+        }
+
+        <div class="flex items-center gap-2 pt-1">
+          @if (wizardPaso() > 1) {
+            <button type="button" (click)="wizardAtras()"
+              class="min-h-[48px] px-4 rounded-full bg-white/[0.06] border border-white/10 text-stone-300 text-xs font-bold transition cursor-pointer">
+              Atrás
+            </button>
+          }
+          <button type="button" (click)="wizardSiguiente()"
+            class="flex-1 min-h-[48px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-sm font-extrabold transition cursor-pointer">
+            {{ wizardPaso() === 3 ? 'Guardar perfil' : 'Siguiente' }}
+          </button>
+        </div>
+        <p class="text-[10px] font-mono text-stone-500">Se guarda en este navegador. No se envía al mostrador hasta que pidas un kit.</p>
+      </section>
+    </div>
+  }
+
+  <!-- MODAL "YA LO CAMBIÉ" -->
+  @if (cambioSistema(); as sistema) {
+    <div class="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5"
+      (click)="cambioSistema.set(null)" role="presentation">
+      <section class="w-full max-w-md appliance-card rounded-[1.5rem] p-5 sm:p-6 space-y-4 my-auto" role="dialog" aria-modal="true" aria-labelledby="cambio-title"
+        (click)="$event.stopPropagation()">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-emerald-400">Reiniciar contador</div>
+            <h3 id="cambio-title" class="text-lg font-extrabold text-white mt-0.5">
+              {{ nombreSistema(sistema) }}
+            </h3>
+          </div>
+          <button type="button" (click)="cambioSistema.set(null)" aria-label="Cerrar"
+            class="w-11 h-11 -mr-1 flex items-center justify-center rounded-full bg-white/[0.06] text-stone-300 hover:text-white cursor-pointer">✕</button>
+        </div>
+        <div class="space-y-2">
+          <label for="cambio-km" class="block text-xs font-medium text-stone-300">¿A qué kilometraje lo cambiaste?</label>
+          <input id="cambio-km" type="number" inputmode="numeric" min="0" [value]="cambioKm()" (input)="cambioKm.set($any($event.target).value)"
+            class="w-full min-h-[52px] px-4 rounded-2xl bg-[#0B0A09] border border-white/20 focus:border-emerald-400 font-mono text-xl font-extrabold text-white text-center outline-none" />
+        </div>
+        <button type="button" (click)="confirmarCambio()" [disabled]="cambioKm() === ''"
+          class="w-full min-h-[52px] rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-[#0B1712] text-sm font-extrabold transition cursor-pointer">
+          Sí, reiniciar seguimiento →
+        </button>
+      </section>
+    </div>
+  }
+
+  <!-- MODAL KIT: PEDIDO REAL A MOSTRADORES -->
+  @if (kitDe(kitSistema()); as kit) {
+    <div class="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      (click)="cerrarKit()" role="presentation">
+      <section class="w-full max-w-md appliance-card rounded-[1.5rem] p-5 sm:p-6 space-y-4 my-auto" role="dialog" aria-modal="true" aria-labelledby="kit-title"
+        (click)="$event.stopPropagation()">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#F5C542]">Pedido a mostradores · {{ vehiculoActivo()?.brand }} {{ vehiculoActivo()?.model }}</div>
+            <h3 id="kit-title" class="text-lg font-extrabold text-white mt-0.5">{{ kit.titulo }}</h3>
+          </div>
+          <button type="button" (click)="cerrarKit()" aria-label="Cerrar"
+            class="w-11 h-11 -mr-1 flex items-center justify-center rounded-full bg-white/[0.06] text-stone-300 hover:text-white cursor-pointer">✕</button>
+        </div>
+
+        @if (kitEnviado()) {
+          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4 space-y-1.5">
+            <p class="text-sm font-bold text-emerald-300">Pedido enviado</p>
+            <p class="text-xs text-stone-300 leading-relaxed">Los mostradores de Trelew van a responder con precio, stock y foto en Cotizaciones.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button type="button" (click)="irACotizacionesDesdeKit()"
+              class="flex-1 min-h-[48px] rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-sm font-extrabold transition cursor-pointer">
+              Ver cotizaciones →
+            </button>
+            <button type="button" (click)="cerrarKit()"
+              class="min-h-[48px] px-4 rounded-full bg-white/[0.06] border border-white/10 text-stone-300 text-xs font-bold transition cursor-pointer">
+              Cerrar
+            </button>
+          </div>
+        } @else {
+          <div class="rounded-2xl bg-[#0B0A09] border border-white/10 p-4 space-y-2">
+            @for (item of kit.items; track item) {
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="text-stone-200">• {{ item }}</span>
+                <span class="text-stone-500 font-medium shrink-0">A cotizar</span>
+              </div>
+            }
+          </div>
+          <p class="text-[11px] text-stone-400 leading-relaxed">No es una compra: enviás la lista y cada mostrador responde con precio y stock real.</p>
+          @if (kitError()) {
+            <p class="text-xs font-medium text-rose-300" role="alert">{{ kitError() }}</p>
+          }
+          <button type="button" (click)="enviarKit()" [disabled]="enviandoKit()"
+            class="w-full min-h-[52px] rounded-full bg-[#F5C542] hover:bg-[#E5B842] disabled:opacity-50 text-[#171412] text-sm font-extrabold transition cursor-pointer">
+            {{ enviandoKit() ? 'Enviando…' : 'Enviar pedido a mostradores de Trelew →' }}
+          </button>
+        }
+      </section>
+    </div>
+  }
   `,
 })
 export class CompradorPanelComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
+  readonly perfilSvc = inject(PerfilPreventivoService);
   private desuscribir?: () => void;
   private tick?: ReturnType<typeof setInterval>;
   private refresco?: ReturnType<typeof setInterval>;
@@ -1761,6 +2655,61 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   cargando = signal(false);
   aceptandoId = signal<string | null>(null);
   mensaje = signal<string | null>(null);
+  // El garaje llega aparte de las cotizaciones: sin este flag el estado vacío
+  // aparece durante la carga inicial y parece que el comprador no tiene auto.
+  garajeCargado = signal(false);
+  garajeError = signal(false);
+
+  // ── MI GARAJE: perfil preventivo, odómetro y kits ──────────────────────────
+  readonly periodosService = PERIODOS_SERVICE;
+  readonly usosVehiculo = USOS;
+  readonly rangosKm = RANGOS_KM;
+
+  wizardPaso = signal(1);
+  wizardError = signal('');
+  kmModalAbierto = signal(false);
+  kmInput = signal('');
+  cambioSistema = signal<SistemaMantenimiento | null>(null);
+  cambioKm = signal('');
+  kitSistema = signal<SistemaMantenimiento | null>(null);
+  enviandoKit = signal(false);
+  kitEnviado = signal(false);
+  kitError = signal('');
+
+  // ── NOTIFICACIONES AL COMPRADOR (pago acreditado: mañana/tarde, rechazos) ──
+  notificaciones = signal<NotificacionBackend[]>([]);
+  notifAbierta = signal(false);
+  notifToast = signal<NotificacionBackend | null>(null);
+  visorFotos = signal<{ urls: string[], index: number } | null>(null);
+
+  abrirVisor(urls: string[], index: number): void {
+    if (urls.length === 0) return;
+    this.visorFotos.set({ urls, index });
+  }
+
+  retrocederFoto(): void {
+    const v = this.visorFotos();
+    if (!v) return;
+    const nuevoIndex = (v.index - 1 + v.urls.length) % v.urls.length;
+    this.visorFotos.set({ ...v, index: nuevoIndex });
+  }
+
+  avanzarFoto(): void {
+    const v = this.visorFotos();
+    if (!v) return;
+    const nuevoIndex = (v.index + 1) % v.urls.length;
+    this.visorFotos.set({ ...v, index: nuevoIndex });
+  }
+  /** Ids leídos: el estado de lectura vive en local, por comprador. */
+  private leidasNotif = signal<Set<string>>(new Set());
+  notifNoLeidas = computed(() => {
+    const leidas = this.leidasNotif();
+    return this.notificaciones().filter(n => !leidas.has(n.id)).length;
+  });
+  /** Vistas ya conocidas: sólo las NOTIFICACIONES NUEVAS disparan el toast. */
+  private notifConocidas = new Set<string>();
+  private primeraCargaNotif = true;
+  private toastTimer?: ReturnType<typeof setTimeout>;
 
   // Pago
   abriendoId = signal<string | null>(null);
@@ -1852,11 +2801,6 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     return [...list].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   });
 
-  otroAutoConRespuestas = computed(() => {
-    const activo = this.vehiculoActivo()?.id;
-    return this.solicitudes().find(s => s.vehicle_id !== activo && (s.cotizaciones?.length ?? 0) > 0) ?? null;
-  });
-
   solicitudDetalle = computed(() => {
     const id = this.solicitudDetalleId();
     const list = this.subVista() === 'accepted'
@@ -1867,6 +2811,143 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
 
   pedidosPendientes = computed(() => this.pedidos().filter(p => p.status !== 'paid' && p.status !== 'delivered'));
   pedidosAcreditados = computed(() => this.pedidos().filter(p => p.status === 'paid' || p.status === 'delivered'));
+
+  // ── MIS PEDIDOS: filtros por estado real de la orden ──────────────────────
+  filtroPedido = signal<'all' | 'pending' | 'active' | 'delivered'>('all');
+  pedidoDetalleId = signal<string | null>(null);
+
+  /** Pedidos del vehículo elegido en el garaje, más nuevos primero. */
+  pedidosBase = computed(() => {
+    const v = this.filtroVehiculoId();
+    const base = v === 'all'
+      ? this.pedidos()
+      : this.pedidos().filter(p => this.solicitudDePedido(p)?.vehicle_id === v);
+    return [...base].sort((a, b) =>
+      new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime());
+  });
+
+  /** Por confirmar = falta transferir o comprobante sin aprobar. */
+  tipoPedido(p: PedidoBackend): 'pending' | 'active' | 'delivered' {
+    if (p.status === 'delivered') return 'delivered';
+    return this.estadoTransferencia(p) === 'verified' ? 'active' : 'pending';
+  }
+
+  conteoPedido(tipo: 'all' | 'pending' | 'active' | 'delivered'): number {
+    if (tipo === 'all') return this.pedidosBase().length;
+    return this.pedidosBase().filter(p => this.tipoPedido(p) === tipo).length;
+  }
+
+  pedidosVisibles = computed(() => {
+    const f = this.filtroPedido();
+    return f === 'all' ? this.pedidosBase() : this.pedidosBase().filter(p => this.tipoPedido(p) === f);
+  });
+
+  /** La lista arranca con las más recientes; el resto se despliega a pedido. */
+  limitePedidos = signal(8);
+
+  pedidosListados = computed(() => this.pedidosVisibles().slice(0, this.limitePedidos()));
+
+  pedidosRestantes = computed(() =>
+    Math.max(0, this.pedidosVisibles().length - this.pedidosListados().length),
+  );
+
+  cambiarFiltroPedido(f: 'all' | 'pending' | 'active' | 'delivered'): void {
+    this.filtroPedido.set(f);
+    this.limitePedidos.set(8);
+    this.pedidoDetalleId.set(null);
+  }
+
+  mostrarMasPedidos(): void {
+    this.limitePedidos.set(this.pedidosVisibles().length);
+  }
+
+  mostrarMenosPedidos(): void {
+    this.limitePedidos.set(8);
+  }
+
+  /** Órdenes aceptadas que todavía esperan el comprobante del comprador. */
+  pedidosFaltaTransferir = computed(() =>
+    this.pedidosBase().filter(p => this.estadoTransferencia(p) === 'accepted'),
+  );
+
+  alternarDetallePedido(id: string): void {
+    this.pedidoDetalleId.set(this.pedidoDetalleId() === id ? null : id);
+  }
+
+  /** Badge de estado con los datos reales del circuito de pago. */
+  etiquetaEstadoPedido(p: PedidoBackend): { texto: string; clase: string; textoClase: string } {
+    if (p.status === 'delivered') {
+      return { texto: 'Entregado', clase: 'bg-white/[0.07] text-stone-300 border border-white/10', textoClase: 'text-stone-300' };
+    }
+    const e = this.estadoTransferencia(p);
+    if (e === 'accepted') {
+      return { texto: 'Pendiente de pago', clase: 'bg-amber-400/15 text-amber-300 border border-amber-400/30', textoClase: 'text-amber-300' };
+    }
+    if (e === 'checking') {
+      return p.latest_proof_status === 'rejected'
+        ? { texto: 'Comprobante rechazado', clase: 'bg-rose-500/15 text-rose-300 border border-rose-400/30', textoClase: 'text-rose-300' }
+        : { texto: 'Comprobante en revisión', clase: 'bg-sky-500/15 text-sky-300 border border-sky-400/30', textoClase: 'text-sky-300' };
+    }
+    return { texto: 'En curso · Pago aprobado', clase: 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30', textoClase: 'text-emerald-300' };
+  }
+
+  /** Estado corto para las celdas del detalle (sin truncar la etiqueta larga). */
+  etiquetaEstadoCorto(p: PedidoBackend): string {
+    if (p.status === 'delivered') return 'Entregado';
+    const e = this.estadoTransferencia(p);
+    if (e === 'accepted') return 'Pendiente';
+    if (e === 'checking') return p.latest_proof_status === 'rejected' ? 'Rechazado' : 'En revisión';
+    return 'Pago aprobado';
+  }
+
+  /** Fecha real de la orden, compacta para la fila. */
+  fechaPedido(p: PedidoBackend): string {
+    if (!p.created_at) return 'Sin fecha';
+    const d = new Date(p.created_at);
+    if (isNaN(d.getTime())) return 'Sin fecha';
+    const dias = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+    if (dias <= 0) return `Hoy · ${this.fmtHora(p.created_at)}`;
+    if (dias === 1) return `Ayer · ${this.fmtHora(p.created_at)}`;
+    if (dias < 7) return `Hace ${dias} días`;
+    return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
+  }
+
+  etiquetaAccionPedido(p: PedidoBackend): string {
+    if (this.tipoPedido(p) === 'delivered') return 'Ver detalle';
+    if (this.tipoPedido(p) === 'active') return 'Ver seguimiento';
+    const e = this.estadoTransferencia(p);
+    if (e === 'checking') return p.latest_proof_url ? 'Ver comprobante' : 'Ver detalle';
+    return p.latest_proof_status === 'rejected' ? 'Reenviar comprobante →' : 'Subir comprobante →';
+  }
+
+  accionPedidoClase(p: PedidoBackend): string {
+    const tipo = this.tipoPedido(p);
+    if (tipo === 'active') return 'bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-semibold hover:bg-emerald-500/25';
+    if (tipo === 'pending' && this.estadoTransferencia(p) !== 'checking') {
+      return 'bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] font-bold';
+    }
+    return 'bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-stone-200 font-semibold';
+  }
+
+  accionPedido(p: PedidoBackend): void {
+    const tipo = this.tipoPedido(p);
+    if (tipo === 'active') { this.abrirSeguimiento(p); return; }
+    if (tipo === 'delivered') { this.alternarDetallePedido(p.id); return; }
+    if (this.estadoTransferencia(p) === 'checking') {
+      if (p.latest_proof_url) { window.open(p.latest_proof_url, '_blank', 'noopener'); return; }
+      this.alternarDetallePedido(p.id);
+      return;
+    }
+    this.abrirPago(p);
+  }
+
+  /** Abre Mis pedidos y trae la próxima salida real para el banner. */
+  irAPedidos(): void {
+    this.confirmandoEnvio.set(null);
+    this.detalleMovilAbierto.set(false);
+    this.tab.set('pedidos');
+    this.cargarLogistica();
+  }
 
   // ── TRANSFERENCIAS (pagos por transferencia, datos reales de las órdenes) ──
   filtroTransferencia = signal<'all' | 'accepted' | 'checking' | 'verified'>('all');
@@ -1940,11 +3021,17 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   }
 
   /** Foto real: la de la cotización aceptada; si no, la foto de la solicitud. */
-  fotoTransferencia(p: PedidoBackend): string | null {
+  fotosTransferencia(p: PedidoBackend): string[] {
     const s = this.solicitudDePedido(p);
-    if (!s) return null;
+    if (!s) return [];
     const of = (s.cotizaciones ?? []).find(c => c.id === p.vendor_quote_id) ?? this.ofertaActivaDetalle(s);
-    return of?.item_photo_url || this.fotoSolicitud(s);
+    if (of?.item_photo_url) return this.fotosDeCotizacion(of.item_photo_url);
+    return this.fotosDeSolicitud(s);
+  }
+
+  fotoTransferencia(p: PedidoBackend): string | null {
+    const urls = this.fotosTransferencia(p);
+    return urls.length > 0 ? urls[0] : null;
   }
 
   vehiculoTransferencia(p: PedidoBackend): string | null {
@@ -2389,15 +3476,34 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   }[this.tab()]));
 
   subtituloTab = computed(() => ({
-    cotizaciones: 'Incluye respuestas de todos los autos de tu garaje.',
-    pedidos: 'Comprobantes pendientes y seguimiento de entregas.',
-    transferencias: 'Revisá tus pedidos aceptados, comprobantes en validación y pagos aprobados.',
-    garage: 'Tus vehículos guardados y mantenimiento preventivo.',
-    permisos: 'Controlá qué mecánico puede pedir cotizaciones por tu auto.',
+    cotizaciones: 'Respuestas de los mostradores, agrupadas por repuesto.',
+    pedidos: 'Comprobantes y entregas en curso.',
+    transferencias: 'Pagos, comprobantes y saldos.',
+    garage: this.subtituloGaraje(),
+    permisos: 'Mecánicos autorizados.',
   }[this.tab()]));
 
+  private subtituloGaraje(): string {
+    const v = this.vehiculoActivo();
+    return v ? `${v.brand} ${v.model} · ${v.license_plate}` : 'Tus vehículos guardados.';
+  }
+
   ngOnInit(): void {
+    this.leidasNotif.set(this.leerNotifLeidas());
+    // El perfil preventivo vive en localStorage por comprador: releerlo al
+    // entrar evita mostrar datos de una sesión anterior en el mismo navegador.
+    this.perfilSvc.sincronizar();
+    // Pintar de inmediato el último garaje real conocido evita la tarjeta
+    // vacía mientras responde el backend; la API actualiza en segundo plano.
+    const cache = this.leerGarajeCache();
+    if (cache.length) {
+      this.vehiculos.set(cache);
+      this.garajeCargado.set(true);
+    }
     this.recargar();
+    // Próxima salida real: se pide al entrar para que el banner de Mis pedidos
+    // no aparezca tarde por la cola de peticiones de la carga inicial.
+    this.cargarLogistica();
     this.tick = setInterval(() => this.ahora.set(Date.now()), 30_000);
     // Refresco periódico: aunque Supabase Realtime no entregue eventos al rol
     // anónimo, las respuestas de los mostradores aparecen sin recargar la página.
@@ -2412,6 +3518,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.tick) clearInterval(this.tick);
     if (this.refresco) clearInterval(this.refresco);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
     this.cerrarSeguimiento();
     this.desuscribir?.();
   }
@@ -2430,22 +3537,16 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
           arr.push(c);
           porSolicitud.set(c.parts_request_id, arr);
         }
-        this.solicitudes.set(solicitudes.map(s => ({
+        const conOfertas = solicitudes.map(s => ({
           ...s,
           cotizaciones: porSolicitud.get(s.id) ?? [],
-        })));
+        }));
+        this.solicitudes.set(conOfertas);
         this.cargando.set(false);
-        // El refresco automático sólo busca pedidos y cotizaciones. Las
-        // consultas del mecánico se cargan en la carga completa o al volver
-        // a entrar, para no repetir una llamada por pedido cada 15 s.
-        if (!silencioso) {
-          solicitudes.forEach(s => {
-            this.api.aclaraciones(s.id).subscribe({
-              next: acl => this.solicitudes.update(arr => arr.map(x => x.id === s.id ? { ...x, aclaraciones: acl } : x)),
-              error: () => {},
-            });
-          });
-        }
+        // Las consultas del mecánico sólo se muestran en las solicitudes en
+        // espera. Antes se pedían para las 40 (incluso aceptadas) de golpe,
+        // saturando el backend y demorando el garaje; ahora van de a 3.
+        if (!silencioso) this.cargarAclaracionesEnEspera(conOfertas);
       },
       error: () => this.cargando.set(false),
     });
@@ -2459,10 +3560,163 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
         },
         error: () => {},
       });
-      this.api.garaje(this.api.idComprador).subscribe({ next: v => this.vehiculos.set(v), error: () => {} });
       this.api.mecanicos().subscribe({ next: m => this.mecanicos.set(m), error: () => {} });
       this.api.autorizacionesMecanico({ ownerId: this.api.idComprador }).subscribe({ next: a => this.autorizaciones.set(a), error: () => {} });
     }
+    // El garaje no se refresca cada 15 s para no golpear la API, pero sí se
+    // reintenta mientras no haya datos: un fallo en la carga inicial dejaba
+    // la pestaña "Mi garaje" en blanco hasta recargar toda la página.
+    if (!silencioso || !this.garajeCargado() || this.garajeError()) {
+      this.cargarGaraje(silencioso ? 1 : 3);
+    }
+    // Notificaciones (pago acreditado / rechazo): siempre en silencio, con el
+    // refresco de 15 s y con cada evento realtime de `orders`.
+    this.cargarNotificaciones();
+  }
+
+  // ── GARAJE: caché local + reintentos ─────────────────────────────────────
+
+  /**
+   * Cache del último garaje real de este comprador. Permite mostrar el auto,
+   * el odómetro y los sistemas al instante mientras la API responde (o si el
+   * backend está frío/caído), sin inventar datos: es la última respuesta real.
+   */
+  private claveGarajeCache(): string {
+    return 'tb_garaje_' + (this.api.idComprador || 'demo');
+  }
+
+  private leerGarajeCache(): VehiculoBackend[] {
+    try {
+      const crudo = localStorage.getItem(this.claveGarajeCache());
+      if (!crudo) return [];
+      const lista = JSON.parse(crudo);
+      return Array.isArray(lista)
+        ? lista.filter(v => v && typeof v === 'object' && typeof v.id === 'string')
+        : [];
+    } catch { return []; }
+  }
+
+  private guardarGarajeCache(vehiculos: VehiculoBackend[]): void {
+    try { localStorage.setItem(this.claveGarajeCache(), JSON.stringify(vehiculos)); } catch { /* almacenamiento no disponible */ }
+  }
+
+  /** Abre "Mi garaje" y, si no hay datos o falló la última carga, reintenta. */
+  irAGaraje(): void {
+    this.tab.set('garage');
+    if (!this.garajeCargado() || this.garajeError()) this.cargarGaraje(3);
+  }
+
+  /** Reintento manual desde el aviso o el estado de error. */
+  recargarGaraje(): void {
+    this.garajeError.set(false);
+    this.cargarGaraje(3);
+  }
+
+  private cargarGaraje(reintentos = 1): void {
+    this.api.garaje(this.api.idComprador)
+      .pipe(timeout({ each: 10_000 }), retry({ count: Math.max(0, reintentos - 1), delay: 1_500 }))
+      .subscribe({
+        next: v => {
+          this.vehiculos.set(v);
+          this.guardarGarajeCache(v);
+          this.perfilSvc.setBaseCedula(v.length > 0);
+          this.garajeCargado.set(true);
+          this.garajeError.set(false);
+        },
+        error: () => {
+          // Con caché se siguen mostrando los últimos datos reales; sin caché
+          // se muestra el estado de error, nunca un garaje vacío falso.
+          this.garajeCargado.set(true);
+          this.garajeError.set(true);
+        },
+      });
+  }
+
+  // ── NOTIFICACIONES AL COMPRADOR ──
+
+  /** Carga las notificaciones del comprador desde event_outbox (vía backend). */
+  private cargarNotificaciones(): void {
+    this.api.notificacionesComprador(this.api.idComprador).subscribe({
+      next: lista => {
+        const nuevas = lista.filter(n => !this.notifConocidas.has(n.id));
+        // Sólo las llegadas DESPUÉS de abrir el panel levantan el toast:
+        // la primera carga no satura con avisos viejos.
+        if (!this.primeraCargaNotif) {
+          const sinLeer = nuevas.find(n => !this.leidasNotif().has(n.id));
+          if (sinLeer) this.mostrarToastNotif(sinLeer);
+        }
+        lista.forEach(n => this.notifConocidas.add(n.id));
+        this.primeraCargaNotif = false;
+        this.notificaciones.set(lista);
+      },
+      error: () => { /* silencioso: el panel funciona aunque falle el aviso */ },
+    });
+  }
+
+  alternarNotificaciones(): void {
+    const abierto = !this.notifAbierta();
+    this.notifAbierta.set(abierto);
+    if (abierto) this.marcarNotificacionesLeidas();
+  }
+
+  cerrarNotificaciones(): void {
+    this.notifAbierta.set(false);
+  }
+
+  /** Abrir la campana deja todo leído (estado local por comprador). */
+  marcarNotificacionesLeidas(): void {
+    const ids = new Set(this.leidasNotif());
+    this.notificaciones().forEach(n => ids.add(n.id));
+    this.leidasNotif.set(ids);
+    try {
+      localStorage.setItem(`toolbox-notif-leidas-${this.api.idComprador}`, JSON.stringify([...ids]));
+    } catch {
+      // Sin storage (modo privado): la lectura queda sólo en memoria.
+    }
+  }
+
+  private leerNotifLeidas(): Set<string> {
+    try {
+      const raw = localStorage.getItem(`toolbox-notif-leidas-${this.api.idComprador}`);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr.filter(x => typeof x === 'string') : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  private mostrarToastNotif(n: NotificacionBackend): void {
+    this.notifToast.set(n);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.notifToast.set(null), 12000);
+  }
+
+  /**
+   * Texto del aviso: cuando se acredita dice si el pedido entra en la salida
+   * DE LA MAÑANA o DE LA TARDE (según la hora de corte que le asignó la tanda).
+   */
+  mensajeNotificacion(n: NotificacionBackend): string {
+    const p = n.payload || {};
+    const pedido = p.orderId ? `#${p.orderId.slice(0, 8)}` : 'tu pedido';
+    if (n.topic === 'payment.verified') {
+      const ventana = p.window === 'morning'
+        ? 'la mañana (media mañana)'
+        : p.window === 'afternoon' ? 'la tarde (media tarde)' : 'la próxima salida';
+      const ciudad = p.city ? ` de ${p.city}` : '';
+      const sale = p.dispatchAt ? ` (sale el ${this.fechaCorta(p.dispatchAt)})` : '';
+      return `Pago acreditado — el pedido ${pedido} entra en la salida de ${ventana}${ciudad}${sale}.`;
+    }
+    if (n.topic === 'payment.rejected') {
+      const motivo = p.reason ? `: ${p.reason}` : '';
+      return `Comprobante rechazado${motivo} — podés volver a cargarlo en el pedido ${pedido}.`;
+    }
+    return `Actualización del pedido ${pedido}.`;
+  }
+
+  private fechaCorta(iso: string): string {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
 
   nombreVehiculo(vehicleId: string): string {
@@ -2475,24 +3729,28 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     return s.items[0]?.part_name || 'Repuesto solicitado';
   }
 
+  fotosDeSolicitud(s: SolicitudBackend | null): string[] {
+    if (!s) return [];
+    const urls: string[] = [];
+    s.items.forEach(it => {
+      if (it.sample_photo_url) {
+        it.sample_photo_url.split(',').forEach(u => {
+          const trimmed = u.trim();
+          if (trimmed) urls.push(trimmed);
+        });
+      }
+    });
+    return urls;
+  }
+
   fotoSolicitud(s: SolicitudBackend): string {
-    const u = s.items.find(i => i.sample_photo_url)?.sample_photo_url;
-    if (u) return u;
+    const urls = this.fotosDeSolicitud(s);
+    if (urls.length > 0) return urls[0];
     const n = this.tituloSolicitud(s).toLowerCase();
     if (n.includes('filtro')) return '/img/vendedor-filtro.jpg';
     if (n.includes('disco')) return '/img/vendedor-discos.jpg';
     if (n.includes('kit') || n.includes('distribuci')) return '/img/vendedor-kit.jpg';
     return '/img/vendedor-pastillas.jpg';
-  }
-
-  abrirPrimeraRespuesta(): void {
-    const first = this.solicitudesConRespuesta()[0];
-    if (first) {
-      this.solicitudDetalleId.set(first.id);
-      const aceptada = (first.cotizaciones ?? []).find(c => c.status === 'ACCEPTED');
-      this.cotizacionElegidaId.set(aceptada?.id ?? this.cotizacionesOrdenadas(first)[0]?.id ?? null);
-    }
-    this.subVista.set('responses');
   }
 
   abrirRespuestasDe(s: SolicitudConOfertas): void {
@@ -2502,6 +3760,26 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     this.tab.set('cotizaciones');
     this.subVista.set(aceptada ? 'accepted' : 'requests');
     this.detalleMovilAbierto.set(true);
+  }
+
+  /**
+   * Aclaraciones del mecánico de las solicitudes en espera (donde se muestran).
+   * Se piden de a 3 para no saturar el backend; las aceptadas no las usan.
+   */
+  private cargarAclaracionesEnEspera(lista: SolicitudConOfertas[]): void {
+    const ids = lista
+      .filter(s => (s.cotizaciones?.length ?? 0) === 0)
+      .map(s => s.id);
+    if (!ids.length) return;
+    from(ids).pipe(
+      mergeMap(id => this.api.aclaraciones(id).pipe(
+        map(acl => ({ id, acl })),
+        catchError(() => of({ id, acl: [] as AclaracionBackend[] })),
+      ), 3),
+    ).subscribe(({ id, acl }) => {
+      if (!acl.length) return;
+      this.solicitudes.update(arr => arr.map(x => x.id === id ? { ...x, aclaraciones: acl } : x));
+    });
   }
 
   tieneAceptada(s: SolicitudConOfertas): boolean {
@@ -2532,12 +3810,42 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     return this.mejorOferta(s)?.total_amount ?? 0;
   }
 
+  /** Precio más alto entre las respuestas: para mostrar el rango $ min – $ max. */
+  precioMaximo(s: SolicitudConOfertas): number {
+    return (s.cotizaciones ?? []).reduce((max, c) => Math.max(max, c.total_amount), 0);
+  }
+
+  /** Historial de cotizaciones de un repuesto: más nuevas primero. */
+  cotizacionesHistorial(s: SolicitudConOfertas): CotizacionBackend[] {
+    return [...(s.cotizaciones ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }
+
+  historialPedidoId = signal<string | null>(null);
+
+  alternarHistorial(orderId: string): void {
+    this.historialPedidoId.set(this.historialPedidoId() === orderId ? null : orderId);
+  }
+
+  /** Chips del garaje: cuántas respuestas tiene cada vehículo. */
+  conteoVehiculo(vehicleId: string): number {
+    return this.solicitudes().filter(s => s.vehicle_id === vehicleId).length;
+  }
+
+  /** Filtrar el listado por un vehículo del garaje (sidebar o select). */
+  filtrarPorVehiculo(vehicleId: string): void {
+    this.filtroVehiculoId.set(vehicleId);
+    this.tab.set('cotizaciones');
+    this.subVista.set('requests');
+    this.solicitudDetalleId.set(null);
+    this.detalleMovilAbierto.set(false);
+  }
+
   confirmandoEnvio = signal<{ solicitud: SolicitudConOfertas; oferta: CotizacionBackend } | null>(null);
   /** Pantalla "¡Listo! Recibimos tu comprobante" con los datos reales del envío. */
   checkoutConfirmado = signal<{
     orden: PedidoBackend;
     titulo: string;
-    foto: string | null;
+    fotos: string[];
     detalle: string;
     archivo: string;
     monto: number;
@@ -2652,7 +3960,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
             this.checkoutConfirmado.set({
               orden,
               titulo: env ? this.tituloSolicitud(env.solicitud) : `Pedido #TB-${orden.id.slice(0, 4).toUpperCase()}`,
-              foto: env ? env.oferta.item_photo_url || this.fotoSolicitud(env.solicitud) : null,
+              fotos: env ? (env.oferta.item_photo_url ? this.fotosDeCotizacion(env.oferta.item_photo_url) : this.fotosDeSolicitud(env.solicitud)) : [],
               detalle: env
                 ? [this.marcaLimpia(env.oferta.part_brand) || 'Repuesto compatible', this.nombreVehiculo(env.solicitud.vehicle_id)].join(' · ')
                 : this.ciudadPago(),
@@ -2897,6 +4205,216 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     });
   }
 
+  // ── MI GARAJE ─────────────────────────────────────────────────────────────
+
+  formatearKm(n: number | null | undefined): string {
+    return n == null ? '—' : Math.round(n).toLocaleString('es-AR');
+  }
+
+  etiquetaPeriodo(valor: string | null | undefined): string {
+    return PERIODOS_SERVICE.find(p => p.valor === valor)?.etiqueta ?? '';
+  }
+
+  fotoVehiculo(v: VehiculoBackend): string | null {
+    const modelo = `${v.brand} ${v.model}`.toLowerCase();
+    if (modelo.includes('passat')) return '/img/veh-passat.jpg';
+    if (modelo.includes('ranger')) return '/img/veh-ranger.jpg';
+    if (modelo.includes('hilux')) return '/img/veh-hilux.jpg';
+    return null;
+  }
+
+  abrirWizard(): void {
+    this.wizardPaso.set(1);
+    this.wizardError.set('');
+    this.perfilSvc.abrir();
+  }
+
+  rangoSeleccionado(km: number): boolean {
+    return Number(this.perfilSvc.draft().km) === km;
+  }
+
+  cerrarWizard(): void {
+    this.perfilSvc.cerrar();
+  }
+
+  wizardAtras(): void {
+    this.wizardError.set('');
+    this.wizardPaso.update(p => Math.max(1, p - 1));
+  }
+
+  wizardSiguiente(): void {
+    const paso = this.wizardPaso();
+    const d = this.perfilSvc.draft();
+    this.wizardError.set('');
+    if (paso === 1) {
+      const km = Number(d.km);
+      if (d.km === '' || !Number.isFinite(km) || km < 0) {
+        this.wizardError.set('Ingresá el kilometraje actual o elegí un rango.');
+        return;
+      }
+      this.wizardPaso.set(2);
+      return;
+    }
+    if (paso === 2) {
+      if (!d.periodo && d.service === '') {
+        this.wizardError.set('Indicá cuándo fue el último service.');
+        return;
+      }
+      this.wizardPaso.set(3);
+      return;
+    }
+    this.guardarPerfil();
+  }
+
+  guardarPerfil(): void {
+    if (!this.perfilSvc.draftValido()) {
+      this.wizardError.set('Faltan datos: kilometraje, último service y uso habitual.');
+      return;
+    }
+    this.perfilSvc.guardar();
+    this.wizardPaso.set(1);
+  }
+
+  abrirKmModal(): void {
+    const km = this.perfilSvc.perfil().km;
+    this.kmInput.set(km != null ? String(km) : '');
+    this.kmModalAbierto.set(true);
+  }
+
+  guardarKm(): void {
+    const n = Number(this.kmInput());
+    if (this.kmInput() === '' || !Number.isFinite(n) || n < 0) return;
+    this.perfilSvc.actualizarKm(Math.round(n));
+    this.kmModalAbierto.set(false);
+  }
+
+  abrirCambio(sistema: SistemaMantenimiento): void {
+    const p = this.perfilSvc.perfil();
+    const referencia = p.ultimosCambios[sistema] ?? p.km;
+    this.cambioKm.set(referencia != null ? String(referencia) : '');
+    this.cambioSistema.set(sistema);
+  }
+
+  confirmarCambio(): void {
+    const sistema = this.cambioSistema();
+    const n = Number(this.cambioKm());
+    if (!sistema || this.cambioKm() === '' || !Number.isFinite(n) || n < 0) return;
+    this.perfilSvc.registrarCambio(sistema, Math.round(n));
+    this.cambioSistema.set(null);
+  }
+
+  abrirKit(sistema: SistemaMantenimiento): void {
+    this.kitSistema.set(sistema);
+    this.kitEnviado.set(false);
+    this.kitError.set('');
+    this.enviandoKit.set(false);
+  }
+
+  cerrarKit(): void {
+    this.kitSistema.set(null);
+    this.enviandoKit.set(false);
+  }
+
+  kitDe(sistema: SistemaMantenimiento | null): { titulo: string; items: string[] } | null {
+    return sistema ? KITS_MANTENIMIENTO[sistema] : null;
+  }
+
+  enviarKit(): void {
+    const sistema = this.kitSistema();
+    const auto = this.vehiculoActivo();
+    if (!sistema || !auto) return;
+    const kit = KITS_MANTENIMIENTO[sistema];
+    const detalle = `${kit.titulo} · ${auto.brand} ${auto.model} ${auto.year}`;
+    this.enviandoKit.set(true);
+    this.kitError.set('');
+    this.api.crearSolicitud({
+      customerId: this.api.idComprador,
+      vehicleId: auto.id,
+      urgencyLevel: 'STANDARD',
+      items: kit.items.map(partName => ({ partName, description: detalle, quantity: 1 })),
+    }).subscribe({
+      next: () => {
+        this.enviandoKit.set(false);
+        this.kitEnviado.set(true);
+        this.recargar();
+      },
+      error: () => {
+        this.enviandoKit.set(false);
+        this.kitError.set('No se pudo enviar el pedido. Probá de nuevo.');
+      },
+    });
+  }
+
+  irACotizacionesDesdeKit(): void {
+    this.cerrarKit();
+    this.tab.set('cotizaciones');
+    this.subVista.set('requests');
+  }
+
+  nombreSistema(id: SistemaMantenimiento): string {
+    return SISTEMAS_MANTENIMIENTO.find(s => s.id === id)?.nombre ?? '';
+  }
+
+  etiquetaSistema(s: SistemaEstado): string {
+    switch (s.estado) {
+      case 'vencido': return 'Vencido';
+      case 'proximo': return 'Próximo';
+      case 'ok': return 'Al día';
+      case 'sin-km': return 'Falta km';
+      default: return 'Sin registro';
+    }
+  }
+
+  claseBadgeSistema(s: SistemaEstado): string {
+    switch (s.estado) {
+      case 'vencido': return 'bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      case 'proximo': return 'bg-amber-400/15 text-amber-300 border border-amber-400/30';
+      case 'ok': return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      default: return 'bg-white/[0.05] text-stone-400 border border-white/10';
+    }
+  }
+
+  claseTextoRestante(s: SistemaEstado): string {
+    return s.estado === 'vencido' ? 'font-bold text-rose-300'
+      : s.estado === 'proximo' ? 'font-bold text-amber-300'
+      : 'font-bold text-emerald-400';
+  }
+
+  textoRestante(s: SistemaEstado): string {
+    if (s.restante == null) return '';
+    if (s.restante < 0) return `Vencido hace ${this.formatearKm(Math.abs(s.restante))} km`;
+    if (s.restante === 0) return 'Vence ahora';
+    return `Faltan ${this.formatearKm(s.restante)} km`;
+  }
+
+  claseBarraSistema(s: SistemaEstado): string {
+    return s.estado === 'vencido' ? 'bg-rose-400'
+      : s.estado === 'proximo' ? 'bg-amber-400'
+      : 'bg-emerald-400';
+  }
+
+  /** El mockup destaca en ámbar sólo los kits de sistemas que necesitan atención. */
+  claseBotonKit(s: SistemaEstado): string {
+    return s.estado === 'vencido' || s.estado === 'proximo'
+      ? 'bg-[#F5C542] hover:bg-[#E5B842] text-[#171412]'
+      : 'bg-white/[0.08] hover:bg-white/[0.14] text-stone-200';
+  }
+
+  solicitudesDelVehiculo(vehicleId: string): number {
+    return this.solicitudes().filter(s => s.vehicle_id === vehicleId).length;
+  }
+
+  respuestasDelVehiculo(vehicleId: string): number {
+    return this.solicitudes()
+      .filter(s => s.vehicle_id === vehicleId)
+      .reduce((total, s) => total + (s.cotizaciones?.length ?? 0), 0);
+  }
+
+  pedidosDelVehiculo(vehicleId: string): number {
+    const ids = new Set(this.solicitudes().filter(s => s.vehicle_id === vehicleId).map(s => s.id));
+    return this.pedidos().filter(p => ids.has(p.parts_request_id)).length;
+  }
+
   irABuscar(): void {
     this.router.navigate(['/que-necesitas']);
   }
@@ -2910,6 +4428,6 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
 
   fotosDeCotizacion(url: string | null): string[] {
     if (!url) return [];
-    return url.split(',');
+    return url.split(',').map(u => u.trim()).filter(Boolean);
   }
 }

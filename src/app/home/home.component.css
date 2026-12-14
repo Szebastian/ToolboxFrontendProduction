@@ -61,6 +61,25 @@
   transform: scale(0.98);
 }
 
+/* ── Landing pública: vitrina y monolito de 3 pasos ── */
+.studio-tile {
+  box-shadow: 0 28px 56px -18px rgba(24, 12, 6, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.studio-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 34px 64px -16px rgba(24, 12, 6, 0.64), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.home-monolith-bar {
+  background: #151311;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 32px 64px -20px rgba(24, 12, 5, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-tile { transition: none; }
+  .studio-tile:hover { transform: none; }
+}
+
 /* El dock móvil es global: ver styles.css (compartido por todas las rutas del comprador). */
 @media (min-width: 768px) {
   :host { padding-bottom: 0; }

@@ -197,10 +197,10 @@ type Sheet =
       <header class="flex items-center justify-between py-2 text-white max-w-md mx-auto mb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-2xl bg-stone-900 border border-amber-400/40 p-1.5 flex items-center justify-center shadow-md">
-            <img src="/logo.svg" alt="Toolbox Patagonia" class="w-full h-full object-contain" (error)="onImgFallback($event)">
+            <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain" (error)="onImgFallback($event)">
           </div>
           <div>
-            <h1 class="t-body font-black tracking-tight text-white uppercase drop-shadow-sm">Toolbox <span class="text-amber-400">Patagonia</span></h1>
+            <h1 class="t-body font-black tracking-tight text-white uppercase drop-shadow-sm">Hoy Repuestos</h1>
             <p class="t-micro text-stone-400 font-semibold">{{ vista() === 'garaje' ? 'Mi Garaje Digital' : 'Consola Comprador' }}</p>
           </div>
         </div>
@@ -1112,7 +1112,7 @@ type Sheet =
           <div class="flex items-center gap-3 p-3 rounded-2xl bg-emerald-500/[0.06] border border-emerald-500/25">
             <svg aria-hidden="true" class="w-6 h-6 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             <span class="min-w-0 flex-1">
-              <span class="t-body font-bold text-white block">Transferencia · Toolbox Patagonia</span>
+              <span class="t-body font-bold text-white block">Transferencia · Hoy Repuestos</span>
               <span class="t-micro text-stone-400 block truncate">CBU ····8795 · acreditada el {{ confirmadaEn() }}</span>
             </span>
             <span class="t-micro font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 rounded-full px-2 py-0.5 shrink-0">✓ Acreditado</span>
@@ -1439,7 +1439,7 @@ type Sheet =
                       <label class="flex items-center justify-between gap-3 p-2 min-h-[44px] rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer">
                         <span class="min-w-0">
                           <span class="t-body text-white font-bold block">Avisos en el panel</span>
-                          <span class="t-micro text-stone-400">Notificaciones dentro de Toolbox</span>
+                          <span class="t-micro text-stone-400">Notificaciones dentro de Hoy Repuestos</span>
                         </span>
                         <input type="checkbox" checked class="w-5 h-5 accent-[#F5C342] rounded shrink-0">
                       </label>

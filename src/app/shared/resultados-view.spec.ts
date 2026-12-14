@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { RepuestoCandidato } from '../../domain/models/repuesto';
 import { categoriaDe, filtrarYOrdenar, precioDe, proveedorDe } from './resultados-view';
 
-function pieza(id: string, nombre: string, precio: string, marca = 'Red Toolbox'): RepuestoCandidato {
+function pieza(id: string, nombre: string, precio: string, marca = 'Red Hoy Repuestos'): RepuestoCandidato {
   return {
-    id, nombre, descripcionTecnica: 'Cotizado en la red Toolbox', marca, numeroOem: undefined,
+    id, nombre, descripcionTecnica: 'Cotizado en la red Hoy Repuestos', marca, numeroOem: undefined,
     compatibilidad: [], stockLocal: true, precioRango: precio, fuente: 'toolbox-backend',
   };
 }

@@ -1,10 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, map, tap } from 'rxjs';
 import { CatalogoRepuestosService } from '../../application/services/catalogo-repuestos.angular.service';
 import { DemoApiService } from '../../application/services/demo-api.service';
 import { SearchQueryService } from '../../application/services/search-query.service';
 import type { RepuestoCandidato } from '../../domain/models/repuesto';
+
+/** Mismo límite que valida el backend en POST /uploads/photo. */
+const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 
 /** Pantalla limpia de la lista del comprador: piezas reales elegidas + foto
  *  de muestra del comprador, sin grilla, filtros ni catálogo alrededor. */
@@ -101,7 +104,9 @@ import type { RepuestoCandidato } from '../../domain/models/repuesto';
             }
           </section>
 
-          <section class="ml-card" aria-label="Foto del comprador">
+          <section class="ml-card ml-drop" [class.ml-drop-activo]="arrastrando()"
+                   aria-label="Foto del comprador"
+                   (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
             <div class="ml-card-head">
               <h2>Foto del comprador</h2>
               <span class="ml-opcional">OPCIONAL</span>
@@ -111,22 +116,93 @@ import type { RepuestoCandidato } from '../../domain/models/repuesto';
               no confirma compatibilidad con tu vehículo.
             </p>
 
-            <label class="ml-upload" for="foto-comprador">
-              <span class="ml-cam" aria-hidden="true">📷</span>
-              <span>{{ foto() ? 'Cambiar foto' : 'Cargar foto' }}</span>
-            </label>
             <input id="foto-comprador" class="ml-file" type="file" accept="image/*"
-                   (change)="onFoto($event)" />
+                   [disabled]="subiendoFoto()" (change)="onFoto($event)" />
 
-            @if (subiendoFoto()) { <p class="ml-estado">Subiendo foto…</p> }
-
-            @if (foto()) {
-              <div class="ml-preview">
-                <img [src]="foto()!" alt="Foto del comprador adjunta" />
-                <div>
-                  <p class="ml-preview-ok">Foto adjunta ✓</p>
-                  <button type="button" class="ml-quitar" (click)="quitarFoto()">Quitar foto</button>
+            @if (subiendoFoto()) {
+              <div class="ml-subida" role="status" aria-live="polite">
+                <div class="ml-subida-head">
+                  <span class="ml-subida-icono" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+                      <circle cx="8.5" cy="9.5" r="1.6"></circle>
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 17l4.5-4.5a2 2 0 012.8 0L16 17"></path>
+                    </svg>
+                  </span>
+                  <span class="ml-subida-copy">
+                    <span class="ml-subida-name">{{ nombreFoto() }}</span>
+                    <span class="ml-subida-meta">
+                      {{ tamanoFoto() }}@if (segundosFoto() > 0) { · {{ segundosFoto() }} s }
+                    </span>
+                  </span>
+                  <span class="ml-subida-pct">{{ textoProgreso() }}</span>
                 </div>
+                <div class="ml-progress-bar" [class.indeterminada]="progresoFoto() === null"
+                     role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                     [attr.aria-valuenow]="progresoFoto()"
+                     [attr.aria-label]="'Subiendo foto' + (progresoFoto() === null ? '' : ': ' + progresoFoto() + '%')">
+                  <span [style.width.%]="progresoFoto() ?? 40"></span>
+                </div>
+                @if (progresoFoto() === 100) {
+                  <p class="ml-subida-nota">
+                    <span class="ml-pulso" aria-hidden="true"></span>
+                    El servidor está revisando la imagen antes de adjuntarla.
+                  </p>
+                }
+              </div>
+            } @else if (foto()) {
+              <div class="ml-adjunto">
+                <img [src]="foto()!" alt="Foto del comprador adjunta" />
+                <div class="ml-adjunto-copy">
+                  <p class="ml-adjunto-name">
+                    <span class="ml-dot" aria-hidden="true"></span>
+                    <span class="ml-adjunto-file">{{ nombreAdjunto() || 'Foto adjunta' }}</span>
+                  </p>
+                  <p class="ml-adjunto-meta">
+                    {{ pesoAdjunto() ? pesoAdjunto() + ' · ' : '' }}Lista para enviar a los mostradores
+                  </p>
+                </div>
+                <div class="ml-adjunto-acciones">
+                  <label class="ml-mini" for="foto-comprador" [class.ml-mini-off]="subiendoFoto()">Cambiar</label>
+                  <button type="button" class="ml-mini ml-mini-quitar" (click)="quitarFoto()">Quitar</button>
+                </div>
+              </div>
+              <p class="ml-drop-hint ml-solo-raton">
+                Podés soltar otra foto en esta tarjeta o pegarla con <kbd>Ctrl</kbd>+<kbd>V</kbd>.
+              </p>
+            } @else {
+              <label class="ml-dropzone" for="foto-comprador">
+                <span class="ml-dz-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                    <rect x="3" y="4.5" width="18" height="15" rx="3"></rect>
+                    <circle cx="8.6" cy="10" r="1.7"></circle>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 17.2l4.6-4.6a2 2 0 012.8 0L16.8 18"></path>
+                  </svg>
+                  <span class="ml-dz-plus">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                      <path stroke-linecap="round" d="M12 5.5v13M5.5 12h13"></path>
+                    </svg>
+                  </span>
+                </span>
+                <span class="ml-dz-title ml-solo-raton">
+                  Arrastrá la foto acá o <span class="ml-dz-link">buscala en tu compu</span>
+                </span>
+                <span class="ml-dz-title ml-solo-tactil">Tocá para elegir una foto</span>
+                <span class="ml-dz-sub">Ideal si se ve el código grabado o la pieza completa</span>
+                <span class="ml-dz-formatos">JPG, PNG, WebP o HEIC · hasta 8 MB</span>
+                <span class="ml-dz-paste ml-solo-raton"><kbd>Ctrl</kbd>+<kbd>V</kbd> también funciona</span>
+              </label>
+            }
+
+            @if (arrastrando()) {
+              <div class="ml-drop-overlay" aria-hidden="true">
+                <span class="ml-drop-overlay-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 15v2.5A2.5 2.5 0 006.5 20h11a2.5 2.5 0 002.5-2.5V15"></path>
+                  </svg>
+                </span>
+                <span>{{ foto() ? 'Soltá para reemplazar la foto' : 'Soltá la foto para adjuntarla' }}</span>
               </div>
             }
           </section>
@@ -146,7 +222,7 @@ import type { RepuestoCandidato } from '../../domain/models/repuesto';
       </div>
     </main>
     <footer class="ml-footer">
-      <span>Toolbox Patagonia · Trelew &amp; Valle</span>
+      <span>Hoy Repuestos · Trelew &amp; Valle</span>
       <span>Chasis verificado · Mostradores locales</span>
     </footer>
   `,
@@ -163,6 +239,13 @@ export class MiListaComponent {
   readonly confianza = this.catalogo.confianza;
 
   readonly subiendoFoto = signal(false);
+  readonly progresoFoto = signal<number | null>(null);
+  readonly nombreFoto = signal('');
+  readonly tamanoFoto = signal('');
+  readonly segundosFoto = signal(0);
+  readonly nombreAdjunto = signal('');
+  readonly pesoAdjunto = signal('');
+  readonly arrastrando = signal(false);
   readonly enviando = signal(false);
   readonly yaEnviada = signal(false);
   readonly enviadas = signal<RepuestoCandidato[]>([]);
@@ -178,6 +261,8 @@ export class MiListaComponent {
 
   quitarFoto(): void {
     this.q.fotoCliente.set(null);
+    this.nombreAdjunto.set('');
+    this.pesoAdjunto.set('');
   }
 
   /** Consulta libre sin código: se envía la descripción tal cual al mostrador. */
@@ -188,19 +273,124 @@ export class MiListaComponent {
   async onFoto(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file) return;
+    input.value = '';
+    if (file) await this.subirArchivo(file);
+  }
+
+  /** Pegar con Ctrl+V en cualquier parte de la pantalla. */
+  @HostListener('window:paste', ['$event'])
+  onPaste(event: ClipboardEvent): void {
+    if (this.yaEnviada() || this.subiendoFoto()) return;
+    const activo = document.activeElement as HTMLElement | null;
+    if (activo && (activo.tagName === 'INPUT' || activo.tagName === 'TEXTAREA' || activo.isContentEditable)) return;
+    const data = event.clipboardData;
+    if (!data) return;
+    const archivo = [...data.items].find(i => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile()
+      ?? [...data.files].find(f => f.type.startsWith('image/'))
+      ?? null;
+    if (!archivo) return;
+    event.preventDefault();
+    void this.subirArchivo(archivo, 'Imagen pegada');
+  }
+
+  /** Evita que soltar una imagen fuera de la tarjeta abra el archivo en el navegador. */
+  @HostListener('window:dragover', ['$event'])
+  evitarArrastreGlobal(event: DragEvent): void {
+    if (event.dataTransfer && !this.esCampoDeTexto(event.target)) event.preventDefault();
+  }
+
+  @HostListener('window:drop', ['$event'])
+  evitarSoltarGlobal(event: DragEvent): void {
+    if (event.dataTransfer && !this.esCampoDeTexto(event.target)) event.preventDefault();
+    this.arrastrando.set(false);
+  }
+
+  private esCampoDeTexto(target: EventTarget | null): boolean {
+    return target instanceof HTMLElement
+      && !!target.closest('input, textarea, [contenteditable="true"]');
+  }
+
+  onDragOver(event: DragEvent): void {
+    if (!event.dataTransfer) return;
+    // Siempre evitamos el comportamiento del navegador (abrir el archivo)
+    // aunque la tarjeta esté bloqueada por una subida en curso.
+    event.preventDefault();
+    if (this.subiendoFoto() || this.yaEnviada()) return;
+    event.dataTransfer.dropEffect = 'copy';
+    this.arrastrando.set(true);
+  }
+
+  onDragLeave(event: DragEvent): void {
+    const contenedor = event.currentTarget as HTMLElement;
+    if (contenedor.contains(event.relatedTarget as Node | null)) return;
+    this.arrastrando.set(false);
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.arrastrando.set(false);
+    if (this.subiendoFoto() || this.yaEnviada()) return;
+    const archivo = [...(event.dataTransfer?.files ?? [])].find(f => f.type.startsWith('image/'));
+    if (!archivo) {
+      this.error.set('El archivo tiene que ser una imagen (JPG, PNG, WebP o GIF).');
+      return;
+    }
+    void this.subirArchivo(archivo);
+  }
+
+  textoProgreso(): string {
+    const p = this.progresoFoto();
+    if (p === null) return 'Subiendo…';
+    return p >= 100 ? 'Procesando…' : `${p}%`;
+  }
+
+  private async subirArchivo(file: File, nombreAlternativo?: string): Promise<void> {
+    if (this.subiendoFoto()) return;
+    if (!file.type.startsWith('image/')) {
+      this.error.set('El archivo tiene que ser una imagen (JPG, PNG, WebP o GIF).');
+      return;
+    }
+    if (file.size > MAX_FOTO_BYTES) {
+      this.error.set('La imagen supera los 8 MB. Probá con una más liviana.');
+      return;
+    }
     this.subiendoFoto.set(true);
     this.error.set('');
+    this.progresoFoto.set(null);
+    this.nombreFoto.set(nombreAlternativo ?? (file.name || 'Imagen'));
+    this.tamanoFoto.set(this.formatearPeso(file.size));
+    this.segundosFoto.set(0);
+    const inicio = Date.now();
+    const reloj = setInterval(() => {
+      this.segundosFoto.set(Math.floor((Date.now() - inicio) / 1000));
+    }, 500);
     try {
-      const url = await firstValueFrom(this.api.subirFoto(file));
+      const url = await firstValueFrom(this.api.subirFotoConProgreso(file).pipe(
+        tap(ev => { if (ev.tipo === 'progreso') this.progresoFoto.set(ev.porcentaje); }),
+        filter(ev => ev.tipo === 'listo'),
+        map(ev => ev.tipo === 'listo' ? ev.url : ''),
+      ));
+      if (!url) throw new Error('La subida no devolvió una URL.');
+      this.nombreAdjunto.set(nombreAlternativo ?? (file.name || 'Foto adjunta'));
+      this.pesoAdjunto.set(this.formatearPeso(file.size));
       this.q.fotoCliente.set(url);
       this.q.fotosCliente.update(lista => [...lista, url].slice(0, 4));
     } catch {
-      this.error.set('No se pudo subir la foto. Podés seguir sin ella o intentar de nuevo.');
+      this.error.set('No se pudo subir la foto. Revisá tu conexión y probá de nuevo.');
     } finally {
+      clearInterval(reloj);
       this.subiendoFoto.set(false);
-      input.value = '';
+      this.progresoFoto.set(null);
+      this.segundosFoto.set(0);
+      this.nombreFoto.set('');
+      this.tamanoFoto.set('');
     }
+  }
+
+  private formatearPeso(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   async enviar(): Promise<void> {

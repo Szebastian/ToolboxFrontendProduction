@@ -13,7 +13,6 @@ import { AdminGobiernoComponent } from './admin-gobierno.component';
   imports: [CommonModule, AdminGobiernoComponent],
   styles: [`
     .pago-card{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);border-radius:1rem}
-    .pago-thumb{border:1px solid rgba(34,211,238,.35);border-radius:.75rem;object-fit:cover}
   `],
   template: `
   <div class="space-y-4">
@@ -50,37 +49,90 @@ import { AdminGobiernoComponent } from './admin-gobierno.component';
     } @else {
       <div class="space-y-3">
         @for (p of pagos(); track p.id) {
-          <div class="pago-card p-4">
-            <div class="flex flex-col md:flex-row md:items-center gap-4">
-              <a [href]="p.proof_url" target="_blank" rel="noopener" class="shrink-0" aria-label="Abrir comprobante">
-                <img [src]="p.proof_url" alt="Comprobante de transferencia" class="pago-thumb h-20 w-20" />
+          <div class="pago-card overflow-hidden">
+            <div class="flex flex-col lg:flex-row">
+              <!-- Comprobante: clic para abrir en otra pestaña -->
+              <a [href]="p.proof_url" target="_blank" rel="noopener"
+                class="relative block shrink-0 lg:w-44 group"
+                aria-label="Abrir comprobante del pedido {{ p.order_id.slice(0, 8) }}">
+                <img [src]="p.proof_url" alt="Comprobante de transferencia"
+                  class="h-36 w-full lg:h-full object-cover border-0 rounded-none" />
+                <span class="absolute inset-x-0 bottom-0 bg-black/70 group-hover:bg-black/90 text-[9px] font-mono font-black text-cyan-300 text-center py-1.5 uppercase tracking-wider transition">
+                  Ver comprobante
+                </span>
               </a>
 
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <p class="text-sm font-black text-white">Pedido #{{ p.order_id.slice(0, 8) }}</p>
-                  <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 text-[9px] font-mono font-black border border-amber-400/40">PENDIENTE</span>
-                  @if (p.orders?.delivery_city) {
-                    <span class="px-2 py-0.5 rounded-full bg-white/10 text-stone-300 text-[9px] font-mono border border-white/15">{{ p.orders!.delivery_city }}</span>
-                  }
+              <!-- Datos del pedido -->
+              <div class="flex-1 min-w-0 p-4 space-y-3">
+                <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h3 class="text-[15px] font-black text-white uppercase leading-tight">{{ producto(p) }}</h3>
+                      @if (cantidad(p) > 1) {
+                        <span class="px-1.5 py-0.5 rounded bg-white/10 text-stone-300 text-[11px] font-mono font-black">×{{ cantidad(p) }}</span>
+                      }
+                      <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 text-[9px] font-mono font-black border border-amber-400/40">PENDIENTE</span>
+                    </div>
+                    <p class="text-[11px] text-stone-400 mt-1 truncate">
+                      {{ vehiculo(p) }}
+                      @if (p.quote?.part_brand) { · {{ p.quote!.part_brand }} }
+                      @if (condicion(p)) { · {{ condicion(p) }} }
+                      @if (p.quote?.package_size === 'oversized') { · voluminoso }
+                    </p>
+                    @if (numero(p)) {
+                      <p class="text-[10px] font-mono text-stone-500 mt-0.5">N° {{ numero(p) }}</p>
+                    }
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="text-[15px] font-black text-amber-300 tabular-nums">$ {{ formato(p.amount) }}</p>
+                    <p class="text-[10px] font-mono text-stone-500">transferido {{ p.transferred_at | date:'dd/MM HH:mm' }}</p>
+                  </div>
                 </div>
-                <p class="text-[11px] text-stone-300 truncate">
-                  {{ p.buyer?.full_name || 'Comprador' }}
-                  <span class="text-stone-500">· {{ p.buyer?.email || 'sin email' }}</span>
-                </p>
-                <p class="text-[10px] font-mono text-stone-400">
-                  $ {{ formato(p.amount) }} · {{ p.reference || 'sin referencia' }} ·
-                  {{ p.transferred_at | date:'dd/MM HH:mm' }}
-                </p>
+
+                <!-- Cuatro datos clave del negocio -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden">
+                  <div class="bg-black/40 px-3 py-2 min-w-0">
+                    <p class="text-[9px] font-mono uppercase tracking-wider text-stone-500">Pedido</p>
+                    <p class="text-[11px] font-bold text-stone-200 truncate tabular-nums">$ {{ formato(p.orders?.total_amount ?? p.amount) }}</p>
+                  </div>
+                  <div class="bg-black/40 px-3 py-2 min-w-0">
+                    <p class="text-[9px] font-mono uppercase tracking-wider text-stone-500">Local que cotizó</p>
+                    <p class="text-[11px] font-bold text-stone-200 truncate">{{ p.quote?.store?.name || '—' }}</p>
+                  </div>
+                  <div class="bg-black/40 px-3 py-2 min-w-0">
+                    <p class="text-[9px] font-mono uppercase tracking-wider text-stone-500">Comprador</p>
+                    <p class="text-[11px] font-bold text-stone-200 truncate">{{ p.buyer?.full_name || '—' }}</p>
+                  </div>
+                  <div class="bg-black/40 px-3 py-2 min-w-0">
+                    <p class="text-[9px] font-mono uppercase tracking-wider text-stone-500">Entrega</p>
+                    <p class="text-[11px] font-bold text-stone-200 truncate">
+                      {{ p.orders?.delivery_city || '—' }} · {{ ventana(p) }}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Diferencia, referencia y trazabilidad -->
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-stone-400">
+                  @if (diferencia(p) !== 0) {
+                    <span class="font-black" [class.text-amber-300]="diferencia(p) > 0" [class.text-rose-300]="diferencia(p) < 0">
+                      {{ diferenciaTexto(p) }}
+                    </span>
+                  }
+                  @if (p.reference) { <span>Ref. {{ p.reference }}</span> }
+                  <span>Pedido #{{ p.order_id.slice(0, 8) }}</span>
+                  <span class="truncate">{{ p.buyer?.email || 'sin email' }}</span>
+                  <span>cargado {{ p.created_at | date:'dd/MM HH:mm' }}</span>
+                </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <!-- Acciones -->
+              <div class="flex lg:flex-col gap-2 p-4 lg:w-44 shrink-0 border-t lg:border-t-0 lg:border-l border-white/10 justify-end">
                 <button (click)="aprobar(p)" [disabled]="procesandoId() === p.id"
-                  class="min-h-[44px] px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 text-stone-950 text-[10px] font-black transition cursor-pointer">
+                  class="flex-1 lg:flex-none min-h-[44px] px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 text-stone-950 text-[10px] font-black transition cursor-pointer">
                   {{ procesandoId() === p.id ? '…' : 'ACREDITAR' }}
                 </button>
                 <button (click)="rechazar(p)" [disabled]="procesandoId() === p.id"
-                  class="min-h-[44px] px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-40 text-rose-200 border border-rose-500/40 text-[10px] font-black transition cursor-pointer">
+                  class="flex-1 lg:flex-none min-h-[44px] px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-40 text-rose-200 border border-rose-500/40 text-[10px] font-black transition cursor-pointer">
                   RECHAZAR
                 </button>
               </div>
@@ -163,6 +215,8 @@ export class AdminPagosComponent implements OnInit, OnDestroy {
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
   private desuscribir?: () => void;
+  /** Refresco periódico de fondo (ver ngOnInit). */
+  private tick?: ReturnType<typeof setInterval>;
 
   pagos = signal<PagoPendienteBackend[]>([]);
   tandas = signal<TandaBackend[]>([]);
@@ -176,26 +230,37 @@ export class AdminPagosComponent implements OnInit, OnDestroy {
     this.desuscribir = this.sb.suscribirTablas(
       'rt-admin-pagos',
       ['payment_proofs', 'dispatch_batches', 'refund_requests'],
-      () => this.recargar(),
+      () => this.recargar(true),
     );
+    // Realtime usa postgres_changes bajo RLS: sin sesión Supabase con SELECT
+    // sobre payment_proofs los eventos nunca llegan (la bandeja se quedaba
+    // quieta cuando un cliente subía un comprobante). Refresco silencioso
+    // cada 15 s para que la lista nunca quede desactualizada.
+    this.tick = setInterval(() => this.recargar(true), 15000);
   }
 
   ngOnDestroy(): void {
     this.desuscribir?.();
+    if (this.tick) clearInterval(this.tick);
   }
 
-  recargar(): void {
-    this.cargando.set(true);
-    this.mensaje.set(null);
+  /** silencioso=true: refresco de fondo sin parpadear el «Cargando…». */
+  recargar(silencioso = false): void {
+    if (!silencioso) {
+      this.cargando.set(true);
+      this.mensaje.set(null);
+    }
     this.api.comprobantesPendientes().subscribe({
       next: pagos => {
         this.pagos.set(pagos);
         this.cargando.set(false);
       },
       error: () => {
-        this.pagos.set([]);
+        if (!silencioso) {
+          this.pagos.set([]);
+          this.mensaje.set('⚠ No se pudo cargar la bandeja — revisá el backend en :10000.');
+        }
         this.cargando.set(false);
-        this.mensaje.set('⚠ No se pudo cargar la bandeja — revisá el backend en :10000.');
       },
     });
 
@@ -282,6 +347,55 @@ export class AdminPagosComponent implements OnInit, OnDestroy {
       },
       error: err => this.mensaje.set(`⚠ ${err?.error?.detail ?? 'Error ejecutando override.'}`),
     });
+  }
+
+  /** Nombre del producto vendido (primer ítem de la solicitud). */
+  producto(p: PagoPendienteBackend): string {
+    const items = p.request?.parts_request_items;
+    return items?.[0]?.part_name?.trim() || 'Repuesto sin descripción';
+  }
+
+  /** Unidades pedidas en total. */
+  cantidad(p: PagoPendienteBackend): number {
+    return (p.request?.parts_request_items ?? []).reduce((n, i) => n + (i.quantity || 0), 0);
+  }
+
+  /** «Volkswagen Passat 2015» del vehículo del comprador. */
+  vehiculo(p: PagoPendienteBackend): string {
+    const v = p.request?.vehicle;
+    if (!v?.brand) return 'Vehículo no informado';
+    return [v.brand, v.model, v.year].filter(Boolean).join(' ');
+  }
+
+  condicion(p: PagoPendienteBackend): string | null {
+    const c = p.quote?.item_condition;
+    return c ? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase() : null;
+  }
+
+  /** N° de pieza OEM del ítem, si la solicitud lo trae. */
+  numero(p: PagoPendienteBackend): string | null {
+    return p.request?.parts_request_items?.[0]?.part_number || null;
+  }
+
+  ventana(p: PagoPendienteBackend): string {
+    const w = p.orders?.delivery_window;
+    if (w === 'morning') return 'm. mañana';
+    if (w === 'afternoon') return 'm. tarde';
+    return 'a convenir';
+  }
+
+  /** Transferido − total del pedido: positivo = sobra (saldo a favor). */
+  diferencia(p: PagoPendienteBackend): number {
+    const pedido = p.orders?.total_amount;
+    if (pedido == null) return 0;
+    return Math.round((p.amount - pedido) * 100) / 100;
+  }
+
+  diferenciaTexto(p: PagoPendienteBackend): string {
+    const d = this.diferencia(p);
+    const signo = d > 0 ? '+' : '−';
+    const detalle = d > 0 ? '(sobra → saldo a favor)' : '(falta → cobrar)';
+    return `Diferencia ${signo} $ ${this.formato(Math.abs(d))} ${detalle}`;
   }
 
   formato(n: number): string {

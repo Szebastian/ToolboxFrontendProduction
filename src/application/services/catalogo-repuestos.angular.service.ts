@@ -71,9 +71,9 @@ export class CatalogoRepuestosService {
         id: 'tb-' + p.id,
         nombre: titular(p.part_name),
         descripcionTecnica: p.times_quoted === 1
-          ? 'Cotizado 1 vez en la red Toolbox'
-          : `Cotizado ${p.times_quoted} veces en la red Toolbox`,
-        marca: 'Red Toolbox',
+          ? 'Cotizado 1 vez en la red Hoy Repuestos'
+          : `Cotizado ${p.times_quoted} veces en la red Hoy Repuestos`,
+        marca: 'Red Hoy Repuestos',
         numeroOem: p.part_number ?? undefined,
         compatibilidad: [],
         stockLocal: p.last_quoted_price != null,

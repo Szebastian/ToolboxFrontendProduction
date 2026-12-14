@@ -17,7 +17,7 @@ import { DemoApiService, SolicitudBackend, VehiculoFichaBackend, CotizacionBacke
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-[#241F1B] p-1 border border-white/15 flex items-center justify-center shrink-0">
-              <img src="https://core-normal.traeapi.us/api/ide/v1/text_to_image?prompt=simple+minimalist+toolbox+box+logo+white+on+dark+background&image_size=square" alt="Toolbox" class="w-full h-full object-contain rounded-md mix-blend-screen brightness-110">
+              <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-md">
             </div>
             <div class="min-w-0">
               <div class="text-sm font-extrabold text-white truncate leading-tight">Casa Fontana Repuestos</div>
@@ -131,7 +131,7 @@ import { DemoApiService, SolicitudBackend, VehiculoFichaBackend, CotizacionBacke
                     {{ timestamp() }} · #TB-{{ solicitudParaFoto()?.id?.slice(0,6)?.toUpperCase() }}
                   </div>
                 </div>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">Toolbox Live</span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">Hoy Live</span>
               </div>
             </div>
 
@@ -545,7 +545,7 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
       const text = `${this.timestamp()} · #TB-${shortId}`;
       ctx.fillText(text, 40, h - 40);
 
-      // Marca de agua Toolbox
+      // Marca de agua Hoy Repuestos
       ctx.fillStyle = '#34d399'; // emerald-400
       ctx.font = 'bold 28px monospace';
       ctx.fillText('TOOLBOX LIVE', w - 280, h - 40);

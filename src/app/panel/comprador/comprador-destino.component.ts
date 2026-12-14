@@ -16,14 +16,14 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         <!-- TOP BAR / HEADER -->
         <header class="w-full max-w-6xl mx-auto px-6 pt-6 pb-2 flex items-center justify-between z-30">
 
-          <!-- Logo Oficial Toolbox Patagonia (clic = estado.volver al panel) -->
+          <!-- Logo Oficial Hoy Repuestos (clic = estado.volver al panel) -->
           <a href="#" (click)="estado.cerrarPasarela(); estado.destinoAbierto.set(false); $event.preventDefault()" class="flex items-center gap-3.5 group">
             <div class="w-10 h-10 rounded-2xl bg-[#171412] p-1 border border-white/15 shadow-lg flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105">
-              <img src="/logo.svg" alt="Toolbox Patagonia Logo" class="w-full h-full object-contain rounded-xl mix-blend-screen contrast-125 brightness-110">
+              <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-xl">
             </div>
             <div>
               <div class="flex items-center gap-1.5">
-                <span class="font-extrabold text-base tracking-tight text-[#171412]">Toolbox</span><span class="font-semibold text-xs tracking-wider uppercase text-amber-950 font-mono">Patagonia</span>
+                <span class="font-extrabold text-base tracking-tight text-[#171412]">Hoy Repuestos</span>
               </div>
               <p class="text-[10px] font-mono text-stone-800 tracking-wider">Trelew · Rawson · Madryn</p>
             </div>
@@ -261,7 +261,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         <!-- FOOTER -->
         <footer class="w-full max-w-6xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-900 font-mono font-medium z-20 border-t border-stone-900/10 mt-4">
           <div class="flex items-center gap-2">
-            <span class="font-bold text-[#171412]">Toolbox Patagonia</span>
+            <span class="font-bold text-[#171412]">Hoy Repuestos</span>
             <span>·</span>
             <span>Logística Motorizada Trelew &amp; Valle</span>
           </div>

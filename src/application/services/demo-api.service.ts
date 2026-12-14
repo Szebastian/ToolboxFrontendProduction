@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { map, Observable, of, tap } from 'rxjs';
+import { defer, finalize, filter, map, Observable, of, share, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { SupabaseService } from './supabase.service';
 
 // Usuarios demo REALES: cada acceso rápido del home actúa como un usuario
 // registrado en Supabase Auth (sus perfiles viven en public.profiles y sus
@@ -236,9 +237,55 @@ export interface PagoPendienteBackend extends ComprobanteBackend {
     total_amount: number;
     status: string;
     delivery_city: string | null;
+    delivery_window?: string | null;
+    shipping_cost?: number | null;
+    parts_request_id?: string | null;
+    vendor_quote_id?: string | null;
     created_at: string | null;
   };
   buyer?: { id: string; full_name: string; email: string; phone: string | null } | null;
+  /** Solicitud que originó el pedido: ítems (producto) + vehículo. */
+  request?: {
+    id: string;
+    urgency_level?: string | null;
+    vehicle?: { brand: string | null; model: string | null; year: number | null } | null;
+    parts_request_items?: {
+      part_name: string;
+      part_number: string | null;
+      quantity: number;
+      description: string | null;
+      sample_photo_url: string | null;
+    }[];
+  } | null;
+  /** Cotización aceptada: precio, marca, condición, foto y local que cotizó. */
+  quote?: {
+    total_amount: number;
+    currency?: string;
+    part_brand?: string | null;
+    item_condition?: string | null;
+    package_size?: string | null;
+    oversized_surcharge?: number | null;
+    item_photo_url?: string | null;
+    notes?: string | null;
+    store?: { name: string; city: string | null } | null;
+  } | null;
+}
+
+/** Notificación in-app del comprador (lee event_outbox vía el backend). */
+export interface NotificacionBackend {
+  id: string;
+  topic: string;
+  payload: {
+    orderId?: string;
+    amount?: number;
+    city?: string;
+    window?: 'morning' | 'afternoon';
+    cutoffAt?: string;
+    dispatchAt?: string;
+    reason?: string;
+    buyerId?: string;
+  };
+  created_at: string;
 }
 
 export interface EventoOrdenBackend {
@@ -456,6 +503,11 @@ export function setUsuarioSesion(usuario: UsuarioSesion): void {
   sessionStorage.setItem('toolbox-usuario', JSON.stringify(usuario));
 }
 
+/** Avance real de una subida de foto: byte a byte y luego espera del servidor. */
+export type EventoSubidaFoto =
+  | { tipo: 'progreso'; porcentaje: number | null }
+  | { tipo: 'listo'; url: string };
+
 /** Espejo del payload de POST /cedulas/extraer (backend FastAPI + OpenRouter visión). */
 export interface CedulaExtraidaBackend {
   dominio: string | null;
@@ -475,6 +527,7 @@ export interface CedulaExtraidaBackend {
 export class DemoApiService {
 
   private readonly http = inject(HttpClient);
+  private readonly supabase = inject(SupabaseService);
   private readonly base = environment.apiUrl;
   /** Un VIN registrado no cambia durante la sesión: evitar repetir la llamada
    *  al decodificador (tiene límite de 60 consultas/hora por IP). */
@@ -515,9 +568,27 @@ export class DemoApiService {
   }
 
   // ── Garaje ──
+  /** Último garaje real por comprador (5 s) y petición en vuelo compartida.
+   *  Varias vistas piden el garaje al mismo tiempo; una sola llamada alcanza. */
+  private readonly garajeCache = new Map<string, { at: number; valor: VehiculoBackend[] }>();
+  private readonly garajePendiente = new Map<string, Observable<VehiculoBackend[]>>();
+
   garaje(ownerId: string): Observable<VehiculoBackend[]> {
-    return this.http.get<RespuestaBackend<VehiculoBackend[]>>(`${this.base}/vehicles/owner/${ownerId}`)
-      .pipe(map(r => r.data));
+    return defer(() => {
+      const cache = this.garajeCache.get(ownerId);
+      if (cache && Date.now() - cache.at < 5_000) return of(cache.valor);
+      const pendiente = this.garajePendiente.get(ownerId);
+      if (pendiente) return pendiente;
+      const peticion = this.http.get<RespuestaBackend<VehiculoBackend[]>>(`${this.base}/vehicles/owner/${ownerId}`)
+        .pipe(
+          map(r => r.data),
+          tap(v => this.garajeCache.set(ownerId, { at: Date.now(), valor: v })),
+          finalize(() => this.garajePendiente.delete(ownerId)),
+          share(),
+        );
+      this.garajePendiente.set(ownerId, peticion);
+      return peticion;
+    });
   }
 
   /** Ficha mínima del vehículo para cotizar: marca, modelo, año y motor.
@@ -532,7 +603,10 @@ export class DemoApiService {
     vin?: string; engineDetails?: string;
   }): Observable<VehiculoBackend> {
     return this.http.post<RespuestaBackend<VehiculoBackend>>(`${this.base}/vehicles/`, dto)
-      .pipe(map(r => r.data));
+      .pipe(
+        map(r => r.data),
+        tap(() => this.garajeCache.delete(dto.ownerId)),
+      );
   }
 
   // ── Solicitudes de repuestos ──
@@ -727,6 +801,75 @@ export class DemoApiService {
       );
   }
 
+  /** Igual que `subirFoto` pero informa el avance real de los bytes enviados.
+   *  Usa XMLHttpRequest porque el backend HTTP de Angular 22 es fetch y no
+   *  emite progreso de subida. El 100% significa "enviado": el backend todavía
+   *  limpia metadatos y escanea la imagen antes de devolver la URL, por eso la
+   *  pantalla muestra "Procesando…" hasta que llega la respuesta. */
+  subirFotoConProgreso(file: File, kind: 'part' | 'proof' = 'part'): Observable<EventoSubidaFoto> {
+    return new Observable<EventoSubidaFoto>(suscriptor => {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('kind', kind);
+
+      let xhr: XMLHttpRequest | null = null;
+      let cancelado = false;
+
+      this.supabase.client.auth.getSession()
+        .then(({ data }) => {
+          if (cancelado) return;
+          xhr = new XMLHttpRequest();
+          xhr.open('POST', `${this.base}/uploads/photo`, true);
+          const token = data.session?.access_token;
+          if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+          xhr.upload.onprogress = e => {
+            if (cancelado) return;
+            const total = e.lengthComputable && e.total > 0 ? e.total : file.size + 512;
+            const porcentaje = Math.max(0, Math.min(100, Math.round((e.loaded / total) * 100)));
+            suscriptor.next({ tipo: 'progreso', porcentaje });
+          };
+
+          xhr.onload = () => {
+            if (cancelado) return;
+            let cuerpo: unknown = null;
+            try { cuerpo = JSON.parse(xhr?.responseText || 'null'); } catch { cuerpo = null; }
+            const url = (cuerpo as { data?: { url?: string } } | null)?.data?.url;
+            if (xhr && xhr.status >= 200 && xhr.status < 300 && url) {
+              suscriptor.next({ tipo: 'listo', url });
+              suscriptor.complete();
+              return;
+            }
+            suscriptor.error(new Error(this.mensajeErrorSubida(cuerpo, xhr?.status ?? 0)));
+          };
+          xhr.onerror = () => {
+            if (!cancelado) suscriptor.error(new Error('No pudimos conectar con el servidor. Revisá tu conexión.'));
+          };
+          xhr.ontimeout = () => {
+            if (!cancelado) suscriptor.error(new Error('La subida tardó demasiado. Probá de nuevo.'));
+          };
+          xhr.onabort = () => { if (!cancelado) suscriptor.complete(); };
+          xhr.send(form);
+        })
+        .catch(err => {
+          if (!cancelado) suscriptor.error(err instanceof Error ? err : new Error(String(err)));
+        });
+
+      return () => { cancelado = true; xhr?.abort(); };
+    });
+  }
+
+  private mensajeErrorSubida(cuerpo: unknown, status: number): string {
+    const detalle = (cuerpo as { detail?: unknown } | null)?.detail;
+    if (typeof detalle === 'string' && detalle.trim()) return detalle;
+    if (detalle && typeof detalle === 'object') {
+      const mensaje = (detalle as { message?: string }).message;
+      if (mensaje) return mensaje;
+    }
+    if (status === 401 || status === 403) return 'Tu sesión venció. Volvé a entrar e intentá de nuevo.';
+    return status ? `No se pudo subir la foto (error ${status}).` : 'No se pudo subir la foto.';
+  }
+
   // ── Órdenes (aceptar cotización → pedido → pago) ──
   aceptarCotizacion(quoteId: string, buyerId: string): Observable<PedidoBackend> {
     return this.http.post<RespuestaBackend<PedidoBackend>>(`${this.base}/orders/`, { quoteId, buyerId })
@@ -752,6 +895,13 @@ export class DemoApiService {
 
   comprobantesPendientes(): Observable<PagoPendienteBackend[]> {
     return this.http.get<RespuestaBackend<PagoPendienteBackend[]>>(`${this.base}/payments/proofs/pending`)
+      .pipe(map(r => r.data));
+  }
+
+  /** Notificaciones del comprador: pago acreditado (tanda mañana/tarde) y rechazos. */
+  notificacionesComprador(buyerId: string): Observable<NotificacionBackend[]> {
+    return this.http
+      .get<RespuestaBackend<NotificacionBackend[]>>(`${this.base}/payments/notifications?buyerId=${encodeURIComponent(buyerId)}`)
       .pipe(map(r => r.data));
   }
 

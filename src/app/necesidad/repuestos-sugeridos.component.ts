@@ -555,9 +555,9 @@ export class RepuestosSugeridosComponent implements OnInit {
       id: 'tb-' + p.id,
       nombre: p.part_name.charAt(0).toUpperCase() + p.part_name.slice(1),
       descripcionTecnica: p.times_quoted === 1
-        ? 'Cotizado 1 vez en la red Toolbox'
-        : `Cotizado ${p.times_quoted} veces en la red Toolbox`,
-      marca: 'Red Toolbox',
+        ? 'Cotizado 1 vez en la red Hoy Repuestos'
+        : `Cotizado ${p.times_quoted} veces en la red Hoy Repuestos`,
+      marca: 'Red Hoy Repuestos',
       numeroOem: p.part_number ?? undefined,
       compatibilidad: [],
       stockLocal: p.last_quoted_price != null,

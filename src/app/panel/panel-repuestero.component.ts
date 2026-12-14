@@ -18,7 +18,7 @@ import {
 import { SupabaseService, type TiendaHabilitada } from '../../application/services/supabase.service';
 import { RemoteCameraService } from '../../application/services/remote-camera.service';
 import { rolSesion, setRolSesion } from '../sesion';
-import { timeout } from 'rxjs';
+import { forkJoin, map, timeout } from 'rxjs';
 
 type TabId = 'cotizar' | 'retirados' | 'retiros' | 'historial' | 'liquidaciones';
 type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
@@ -102,10 +102,10 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
       <!-- BRAND -->
       <div class="flex items-center gap-3 min-h-10 px-1 group">
         <div class="w-9 h-9 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
-          <img src="/toolboxLogo.webp" alt="Toolbox Logo" class="w-full h-full object-contain rounded-lg mix-blend-screen contrast-125 brightness-110" />
+          <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
         </div>
         <div class="min-w-0">
-          <div class="text-sm font-extrabold tracking-tight text-white leading-none">Toolbox</div>
+          <div class="text-sm font-extrabold tracking-tight text-white leading-none">Hoy Repuestos</div>
           <div class="text-[11px] text-amber-300 font-semibold truncate mt-1">{{ nombreTienda() }}</div>
         </div>
       </div>
@@ -602,8 +602,8 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                         El comprador no adjuntó fotos
                       </span>
                     }
-                    @for (url of fotosMuestra(elegida()!); track url) {
-                      <button type="button" (click)="fotoGrande.set(url)"
+                    @for (url of fotosMuestra(elegida()!); track url; let idx = $index) {
+                      <button type="button" (click)="abrirVisor(fotosMuestra(elegida()!), idx)"
                         class="group relative w-16 h-16 rounded-xl overflow-hidden border border-white/25 hover:border-amber-400 focus-visible:border-amber-400 transition cursor-zoom-in shrink-0"
                         [attr.aria-label]="'Agrandar la foto que mandó el cliente'">
                         <img [src]="url" alt="Muestra del cliente" class="w-full h-full object-cover" />
@@ -703,21 +703,21 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
                   <div class="flex items-center justify-between">
                     <label class="text-[11px] font-bold uppercase tracking-wider text-stone-300">Foto real de la caja / pieza (obligatoria)</label>
-                    <span class="text-[11px] font-semibold" [class.text-emerald-300]="fotoArchivo()" [class.text-amber-300]="!fotoArchivo()">
-                      {{ fotoArchivo() ? 'Lista para enviar ✓' : 'Adjuntá foto de estantería' }}
+                    <span class="text-[11px] font-semibold" [class.text-emerald-300]="fotoArchivos().length > 0" [class.text-amber-300]="fotoArchivos().length === 0">
+                      {{ fotoArchivos().length > 0 ? (fotoArchivos().length + (fotoArchivos().length === 1 ? ' foto lista' : ' fotos listas') + ' ✓') : 'Adjuntá foto de estantería' }}
                     </span>
                   </div>
 
-                  <input type="file" accept="image/*" class="hidden" (change)="elegirFoto($event)" #fotoInput />
+                  <input type="file" multiple accept="image/*" class="hidden" (change)="elegirFoto($event)" #fotoInput />
                   <div class="p-3 rounded-2xl bg-white/[0.03] border border-dashed flex flex-col gap-3"
-                       [class.border-emerald-400/40]="fotoArchivo() || fotoRemotaUrls().length > 0" [class.border-white/20]="!(fotoArchivo() || fotoRemotaUrls().length > 0)">
+                       [class.border-emerald-400/40]="fotoArchivos().length > 0 || fotoRemotaUrls().length > 0" [class.border-white/20]="!(fotoArchivos().length > 0 || fotoRemotaUrls().length > 0)">
                     <div class="flex items-center justify-between gap-3">
                       <div class="flex items-center gap-3 min-w-0">
                         <div class="flex -space-x-2 overflow-hidden">
                           @if (fotoRemotaUrls().length > 0) {
                             @for (url of fotoRemotaUrls(); track url) {
-                              <button type="button" (click)="fotoGrande.set(url)"
-                                class="relative inline-block w-14 h-14 rounded-xl overflow-hidden border-2 border-[#171412] shrink-0 cursor-zoom-in"
+                              <button type="button" (click)="abrirVisor([url], 0)"
+                        class="relative inline-block w-14 h-14 rounded-xl overflow-hidden border-2 border-[#171412] shrink-0 cursor-zoom-in"
                                 [attr.aria-label]="'Agrandar la foto enviada desde el celular'">
                                 <img [src]="url" alt="Foto remota" class="w-full h-full object-cover" />
                                 <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border border-[#171412] flex items-center justify-center shadow-lg">
@@ -725,19 +725,36 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                                 </span>
                               </button>
                             }
-                          } @else if (fotoPreview()) {
-                            <button type="button" (click)="fotoGrande.set(fotoPreview()!)"
-                              class="relative inline-block w-14 h-14 rounded-xl overflow-hidden border-2 border-emerald-400/50 shrink-0 cursor-zoom-in"
-                              aria-label="Agrandar la foto que adjuntaste">
-                              <img [src]="fotoPreview()!" alt="Foto cargada" class="w-full h-full object-cover" />
-                            </button>
-                          } @else {
+                          }
+                          @if (fotoPreviews().length > 0) {
+                            @for (preview of fotoPreviews(); track preview; let idx = $index) {
+                              <div class="relative group inline-block w-14 h-14 shrink-0">
+                                <button type="button" (click)="abrirVisor(fotoPreviews(), idx)"
+                                  class="w-full h-full rounded-xl overflow-hidden border-2 border-emerald-400/50 cursor-zoom-in"
+                                  [attr.aria-label]="'Agrandar foto ' + (idx + 1)">
+                                  <img [src]="preview" alt="Foto cargada" class="w-full h-full object-cover" />
+                                </button>
+                                <button type="button" (click)="quitarFoto(idx)"
+                                  class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-lg hover:bg-rose-400 transition-colors z-10"
+                                  title="Quitar esta foto">
+                                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                </button>
+                              </div>
+                            }
+                          }
+                          @if (fotoRemotaUrls().length === 0 && fotoPreviews().length === 0) {
                             <div class="w-14 h-14 rounded-xl border border-dashed border-white/20 flex items-center justify-center text-stone-500" aria-hidden="true">📷</div>
                           }
                         </div>
                         <div class="min-w-0">
                           <div class="text-xs font-bold text-white truncate">
-                            {{ fotoRemotaUrls().length > 0 ? (fotoRemotaUrls().length + (fotoRemotaUrls().length === 1 ? ' foto' : ' fotos') + ' desde celular ✓') : (fotoArchivo()?.name || 'Sin foto adjunta') }}
+                            @if (fotoRemotaUrls().length > 0) {
+                              {{ fotoRemotaUrls().length + (fotoRemotaUrls().length === 1 ? ' foto' : ' fotos') + ' desde celular ✓' }}
+                            } @else if (fotoArchivos().length > 0) {
+                              {{ fotoArchivos().length + (fotoArchivos().length === 1 ? ' foto adjunta' : ' fotos adjuntas') }}
+                            } @else {
+                              Sin fotos adjuntas
+                            }
                           </div>
                           <div class="text-[11px] text-stone-400">
                             {{ fotoRemotaUrls().length > 0 ? 'Sincronización Multicámara activa' : 'Confirma stock real en estantería' }}
@@ -746,7 +763,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                       </div>
                       <button type="button" (click)="fotoInput.click()"
                         class="min-h-11 px-4 py-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold text-stone-200 cursor-pointer transition shrink-0">
-                        {{ fotoArchivo() || fotoRemotaUrls().length > 0 ? 'Cambiar foto' : '📷 Adjuntar foto' }}
+                        {{ fotoArchivos().length > 0 || fotoRemotaUrls().length > 0 ? 'Agregar más' : '📷 Adjuntar foto' }}
                       </button>
                     </div>
                   </div>
@@ -812,7 +829,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                 <!-- CTA PRINCIPAL: aparece junto con precio y foto, no antes -->
                 <div [class]="!stockConfirmado() && !recienEnviada() ? 'hidden' : (pasoCotiza() === 2 ? 'tfv-in pt-1 space-y-2' : 'hidden lg:block tfv-in pt-1 space-y-2')" style="animation-delay: 210ms">
                   <button type="button" (click)="recienEnviada() ? irAPendientes() : cotizar()"
-                    [disabled]="enviando() || (!recienEnviada() && (!stockConfirmado() || !monto || (!fotoArchivo() && this.fotoRemotaUrls().length === 0)))"
+                    [disabled]="enviando() || (!recienEnviada() && (!stockConfirmado() || !monto || (fotoArchivos().length === 0 && this.fotoRemotaUrls().length === 0)))"
                     [class]="claseBotonCotiza()"
                     [attr.aria-label]="etiquetaBotonCotiza()">
                     @if (enviando()) {
@@ -821,7 +838,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                           <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"></circle>
                           <path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path>
                         </svg>
-                        {{ faseEnvio() === 'foto' ? 'Subiendo foto…' : 'Enviando cotización…' }}
+                        {{ faseEnvio() === 'foto' ? (fotoArchivos().length > 1 ? 'Subiendo fotos…' : 'Subiendo foto…') : 'Enviando cotización…' }}
                       </span>
                     } @else {
                       <span class="inline-flex items-center justify-center gap-1.5">
@@ -829,7 +846,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                           <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
                         }
                         {{ etiquetaBotonCotiza() }}
-                        @if (!recienEnviada() && stockConfirmado() && monto && (fotoArchivo() || fotoRemotaUrls().length > 0)) {
+                        @if (!recienEnviada() && stockConfirmado() && monto && (fotoArchivos().length > 0 || fotoRemotaUrls().length > 0)) {
                           <span class="px-2 py-0.5 rounded-md bg-[#171412]/15 font-mono text-xs">Enter ↵</span>
                         }
                       </span>
@@ -1597,8 +1614,8 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
     @if (mostrarModalCamara()) {
       <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300">
         <div class="w-full max-w-sm bg-[#171412] rounded-[2.5rem] border border-white/10 p-8 shadow-2xl flex flex-col items-center text-center space-y-6">
-          <div class="w-16 h-16 rounded-2xl bg-amber-400 p-3 flex items-center justify-center mb-2 shadow-lg shadow-amber-400/20">
-            <img src="/toolboxLogo.webp" alt="Toolbox" class="w-full h-full object-contain mix-blend-screen" />
+          <div class="w-16 h-16 rounded-2xl bg-[#F4EBD7] p-3 flex items-center justify-center mb-2 shadow-lg shadow-amber-400/20">
+            <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain" />
           </div>
           
           <div class="space-y-1.5">
@@ -1626,23 +1643,56 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
         </div>
       </div>
     }
-    <!-- LIGHTBOX: foto ampliada a pantalla completa (click en cualquier miniatura) -->
-    @if (fotoGrande()) {
-      <div class="fixed inset-0 z-[110] flex flex-col bg-black/95 animate-in fade-in duration-200"
-           role="dialog" aria-modal="true" aria-label="Foto ampliada"
-           (click)="fotoGrande.set(null)">
-        <div class="flex items-center justify-between gap-3 px-4 py-3 shrink-0">
-          <span class="text-[11px] font-mono uppercase tracking-wider text-stone-400 truncate">Tocá afuera de la foto para cerrar</span>
-          <button type="button" (click)="fotoGrande.set(null)"
-            class="min-h-11 min-w-11 px-4 rounded-full bg-white/10 hover:bg-white/20 text-sm font-bold text-white cursor-pointer transition shrink-0"
-            aria-label="Cerrar foto ampliada">
+    <!-- VISOR DE FOTOS (Steve Jobs UX: foco total con navegación y miniaturas) -->
+    @if (visorFotos(); as v) {
+      <div class="fixed inset-0 z-[110] flex flex-col bg-black/95 backdrop-blur-xl animate-in fade-in duration-200"
+           role="dialog" aria-modal="true" aria-label="Visor de fotos">
+        <!-- Barra superior -->
+        <div class="flex items-center justify-between gap-3 px-4 py-3 shrink-0 border-b border-white/10">
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-widest text-amber-400">Inspección de pieza</span>
+            <span class="text-[11px] text-stone-400">{{ v.index + 1 }} de {{ v.urls.length }}</span>
+          </div>
+          <button type="button" (click)="visorFotos.set(null)"
+            class="min-h-11 px-4 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white cursor-pointer transition shrink-0"
+            aria-label="Cerrar visor">
             ✕ Cerrar
           </button>
         </div>
-        <div class="flex-1 min-h-0 flex items-center justify-center px-4 pb-6" (click)="$event.stopPropagation()">
-          <img [src]="fotoGrande()" alt="Foto ampliada de la solicitud"
-               class="max-w-full max-h-full object-contain rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]" />
+
+        <!-- Área de imagen central -->
+        <div class="flex-1 relative flex items-center justify-center p-4 group">
+          @if (v.urls.length > 1) {
+            <button type="button" (click)="retrocederFoto()" 
+              class="absolute left-4 z-10 w-12 h-12 rounded-full bg-black/40 hover:bg-black/60 border border-white/10 flex items-center justify-center text-white transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button type="button" (click)="avanzarFoto()" 
+              class="absolute right-4 z-10 w-12 h-12 rounded-full bg-black/40 hover:bg-black/60 border border-white/10 flex items-center justify-center text-white transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          }
+          
+          <img [src]="v.urls[v.index]" alt="Foto ampliada" 
+               class="max-w-full max-h-full object-contain rounded-2xl shadow-2xl border border-white/5 animate-in zoom-in-95 duration-300" />
         </div>
+
+        <!-- Área de miniaturas inferior -->
+        @if (v.urls.length > 1) {
+          <div class="p-6 bg-black/40 flex flex-col items-center gap-4 border-t border-white/10">
+            <div class="flex items-center gap-3 overflow-x-auto max-w-full px-4 pb-1 no-scrollbar">
+              @for (url of v.urls; track url; let idx = $index) {
+                <button type="button" (click)="visorFotos.set({ urls: v.urls, index: idx })"
+                  class="relative w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all"
+                  [class.border-amber-400]="idx === v.index" [class.border-white/10]="idx !== v.index"
+                  [class.opacity-50]="idx !== v.index" [class.scale-90]="idx !== v.index">
+                  <img [src]="url" alt="Miniatura" class="w-full h-full object-cover" />
+                </button>
+              }
+            </div>
+            <p class="text-[10px] font-mono text-stone-500 uppercase tracking-widest">Fotos capturadas en el mostrador</p>
+          </div>
+        }
       </div>
     }
   </div>
@@ -1658,8 +1708,27 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   // --- MODO CÁMARA REMOTA ---
   mobileConnected = this.camera.mobileConnected;
   mostrarModalCamara = signal(false);
-  /** Foto ampliada a pantalla completa (lightbox): se abre con click en cualquier miniatura. */
-  fotoGrande = signal<string | null>(null);
+  /** Visor de fotos ampliado con navegación. */
+  visorFotos = signal<{ urls: string[], index: number } | null>(null);
+
+  abrirVisor(urls: string[], index: number): void {
+    if (urls.length === 0) return;
+    this.visorFotos.set({ urls, index });
+  }
+
+  retrocederFoto(): void {
+    const v = this.visorFotos();
+    if (!v) return;
+    const nuevoIndex = (v.index - 1 + v.urls.length) % v.urls.length;
+    this.visorFotos.set({ ...v, index: nuevoIndex });
+  }
+
+  avanzarFoto(): void {
+    const v = this.visorFotos();
+    if (!v) return;
+    const nuevoIndex = (v.index + 1) % v.urls.length;
+    this.visorFotos.set({ ...v, index: nuevoIndex });
+  }
   fotoRemotaUrls = signal<string[]>([]);
   linkCopiado = signal(false);
 
@@ -1808,8 +1877,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   notas = '';
   preguntaRapida = '';
 
-  fotoArchivo = signal<File | null>(null);
-  fotoPreview = signal<string | null>(null);
+  fotoArchivos = signal<File[]>([]);
+  fotoPreviews = signal<string[]>([]);
   cargando = signal(false);
   enviando = signal(false);
   /** true mientras el botón principal muestra "✓ Cotización enviada" (estado
@@ -1975,12 +2044,6 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       if (actual?.id === requestId) {
         console.log('[RemoteCamera] Solicitud coincide, actualizando lista de fotos.');
         this.fotoRemotaUrls.set(imageUrls);
-        
-        if (imageUrls.length > 0) {
-          this.fotoPreview.set(imageUrls[imageUrls.length - 1]);
-        } else {
-          this.fotoPreview.set(null);
-        }
         
         // Actualizar el objeto elegido para que el formulario vea el cambio (usamos la primera)
         this.elegida.set({ ...actual, item_photo_url: imageUrls[0] || null });
@@ -2225,7 +2288,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     this.notas = '';
     this.bulto = 'standard';
     this.stockConfirmado.set(false);
-    this.quitarFoto();
+    this.limpiarFotos();
     this.mensaje.set(null);
     this.api.aclaraciones(s.id).subscribe({
       next: list => this.aclaraciones.set(list),
@@ -2305,7 +2368,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     this.notas = '';
     this.bulto = 'standard';
     this.stockConfirmado.set(false);
-    this.quitarFoto();
+    this.limpiarFotos();
     this.mensaje.set(null);
     this.mostrarPregunta.set(false);
     this.aclaraciones.set([]);
@@ -2394,9 +2457,9 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     const enConsulta = tag === 'INPUT' && !!(objetivo as HTMLInputElement)?.placeholder?.includes('¿');
 
     if (ev.key === 'Escape') {
-      // Primero el lightbox de la foto; después la X del modal de error;
-      // acá solo el «No tengo».
-      if (this.fotoGrande()) { this.fotoGrande.set(null); ev.preventDefault(); return; }
+        // Primero el lightbox de la foto; después la X del modal de error;
+        // acá solo el «No tengo».
+        if (this.visorFotos()) { this.visorFotos.set(null); ev.preventDefault(); return; }
       if (this.mostrarModalError()) return;
       if (!this.elegida() || this.enviando()) return;
       ev.preventDefault();
@@ -2407,7 +2470,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     if (ev.key === 'Enter') {
       if (this.mostrarModalError() || this.enviando() || this.recienEnviada()) return;
       if (enConsulta || tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      if (!this.elegida() || !this.stockConfirmado() || !this.monto || this.monto <= 0 || !this.fotoArchivo()) return;
+      if (!this.elegida() || !this.stockConfirmado() || !this.monto || this.monto <= 0 || this.fotoArchivos().length === 0) return;
       ev.preventDefault();
       this.cotizar();
       return;
@@ -2437,10 +2500,16 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
 
   /** Solo fotos de muestra reales, sin relleno de imágenes genéricas. */
   fotosMuestra(s: SolicitudBackend): string[] {
-    return s.items
-      .map(it => it.sample_photo_url)
-      .filter((u): u is string => !!u)
-      .slice(0, 3);
+    const urls: string[] = [];
+    s.items.forEach(it => {
+      if (it.sample_photo_url) {
+        it.sample_photo_url.split(',').forEach(u => {
+          const trimmed = u.trim();
+          if (trimmed) urls.push(trimmed);
+        });
+      }
+    });
+    return urls.slice(0, 4);
   }
 
   /** Marca curada para mostrar: typos corregidos ("boch" → Bosch) + title case. */
@@ -2571,18 +2640,28 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
 
   elegirFoto(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    this.recienEnviada.set(false); // nueva carga: vuelve al estado "listo para enviar"
-    this.fotoArchivo.set(file);
-    const reader = new FileReader();
-    reader.onload = () => this.fotoPreview.set(reader.result as string);
-    reader.readAsDataURL(file);
+    const files = input.files;
+    if (!files || files.length === 0) return;
+    this.recienEnviada.set(false);
+    const arrayFiles = Array.from(files);
+    this.fotoArchivos.update(prev => [...prev, ...arrayFiles]);
+    arrayFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => this.fotoPreviews.update(prev => [...prev, reader.result as string]);
+      reader.readAsDataURL(file);
+    });
+    input.value = ''; // permitir re-selección
   }
 
-  quitarFoto(): void {
-    this.fotoArchivo.set(null);
-    this.fotoPreview.set(null);
+  quitarFoto(index: number): void {
+    this.fotoArchivos.update(prev => prev.filter((_, i) => i !== index));
+    this.fotoPreviews.update(prev => prev.filter((_, i) => i !== index));
+    this.recienEnviada.set(false);
+  }
+
+  limpiarFotos(): void {
+    this.fotoArchivos.set([]);
+    this.fotoPreviews.set([]);
     this.recienEnviada.set(false);
   }
 
@@ -2594,7 +2673,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   /** ¿Se puede avanzar desde el paso actual? */
   pasoListo(): boolean {
     if (this.pasoCotiza() === 1) return !!this.monto && this.monto > 0;
-    return !!this.fotoArchivo() || this.fotoRemotaUrls().length > 0;
+    return this.fotoArchivos().length > 0 || this.fotoRemotaUrls().length > 0;
   }
 
   siguientePaso(): void {
@@ -2619,12 +2698,14 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   etiquetaBotonCotiza(): string {
     if (this.recienEnviada()) return 'Cotización enviada · Ver pendientes →';
     if (!this.stockConfirmado()) return 'Confirmá «Tengo en stock» para cotizar';
-    const tieneFoto = !!this.fotoArchivo() || this.fotoRemotaUrls().length > 0;
+    const countL = this.fotoArchivos().length;
+    const countR = this.fotoRemotaUrls().length;
+    const tieneFoto = countL > 0 || countR > 0;
     if (!this.monto && !tieneFoto) return 'Completá precio y fotos para enviar';
     if (!this.monto) return 'Falta el precio';
     if (!tieneFoto) return 'Faltan las fotos (mínimo 1)';
-    const count = this.fotoRemotaUrls().length;
-    return `Enviar cotización (${count > 0 ? count : 1} foto${count > 1 ? 's' : ''})`;
+    const count = countL + countR;
+    return `Enviar cotización (${count} foto${count > 1 ? 's' : ''})`;
   }
 
   /** Estilos del botón: neutro cuando falta algo (no parece un estado
@@ -2636,7 +2717,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     if (!this.stockConfirmado()) {
       return `${base} bg-white/10 border border-white/10 text-stone-400 cursor-not-allowed`;
     }
-    const tieneFoto = !!this.fotoArchivo() || this.fotoRemotaUrls().length > 0;
+    const tieneFoto = this.fotoArchivos().length > 0 || this.fotoRemotaUrls().length > 0;
     if (this.monto && this.monto > 0 && !tieneFoto) {
       return `${base} bg-amber-400/20 border border-amber-400/50 text-amber-300 cursor-not-allowed`;
     }
@@ -2648,7 +2729,9 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
 
   cotizar(): void {
     const s = this.elegida();
-    const tieneFoto = !!this.fotoArchivo() || this.fotoRemotaUrls().length > 0;
+    const countL = this.fotoArchivos().length;
+    const countR = this.fotoRemotaUrls().length;
+    const tieneFoto = countL > 0 || countR > 0;
     if (!s || !this.monto || this.monto <= 0 || !tieneFoto || !this.stockConfirmado() || this.enviando()) return;
     this.recienEnviada.set(false);
     this.enviando.set(true);
@@ -2675,8 +2758,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
           this.monto = null;
           this.marcaRepuesto = '';
           this.notas = '';
-          this.fotoArchivo.set(null);
-          this.fotoPreview.set(null);
+          this.fotoArchivos.set([]);
+          this.fotoPreviews.set([]);
           this.fotoRemotaUrls.set([]);
           this.recienEnviada.set(true);
           this.cotizadas.update(set => new Set(set).add(s.id));
@@ -2688,7 +2771,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
           this.enviando.set(false);
           this.mensaje.set(
             err?.name === 'TimeoutError'
-              ? '⚠ El envío tardó más de 30 s. Volvé a intentar (la foto ya quedó subida).'
+              ? '⚠ El envío tardó más de 30 s. Volvé a intentar (las fotos ya quedaron subidas).'
               : (err?.error?.detail ? `⚠ ${err.error.detail}` : '⚠ Error enviando la cotización.'),
           );
           this.exito.set(false);
@@ -2696,18 +2779,22 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       });
     };
 
-    if (this.fotoRemotaUrls().length > 0) {
+    if (countL === 0 && countR > 0) {
       enviarCotizacion(this.fotoRemotaUrls().join(','));
     } else {
       this.faseEnvio.set('foto');
-      this.api.subirFoto(this.fotoArchivo()!).pipe(timeout({ first: 60_000 })).subscribe({
+      const uploads = this.fotoArchivos().map(f => this.api.subirFoto(f));
+      forkJoin(uploads).pipe(
+        timeout({ first: 60_000 }),
+        map(urls => [...urls, ...this.fotoRemotaUrls()].join(','))
+      ).subscribe({
         next: url => enviarCotizacion(url),
         error: err => {
           this.enviando.set(false);
           this.mensaje.set(
             err?.name === 'TimeoutError'
-              ? '⚠ La subida de la foto tardó más de 60 s (conexión lenta). Volvé a intentar.'
-              : (err?.error?.detail ? `⚠ ${err.error.detail}` : '⚠ No se pudo subir la foto.'),
+              ? '⚠ La subida de las fotos tardó más de 60 s. Volvé a intentar.'
+              : (err?.error?.detail ? `⚠ ${err.error.detail}` : '⚠ No se pudieron subir las fotos.'),
           );
           this.exito.set(false);
         }
@@ -2883,7 +2970,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   /** Esc cierra la ventana emergente (y antes, la foto ampliada). */
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.fotoGrande()) { this.fotoGrande.set(null); return; }
+    if (this.visorFotos()) { this.visorFotos.set(null); return; }
     if (this.mostrarModalError()) this.cerrarMensaje();
   }
 }
