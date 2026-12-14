@@ -555,15 +555,15 @@ export class DemoApiService {
       .pipe(map(r => ({ id: r.data.id, email: r.data.email, nombre: r.data.full_name, phone: r.data.phone, vehiculo: r.data.vehiculo })));
   }
 
-  solicitarPinAdminDemo(): Observable<{ enviado: boolean }> {
+  solicitarPinAdminDemo(email: string): Observable<{ enviado: boolean }> {
     return this.http
-      .post<RespuestaBackend<{ enviado: boolean }>>(`${this.base}/auth/admin-demo/solicitar-pin`, {})
+      .post<RespuestaBackend<{ enviado: boolean }>>(`${this.base}/auth/admin-demo/solicitar-pin`, { email })
       .pipe(map(r => r.data));
   }
 
-  verificarPinAdminDemo(pin: string): Observable<{ autorizado: boolean; email: string }> {
+  verificarPinAdminDemo(email: string, pin: string): Observable<{ autorizado: boolean; email: string }> {
     return this.http
-      .post<RespuestaBackend<{ autorizado: boolean; email: string }>>(`${this.base}/auth/admin-demo/verificar-pin`, { pin })
+      .post<RespuestaBackend<{ autorizado: boolean; email: string }>>(`${this.base}/auth/admin-demo/verificar-pin`, { email, pin })
       .pipe(map(r => r.data));
   }
 

@@ -984,12 +984,20 @@ export class HomeComponent {
   adminPinCargando = signal(false);
   adminPinError = signal('');
 
+  adminEmailsDisponibles = [
+    { city: 'Trelew', email: 'sebastianmarcoscontreras@gmail.com' },
+    { city: 'Puerto Madryn', email: 'juanmaolmedoc@gmail.com' },
+    { city: 'Comodoro Rivadavia', email: 'admin.comodoro@toolbox.dev' },
+  ];
+  adminEmailSeleccionado = signal(this.adminEmailsDisponibles[0].email);
+
   async solicitarPinAdmin(): Promise<void> {
     this.adminPinCargando.set(true);
     this.adminPinError.set('');
+    const email = this.adminEmailSeleccionado();
     try {
       await new Promise<void>((resolve, reject) => {
-        this.api.solicitarPinAdminDemo().subscribe({
+        this.api.solicitarPinAdminDemo(email).subscribe({
           next: () => resolve(),
           error: (err) => reject(new Error(err?.error?.detail ?? 'No se pudo enviar el PIN al correo del administrador.')),
         });
@@ -1004,6 +1012,7 @@ export class HomeComponent {
 
   async verificarPinAdmin(): Promise<void> {
     const pin = this.adminPinCodigo.trim();
+    const email = this.adminEmailSeleccionado();
     if (!pin) {
       this.adminPinError.set('Ingresá el PIN recibido en el correo.');
       return;
@@ -1012,7 +1021,7 @@ export class HomeComponent {
     this.adminPinError.set('');
     try {
       const res = await new Promise<{ autorizado: boolean; email: string }>((resolve, reject) => {
-        this.api.verificarPinAdminDemo(pin).subscribe({
+        this.api.verificarPinAdminDemo(email, pin).subscribe({
           next: (data) => resolve(data),
           error: (err) => reject(new Error(err?.error?.detail ?? 'PIN incorrecto o expirado.')),
         });

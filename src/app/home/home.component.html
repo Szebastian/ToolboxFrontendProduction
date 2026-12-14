@@ -71,7 +71,10 @@
             <div class="px-3 pt-2.5 pb-2 text-[10px] font-mono font-bold tracking-widest text-stone-400 uppercase">Iniciar sesión como</div>
           }
           @if (adminDemoAutorizado()) {
-            <div class="px-3 pt-1 pb-1.5 text-[9px] font-bold uppercase tracking-wider text-amber-400">Acceso rápido (demo)</div>
+            <div class="px-3 pt-1 pb-1.5 flex items-center justify-between">
+              <span class="text-[9px] font-bold uppercase tracking-wider text-amber-400">Acceso rápido (demo)</span>
+              <button (click)="cerrarSesion()" class="text-[9px] font-bold text-rose-400 hover:text-rose-300 underline cursor-pointer">Salir</button>
+            </div>
             @for (rol of rolesSesion; track rol.id) {
               <button (click)="seleccionarRol(rol.id, rol.destino)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/10 transition-colors text-left group" [class.bg-white/5]="rolSesion() === rol.id">
                 <div class="w-9 h-9 rounded-full bg-[#181412] border border-white/10 flex items-center justify-center text-xs font-bold font-mono shrink-0" [class]="rol.color">
@@ -99,7 +102,7 @@
               </div>
             </button>
           }
-          @if (rolSesion(); as activo) {
+          @if (rolSesion() || adminDemoAutorizado()) {
             <div class="mx-2 my-1.5 h-px bg-white/10"></div>
             <button (click)="cerrarSesion()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-500/10 transition-colors text-left group">
               <div class="w-9 h-9 rounded-full bg-[#181412] border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
@@ -108,8 +111,12 @@
                 </svg>
               </div>
               <div class="min-w-0">
-                <div class="text-sm font-bold text-red-300 leading-none">Cerrar sesión</div>
-                <div class="text-[10px] text-stone-400 font-mono mt-1">Salir sin rol activo</div>
+                <div class="text-sm font-bold text-red-300 leading-none">
+                  {{ adminDemoAutorizado() && !rolSesion() ? 'Salir de modo Demo' : 'Cerrar sesión' }}
+                </div>
+                <div class="text-[10px] text-stone-400 font-mono mt-1">
+                  {{ adminDemoAutorizado() && !rolSesion() ? 'Volver al acceso público' : 'Salir sin rol activo' }}
+                </div>
               </div>
             </button>
           } @else {
@@ -166,8 +173,13 @@
 
               @if (adminDemoAutorizado()) {
                 <div class="px-3 pt-2 pb-2.5 border-b border-white/10 flex items-center justify-between">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Acceso rápido (demo) · Admin</span>
-                  <span class="text-[9px] text-stone-400">4 accesos</span>
+                  <div class="flex flex-col">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Acceso rápido (demo)</span>
+                    <span class="text-[9px] text-stone-500 font-mono">Modo Administrador Activo</span>
+                  </div>
+                  <button (click)="cerrarSesion()" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[9px] font-bold uppercase tracking-wider transition-colors border border-rose-500/20 cursor-pointer">
+                    Salir
+                  </button>
                 </div>
 
                 <div class="py-1.5 space-y-1">
@@ -212,11 +224,21 @@
                   @if (adminPinAbierto()) {
                     <div class="p-2.5 rounded-2xl bg-black/50 border border-amber-400/25 space-y-2">
                       @if (!adminPinEnviado()) {
-                        <p class="text-[10px] text-stone-300 leading-relaxed">
-                          Se enviará un PIN de 6 dígitos al correo del administrador del sistema.
+                        <div class="space-y-1.5">
+                          <label class="text-[9px] font-mono font-bold uppercase text-stone-500 px-1">Elegí tu ciudad:</label>
+                          <select [ngModel]="adminEmailSeleccionado()" (ngModelChange)="adminEmailSeleccionado.set($event)"
+                                  class="w-full bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl p-2 text-white text-xs focus:outline-none cursor-pointer">
+                            @for (op of adminEmailsDisponibles; track op.email) {
+                              <option [value]="op.email">{{ op.city }}</option>
+                            }
+                          </select>
+                        </div>
+
+                        <p class="text-[10px] text-stone-300 leading-relaxed px-1">
+                          Se enviará un PIN de 6 dígitos al correo de administración de {{ adminEmailsDisponibles.find(a => a.email === adminEmailSeleccionado())?.city }}.
                         </p>
                         <button type="button" (click)="solicitarPinAdmin()" [disabled]="adminPinCargando()"
-                                class="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-stone-950 font-black text-[10px] uppercase tracking-wider cursor-pointer transition">
+                                class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-stone-950 font-black text-[10px] uppercase tracking-wider cursor-pointer transition shadow-lg shadow-amber-500/10">
                           {{ adminPinCargando() ? 'Enviando PIN…' : 'Pedir PIN de acceso' }}
                         </button>
                       } @else {
