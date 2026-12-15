@@ -123,10 +123,10 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
   'new-quote-request': {
     evento: 'new-quote-request',
     rol: 'seller',
-    archivo: '/sounds/seller/new-quote-request.mp3',
-    volumen: 0.38,
+    archivo: '/sounds/seller/bright-bell-alert.mp3',
+    volumen: 0.45,
     repetir: true,
-    intervaloMs: 4_000, // Estilo ringtone (antes 20s)
+    intervaloMs: 4_000, // Estilo ringtone
     limiteRepeticiones: 25, // Insiste por ~100 segundos
     etiqueta: 'Solicitud nueva',
     descripcion: 'Entra un pedido nuevo para cotizar en el mostrador.',
