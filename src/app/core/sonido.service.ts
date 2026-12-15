@@ -44,6 +44,8 @@ export class SonidoService {
   readonly volumen = signal(this.leerVolumen());
   /** Aviso repetitivo en curso (para el banner con "Silenciar aviso"). */
   readonly alertaActiva = signal<AlertaSonora | null>(null);
+  /** Aviso puntual reciente (se muestra unos segundos). */
+  readonly notificacionReciente = signal<AlertaSonora | null>(null);
   /** ¿El aviso actual ya está callado pero sigue visible? */
   readonly alertaSilenciada = computed(() => this.alertaActiva()?.silenciada === true);
 
@@ -51,6 +53,7 @@ export class SonidoService {
   private readonly buffers = new Map<SonidoEvento, Promise<AudioBuffer | null>>();
   private readonly ultimo = new Map<SonidoEvento, number>();
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private notifTimer: ReturnType<typeof setTimeout> | null = null;
   private escuchando = false;
   private precargados = new Set<SonidoRol>();
 
@@ -64,6 +67,27 @@ export class SonidoService {
   /** Un sonido, una vez. Respeta el silencio global y evita ametralladoras. */
   reproducir(evento: SonidoEvento): void {
     this.sonar(evento);
+
+    const def = MAPA_SONIDOS[evento];
+    if (!def) return;
+
+    // Si hay una alerta activa (repetitiva), no la pisamos con el aviso visual puntual.
+    if (this.alertaActiva()) return;
+
+    if (this.notifTimer) clearTimeout(this.notifTimer);
+    this.notificacionReciente.set({
+      evento,
+      etiqueta: def.etiqueta,
+      descripcion: def.descripcion,
+      repetir: false,
+      silenciada: false,
+      reproducciones: 1,
+    });
+
+    this.notifTimer = setTimeout(() => {
+      this.notificacionReciente.set(null);
+      this.notifTimer = null;
+    }, 4500);
   }
 
   // ── Avisos repetitivos ──────────────────────────────────────────────────
@@ -76,6 +100,12 @@ export class SonidoService {
     const def = MAPA_SONIDOS[evento];
     if (!def) return;
     if (this.alertaActiva()?.evento === evento && !this.alertaActiva()?.silenciada) return;
+
+    if (this.notifTimer) {
+      clearTimeout(this.notifTimer);
+      this.notifTimer = null;
+      this.notificacionReciente.set(null);
+    }
 
     this.detenerAlerta();
     this.alertaActiva.set({
@@ -108,6 +138,15 @@ export class SonidoService {
     if (evento && actual.evento !== evento) return;
     this.limpiarTimer();
     this.alertaActiva.set(null);
+  }
+
+  /** Limpia la notificación visual puntual. */
+  limpiarNotificacionReciente(): void {
+    if (this.notifTimer) {
+      clearTimeout(this.notifTimer);
+      this.notifTimer = null;
+    }
+    this.notificacionReciente.set(null);
   }
 
   // ── Preferencias ────────────────────────────────────────────────────────

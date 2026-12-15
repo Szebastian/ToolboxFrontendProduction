@@ -11,12 +11,8 @@
            class="hidden min-[560px]:block h-[22px] md:h-[24px] w-auto object-contain object-left shrink-0" />
     </a>
 
-    <!-- GRUPO DERECHO: SONIDO + PERFIL -->
+    <!-- GRUPO DERECHO: PERFIL -->
     <div class="relative flex items-center gap-2.5 sm:gap-3">
-
-      <!-- CONTROL GLOBAL DE SONIDO. A 320 px con sesión abierta no hay ancho
-           para las dos cosas: ahí el control vive en el menú de sesión. -->
-      <app-boton-sonido [class.max-[359px]:hidden]="!!rolSesion()" />
 
       @if (rolSesion()) {
       <!-- AVATAR / MENÚ DE SESIÓN POR ROL -->

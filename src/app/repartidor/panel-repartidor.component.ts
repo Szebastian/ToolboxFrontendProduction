@@ -195,7 +195,7 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
-  private readonly sonido = inject(SonidoService);
+  public readonly sonido = inject(SonidoService);
   private desuscribir?: () => void;
   /** Tramos ya vistos: un id nuevo significa un viaje recién asignado. */
   private tramosConocidos: Set<string> | null = null;

@@ -188,10 +188,19 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
       <div class="pt-4 border-t border-white/10 space-y-3">
         <div class="flex items-center gap-2.5 px-1">
           <div class="w-8 h-8 rounded-full bg-[#F5C542] text-[#171412] font-mono text-xs font-extrabold flex items-center justify-center shrink-0">{{ iniciales }}</div>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <div class="text-xs font-bold text-white truncate">{{ nombreUsuario }}</div>
             <div class="text-[11px] text-stone-400 truncate">Trelew · Particular</div>
           </div>
+          <button type="button" (click)="sonido.alternarSilencio()" 
+                  class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  [title]="sonido.silenciado() ? 'Activar sonidos' : 'Silenciar sonidos'">
+            @if (sonido.silenciado()) {
+              <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6"></path></svg>
+            } @else {
+              <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"></path></svg>
+            }
+          </button>
         </div>
 
         <button type="button" (click)="cerrarSesion()"
@@ -220,7 +229,6 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <app-boton-sonido />
             <!-- CAMPANA (misma que desktop) -->
             <div class="relative shrink-0">
               @if (notifAbierta()) {
@@ -331,7 +339,6 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             </form>
 
             <!-- CAMPANA DE NOTIFICACIONES (solo desktop; en móvil vive en la topbar) -->
-            <app-boton-sonido class="hidden md:inline-flex shrink-0 order-2 md:order-none" />
             <div class="relative shrink-0 order-2 md:order-none ml-auto md:ml-0 hidden md:block">
               @if (notifAbierta()) {
                 <div class="fixed inset-0 z-40" (click)="cerrarNotificaciones()" aria-hidden="true"></div>
@@ -2632,7 +2639,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
-  private readonly sonido = inject(SonidoService);
+  public readonly sonido = inject(SonidoService);
   readonly perfilSvc = inject(PerfilPreventivoService);
   private desuscribir?: () => void;
   private tick?: ReturnType<typeof setInterval>;
@@ -2714,6 +2721,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   /** Vistas ya conocidas: sólo las NOTIFICACIONES NUEVAS disparan el toast. */
   private notifConocidas = new Set<string>();
   private primeraCargaNotif = true;
+  private primeraCargaCompletada = false;
   /** Cotizaciones ya vistas: una nueva respuesta de mostrador hace sonar el aviso. */
   private cotizacionesConocidas: Set<string> | null = null;
   /** Tramos ya vistos: detecta el paso a "en camino". */
@@ -3575,10 +3583,12 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
         this.cargando.set(false);
         // Una cotización que antes no estaba = un mostrador respondió.
         this.detectarCotizacionNueva(cotizaciones);
-        // Las consultas del mecánico sólo se muestran en las solicitudes en
-        // espera. Antes se pedían para las 40 (incluso aceptadas) de golpe,
-        // saturando el backend y demorando el garaje; ahora van de a 3.
-        if (!silencioso) this.cargarAclaracionesEnEspera(conOfertas);
+        // Las consultas del mecánico o mostrador se revisan en todas las 
+        // solicitudes que no tienen oferta aceptada aún.
+        this.cargarAclaracionesEnEspera(conOfertas);
+        
+        // Marcamos que la carga inicial terminó para habilitar sonidos en los siguientes eventos.
+        this.primeraCargaCompletada = true;
       },
       error: () => this.cargando.set(false),
     });
@@ -3805,12 +3815,12 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Aclaraciones del mecánico de las solicitudes en espera (donde se muestran).
+   * Aclaraciones del mecánico o mostrador de las solicitudes activas.
    * Se piden de a 3 para no saturar el backend; las aceptadas no las usan.
    */
   private cargarAclaracionesEnEspera(lista: SolicitudConOfertas[]): void {
     const ids = lista
-      .filter(s => (s.cotizaciones?.length ?? 0) === 0)
+      .filter(s => !this.tieneAceptada(s))
       .map(s => s.id);
     if (!ids.length) return;
     from(ids).pipe(
@@ -3819,7 +3829,6 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
         catchError(() => of({ id, acl: [] as AclaracionBackend[] })),
       ), 3),
     ).subscribe(({ id, acl }) => {
-      if (!acl.length) return;
       this.detectarAclaracionNueva(acl);
       this.solicitudes.update(arr => arr.map(x => x.id === id ? { ...x, aclaraciones: acl } : x));
     });
@@ -3827,22 +3836,30 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
 
   /** Respuesta nueva de un mostrador en las consultas: suena el aviso de mensaje. */
   private detectarAclaracionNueva(acl: AclaracionBackend[]): void {
-    const primeraVez = this.aclaracionesConocidas === null;
     const conocidas = this.aclaracionesConocidas ?? new Set<string>();
     const nuevaDeMostrador = acl.some(a => !conocidas.has(a.id) && a.sender_role === 'vendor');
+    
+    // Si es la primera vez que detectamos, no debe sonar (ya estaban ahí).
+    // Usamos el flag global primeraCargaCompletada para evitar condiciones de carrera en paralelo.
+    const debeSonar = this.primeraCargaCompletada && nuevaDeMostrador;
+
     acl.forEach(a => conocidas.add(a.id));
     this.aclaracionesConocidas = conocidas;
-    if (!primeraVez && nuevaDeMostrador) this.sonido.reproducir('chat-message');
+    
+    if (debeSonar) this.sonido.reproducir('chat-message');
   }
 
   /** Cotización nueva (id que antes no existía) en cualquiera de mis solicitudes. */
   private detectarCotizacionNueva(cotizaciones: CotizacionBackend[]): void {
-    const primeraVez = this.cotizacionesConocidas === null;
     const conocidas = this.cotizacionesConocidas ?? new Set<string>();
     const nueva = cotizaciones.some(c => !conocidas.has(c.id));
+    
+    const debeSonar = this.primeraCargaCompletada && nueva;
+
     cotizaciones.forEach(c => conocidas.add(c.id));
     this.cotizacionesConocidas = conocidas;
-    if (!primeraVez && nueva) this.sonido.reproducir('quote-received');
+    
+    if (debeSonar) this.sonido.reproducir('quote-received');
   }
 
   tieneAceptada(s: SolicitudConOfertas): boolean {

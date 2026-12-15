@@ -86,7 +86,7 @@ export class PanelTallerComponent implements OnInit {
 
   private readonly router = inject(Router);
   private readonly api = inject(DemoApiService);
-  private readonly sonido = inject(SonidoService);
+  public readonly sonido = inject(SonidoService);
 
   ngOnInit(): void {
     this.sonido.precargarRol('workshop');

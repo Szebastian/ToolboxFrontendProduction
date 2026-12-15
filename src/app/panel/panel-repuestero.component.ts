@@ -183,10 +183,19 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
       <div class="flex items-center gap-3 px-2 pt-2 border-t border-white/[0.08]">
         <div class="w-8 h-8 rounded-full bg-amber-400 text-[#171412] font-bold text-xs flex items-center justify-center shrink-0">{{ inicialesTienda() }}</div>
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <div class="text-xs font-bold text-white truncate">{{ nombreVendedor() }}</div>
           <div class="text-[11px] text-stone-400 truncate">{{ direccionMostrador() }}</div>
         </div>
+        <button type="button" (click)="sonido.alternarSilencio()" 
+                class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                [title]="sonido.silenciado() ? 'Activar sonidos' : 'Silenciar sonidos'">
+          @if (sonido.silenciado()) {
+            <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6"></path></svg>
+          } @else {
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"></path></svg>
+          }
+        </button>
       </div>
 
       <div class="space-y-1.5">
@@ -214,7 +223,6 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
               Mostrador @if (ciudadTienda()) { · {{ ciudadTienda() }} }
             </p>
             <div class="flex items-center gap-1 shrink-0">
-              <app-boton-sonido variante="solido" />
               <button type="button" (click)="alternarOnline()"
                 [class]="online()
                   ? 'min-h-[44px] px-3 rounded-full bg-[#171412] text-emerald-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-sm active:scale-95 transition whitespace-nowrap'
@@ -260,7 +268,6 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
           <!-- Próximo retiro en desktop -->
           <div class="hidden sm:flex items-center gap-2 shrink-0">
-            <app-boton-sonido variante="solido" />
             <button type="button" (click)="tab.set('retiros')"
               class="shrink-0 min-h-[44px] px-4 py-2 rounded-2xl bg-[#171412] hover:bg-[#241F1C] shadow-sm flex items-center gap-3 cursor-pointer transition">
               <span class="text-left">
@@ -1639,7 +1646,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
   private readonly camera = inject(RemoteCameraService);
-  private readonly sonido = inject(SonidoService);
+  public readonly sonido = inject(SonidoService);
 
   // --- MODO CÁMARA REMOTA ---
   mobileConnected = this.camera.mobileConnected;

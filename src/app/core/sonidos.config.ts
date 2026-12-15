@@ -53,7 +53,7 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
   'chat-message': {
     evento: 'chat-message',
     rol: 'shared',
-    archivo: '/sounds/shared/chat-message.mp3',
+    archivo: '/sounds/shared/message-sent.mp3',
     volumen: 0.55,
     repetir: false,
     intervaloMs: 0,
@@ -88,7 +88,7 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
   'quote-received': {
     evento: 'quote-received',
     rol: 'buyer',
-    archivo: '/sounds/buyer/quote-received.mp3',
+    archivo: '/sounds/shared/message-sent.mp3',
     volumen: 0.50,
     repetir: false,
     intervaloMs: 0,

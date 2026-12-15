@@ -21,7 +21,6 @@
     </div>
 
     <div class="flex items-center gap-3 self-stretch sm:self-auto justify-between sm:justify-end border-t sm:border-t-0 pt-3 sm:pt-0 border-white/10">
-      <app-boton-sonido />
       <div class="hidden lg:flex items-center gap-2 shrink-0">
         <div class="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-center shrink-0 whitespace-nowrap">
           <span class="text-[9px] font-mono uppercase text-stone-400 block leading-none whitespace-nowrap">Vehículos</span>
@@ -39,13 +38,23 @@
           <div class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-lime-300 font-bold text-[10px] font-mono">{{ mecanicoIniciales() }}</div>
           <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#151210] shadow-[0_0_6px_#34D399]"></span>
         </div>
-        <div class="flex flex-col text-left">
+        <div class="flex flex-col text-left mr-2">
           <div class="flex items-center gap-1.5">
             <span class="text-white text-xs font-bold leading-none">{{ mecanicoPrimerNombre() }}</span>
             <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[8px] font-mono font-bold">MECÁNICO</span>
           </div>
           <span class="text-[9px] text-stone-300 tracking-wide leading-none mt-1">{{ mecanicoNombre() }} · {{ mecanicoCiudad() }}</span>
         </div>
+        
+        <button type="button" (click)="sonido.alternarSilencio()" 
+                class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                [title]="sonido.silenciado() ? 'Activar sonidos' : 'Silenciar sonidos'">
+          @if (sonido.silenciado()) {
+            <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6"></path></svg>
+          } @else {
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"></path></svg>
+          }
+        </button>
       </div>
 
       <a (click)="volver()" class="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-stone-200 text-xs font-medium transition flex items-center gap-1.5 cursor-pointer shrink-0" title="Ir al Inicio">
