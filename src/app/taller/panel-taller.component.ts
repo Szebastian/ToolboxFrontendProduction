@@ -1,4 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { SonidoService } from '../core/sonido.service';
+import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DemoApiService, type MecanicoBackend } from '../../application/services/demo-api.service';
@@ -76,7 +78,7 @@ const AUTOS_DEMO: AutoTaller[] = [
 @Component({
   selector: 'app-panel-taller',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, BotonSonidoComponent],
   templateUrl: './panel-taller.component.html',
   styleUrl: './panel-taller.component.css',
 })
@@ -84,8 +86,10 @@ export class PanelTallerComponent implements OnInit {
 
   private readonly router = inject(Router);
   private readonly api = inject(DemoApiService);
+  private readonly sonido = inject(SonidoService);
 
   ngOnInit(): void {
+    this.sonido.precargarRol('workshop');
     // Identidad real del taller elegido en el home (si no, cae al mecánico demo).
     const tallerId = sessionStorage.getItem('toolbox-mecanico-id');
     this.api.mecanicos().subscribe({

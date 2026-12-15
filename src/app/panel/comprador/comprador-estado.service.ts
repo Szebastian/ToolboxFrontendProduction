@@ -4,6 +4,7 @@ import * as L from 'leaflet';
 import { VehiculoActivoService } from '../../../application/services/vehiculo-activo.service';
 import { DemoApiService } from '../../../application/services/demo-api.service';
 import { PerfilPreventivoService } from '../../perfil-preventivo.service';
+import { SonidoService } from '../../core/sonido.service';
 
 // Estado compartido de las etapas del panel comprador:
 // Etapa 3 (Destino & Moto) · Etapa 4 (Pasarela de pago) · Etapa 5 (Moto en Ruta)
@@ -18,6 +19,7 @@ export class CompradorEstadoService implements OnDestroy {
   private readonly demoApi = inject(DemoApiService);
   /** Perfil preventivo (4 bloques de 25%): el mismo que muestra el anillo del buscador. */
   private readonly perfilSvc = inject(PerfilPreventivoService);
+  private readonly sonido = inject(SonidoService);
   autoActivo = this.activoSvc.activo;
   tab = signal('solicitudes');
   splitOpen = signal(false);
@@ -478,6 +480,7 @@ export class CompradorEstadoService implements OnDestroy {
     const anio = Number(this.altaAnio);
     if (!patente || !marca || !modelo || !anio || anio < 1900 || anio > 2100) {
       this.altaError.set('Completá patente, marca, modelo y un año válido.');
+      this.sonido.reproducir('validation-error');
       return;
     }
     this.altaGuardando.set(true);
@@ -498,10 +501,12 @@ export class CompradorEstadoService implements OnDestroy {
         this.altaAnio = ''; this.altaVin = ''; this.altaMotor = '';
         this.cargarGarajeReal();
         this.tab.set('garage');
+        this.sonido.reproducir('action-success');
         alert('¡Vehículo verificado, guardado en la base real e incorporado a Mi Garage!');
       },
       error: () => {
         this.altaGuardando.set(false);
+        this.sonido.reproducir('validation-error');
         alert('No se pudo guardar en la base (¿el backend está corriendo en :10000?)');
       },
     });

@@ -18,6 +18,9 @@ import {
 import { SupabaseService, type TiendaHabilitada } from '../../application/services/supabase.service';
 import { RemoteCameraService } from '../../application/services/remote-camera.service';
 import { rolSesion, setRolSesion } from '../sesion';
+import { SonidoService } from '../core/sonido.service';
+import { BotonSonidoComponent } from '../shared/boton-sonido.component';
+import { DockRepuesteroComponent } from '../shared/dock-repuestero.component';
 import { forkJoin, map, timeout } from 'rxjs';
 
 type TabId = 'cotizar' | 'retirados' | 'retiros' | 'historial' | 'liquidaciones';
@@ -26,7 +29,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 @Component({
   selector: 'app-panel-repuestero',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, BotonSonidoComponent, DockRepuesteroComponent],
   styles: [`
     :host {
       display: block;
@@ -50,20 +53,6 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
         0 24px 60px -15px rgba(92, 45, 25, 0.38),
         0 12px 28px rgba(0, 0, 0, 0.24),
         inset 0 1px 1px rgba(255, 255, 255, 0.14);
-    }
-    /* Dock inferior móvil: mismo estilo que la consola del comprador */
-    .jobs-dock {
-      background: var(--surface-base, #121110);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow:
-        0 25px 50px -10px rgba(50, 20, 10, 0.55),
-        0 10px 25px -5px rgba(0, 0, 0, 0.6),
-        0 0 0 1px rgba(255, 255, 255, 0.1);
-    }
-    .dock-wrap {
-      padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
-      /* Tapa el contenido que asoma por debajo del dock redondeado */
-      background: linear-gradient(to top, var(--surface-base, #121110) 0%, var(--surface-base, #121110) 72%, rgba(18, 17, 16, 0.94) 88%, rgba(18, 17, 16, 0) 100%);
     }
     /* Filtros del mostrador: cuando hay más píldoras a la derecha, el borde
        derecho se desvanece para señalar el scroll horizontal. La clase se
@@ -186,7 +175,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
           <span class="w-2 h-2 rounded-full" [class.bg-emerald-400]="online()" [class.bg-rose-400]="!online()"></span>
           {{ online() ? 'En línea' : 'Pausado' }}
         </span>
-        <button type="button" (click)="online.set(!online())"
+        <button type="button" (click)="alternarOnline()"
           class="min-h-11 px-3.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white cursor-pointer transition">
           {{ online() ? 'Pausar' : 'Reanudar' }}
         </button>
@@ -225,7 +214,8 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
               Mostrador @if (ciudadTienda()) { · {{ ciudadTienda() }} }
             </p>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" (click)="online.set(!online())"
+              <app-boton-sonido variante="solido" />
+              <button type="button" (click)="alternarOnline()"
                 [class]="online()
                   ? 'min-h-[44px] px-3 rounded-full bg-[#171412] text-emerald-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-sm active:scale-95 transition whitespace-nowrap'
                   : 'min-h-[44px] px-3 rounded-full bg-[#171412] text-amber-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-sm active:scale-95 transition whitespace-nowrap'"
@@ -270,6 +260,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
           <!-- Próximo retiro en desktop -->
           <div class="hidden sm:flex items-center gap-2 shrink-0">
+            <app-boton-sonido variante="solido" />
             <button type="button" (click)="tab.set('retiros')"
               class="shrink-0 min-h-[44px] px-4 py-2 rounded-2xl bg-[#171412] hover:bg-[#241F1C] shadow-sm flex items-center gap-3 cursor-pointer transition">
               <span class="text-left">
@@ -1418,75 +1409,19 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
     </main>
 
     <!-- DOCK INFERIOR MÓVIL: barra flotante estilo pill + cápsula derecha con campana y avatar -->
-    <div class="md:hidden fixed inset-x-0 bottom-0 z-40 px-2.5 pb-2 dock-wrap">
-      <div class="flex items-center gap-1.5 max-w-md mx-auto">
-        <!-- Píldora principal con las 4 secciones (espaciado cómodo en 316px) -->
-        <nav class="flex-1 min-w-0 jobs-dock rounded-full px-1.5 py-1 flex items-center justify-between gap-0.5 text-white" aria-label="Navegación del mostrador">
-          <button type="button" (click)="tab.set('cotizar')" [attr.aria-current]="tab() === 'cotizar' ? 'page' : null"
-                  class="flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-full cursor-pointer transition-all active:scale-90"
-                  [ngClass]="tab() === 'cotizar' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300 hover:text-white'"
-                  aria-label="Para cotizar">
-            <span class="relative inline-flex mt-0.5">
-              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
-              @if (solicitudesFiltradas().length) {
-                <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-amber-400 text-[#171412] text-[9px] font-black leading-[14px] text-center ring-1 ring-[#121110]">{{ solicitudesFiltradas().length > 99 ? '99+' : solicitudesFiltradas().length }}</span>
-              }
-            </span>
-            <span class="text-[9.5px] sm:text-[10px] tracking-tight leading-none whitespace-nowrap" [ngClass]="tab() === 'cotizar' ? 'font-bold' : 'font-semibold'">Cotizar</span>
-          </button>
-
-          <button type="button" (click)="tab.set('retirados')" [attr.aria-current]="tab() === 'retirados' ? 'page' : null"
-                  class="flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-full cursor-pointer transition-all active:scale-90"
-                  [ngClass]="tab() === 'retirados' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300 hover:text-white'"
-                  aria-label="Preparación y retiros">
-            <span class="relative inline-flex mt-0.5">
-              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-              @if (cotizacionesAceptadas().length) {
-                <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-emerald-400 text-[#171412] text-[9px] font-black leading-[14px] text-center ring-1 ring-[#121110]"
-                      [title]="listosParaTanda() > 0 ? listosParaTanda() + ' bulto listo de ' + cotizacionesAceptadas().length + ' pedidos aceptados' : cotizacionesAceptadas().length + ' pedidos aceptados'">{{ contadorRetirados() }}</span>
-              }
-            </span>
-            <span class="text-[9.5px] sm:text-[10px] tracking-tight leading-none whitespace-nowrap" [ngClass]="tab() === 'retirados' ? 'font-bold' : 'font-semibold'">Retiros</span>
-          </button>
-
-          <button type="button" (click)="tab.set('historial')" [attr.aria-current]="tab() === 'historial' ? 'page' : null"
-                  class="flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-full cursor-pointer transition-all active:scale-90"
-                  [ngClass]="tab() === 'historial' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300 hover:text-white'"
-                  aria-label="Historial de ventas y cotizaciones">
-            <svg aria-hidden="true" class="w-4 h-4 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <span class="text-[9.5px] sm:text-[10px] tracking-tight leading-none whitespace-nowrap" [ngClass]="tab() === 'historial' ? 'font-bold' : 'font-semibold'">Seguimiento</span>
-          </button>
-
-          <button type="button" (click)="tab.set('liquidaciones')" [attr.aria-current]="tab() === 'liquidaciones' ? 'page' : null"
-                  class="flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-full cursor-pointer transition-all active:scale-90"
-                  [ngClass]="tab() === 'liquidaciones' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300 hover:text-white'"
-                  aria-label="Liquidaciones">
-            <svg aria-hidden="true" class="w-4 h-4 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M7 15h2m4 0h2M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z"></path></svg>
-            <span class="text-[9.5px] sm:text-[10px] tracking-tight leading-none whitespace-nowrap" [ngClass]="tab() === 'liquidaciones' ? 'font-bold' : 'font-semibold'">Liquidar</span>
-          </button>
-        </nav>
-
-        <!-- Cápsula derecha: campana de alertas + avatar del comercio (abre menú del local) -->
-        <div class="shrink-0 jobs-dock rounded-full p-1 flex items-center gap-1 text-white">
-          <button type="button" (click)="cotizacionesAceptadas().length ? tab.set('retirados') : irANuevas()"
-            class="relative w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-stone-200 cursor-pointer transition active:scale-90"
-            aria-label="Alertas del mostrador">
-            <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.7V5a2 2 0 10-4 0v.3A6 6 0 006 11v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1"></path>
-            </svg>
-            @if (solicitudesFiltradas().length || cotizacionesAceptadas().length) {
-              <span class="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[#121110] absolute top-1 right-1"></span>
-            }
-          </button>
-          <button type="button" (click)="abrirMenuAvatar()"
-            class="w-11 h-11 rounded-full bg-amber-400 text-[#171412] font-extrabold text-[13px] flex items-center justify-center shadow-sm cursor-pointer transition active:scale-90"
-            [title]="nombreTienda() + ' · ' + nombreVendedor()"
-            [attr.aria-label]="'Menú del comercio ' + nombreTienda()">
-            {{ inicialesTienda() }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <!-- DOCK INFERIOR MÓVIL: menú único del repuestero (el mismo de /inicio-vendedor) -->
+    <app-dock-repuestero
+      [activo]="tabDock()"
+      [pendientes]="solicitudesFiltradas().length"
+      [retiros]="retirosDock()"
+      [retirosTitulo]="tituloRetirosDock()"
+      [hayAlertas]="solicitudesFiltradas().length > 0 || cotizacionesAceptadas().length > 0"
+      [iniciales]="inicialesTienda()"
+      [avatarTitulo]="nombreTienda() + ' · ' + nombreVendedor()"
+      [avatarEtiqueta]="'Menú del comercio ' + nombreTienda()"
+      (navegar)="tab.set($event)"
+      (alertas)="cotizacionesAceptadas().length ? tab.set('retirados') : irANuevas()"
+      (avatar)="abrirMenuAvatar()" />
 
     <!-- BOTTOM SHEET DEL AVATAR: estado del mostrador, accesos secundarios y cerrar sesión -->
     @if (menuAvatarAbierto()) {
@@ -1517,7 +1452,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
               <span class="w-2 h-2 rounded-full" [class.bg-emerald-400]="online()" [class.bg-rose-400]="!online()"></span>
               {{ online() ? 'Mostrador en línea' : 'Mostrador pausado' }}
             </span>
-            <button type="button" (click)="online.set(!online())"
+            <button type="button" (click)="alternarOnline()"
               class="min-h-[38px] px-3.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white cursor-pointer transition">
               {{ online() ? 'Pausar' : 'Reanudar' }}
             </button>
@@ -1704,6 +1639,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
   private readonly camera = inject(RemoteCameraService);
+  private readonly sonido = inject(SonidoService);
 
   // --- MODO CÁMARA REMOTA ---
   mobileConnected = this.camera.mobileConnected;
@@ -1803,6 +1739,12 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   /** id de la solicitud cuyo código OEM se copió recién (feedback "✓ Copiado"). */
   oemCopiado = signal<string | null>(null);
   online = signal(true);
+  /** Ids ya vistos: una solicitud nueva en la cola hace sonar el mostrador. */
+  private solicitudesConocidas: Set<string> | null = null;
+  /** Estado previo de mis cotizaciones: detecta el paso a ACEPTADA. */
+  private estadosCotizacion: Map<string, string> | null = null;
+  /** Aclaraciones ya vistas de la solicitud abierta (aviso de mensaje). */
+  private aclaracionesConocidas: Set<string> | null = null;
   /** "Para qué auto" es la pieza: ficha mínima del vehículo del comprador
    *  (sin patente ni VIN). Se carga al elegir la solicitud. */
   vehiculo = signal<VehiculoFichaBackend | null>(null);
@@ -1993,6 +1935,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    this.sonido.precargarRol('seller');
     // Deep link: /mostrador?tab=liquidaciones (lo usa el home del vendedor).
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as TabId | null;
     if (tabParam && ['cotizar', 'retirados', 'retiros', 'historial', 'liquidaciones'].includes(tabParam)) {
@@ -2066,6 +2009,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     if (this.avanceTimer) clearTimeout(this.avanceTimer);
     this.desuscribir?.();
     this.camera.disconnect();
+    // Al salir del mostrador se corta la insistencia: el pedido sigue en la cola.
+    this.sonido.detenerAlerta('new-quote-request');
   }
 
   volver(): void {
@@ -2120,6 +2065,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     if (!this.bankHolder.trim() && !this.bankAlias.trim() && !cbu) {
       this.bankExito.set(false);
       this.bankMsg.set('Cargá al menos el titular o la cuenta (alias / CBU).');
+      this.sonido.reproducir('validation-error');
       return;
     }
 
@@ -2143,10 +2089,12 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
         this.bankGuardando.set(false);
         this.bankExito.set(true);
         this.bankMsg.set('Guardado. El administrador ya puede ver tus datos en Facturación.');
+        this.sonido.reproducir('action-success');
       },
       error: err => {
         this.bankGuardando.set(false);
         this.bankExito.set(false);
+        this.sonido.reproducir('validation-error');
         const detalle = err?.error?.detail;
         this.bankMsg.set(
           typeof detalle === 'string' && detalle.trim()
@@ -2176,6 +2124,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     this.api.solicitudesAbiertas(this.ciudadMostrador || undefined).subscribe({
       next: lista => {
         this.solicitudes.set(lista);
+        this.detectarSolicitudNueva(lista);
         this.cargando.set(false);
         this.sinSesion.set(false);
         // Recordar títulos de piezas: una solicitud sale de la cola al cerrarse
@@ -2218,6 +2167,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       this.api.misCotizaciones(vendorUuid).subscribe({
         next: list => {
           this.misCotizaciones.set(list);
+          this.detectarVentaCerrada(list);
           this.marcarCotizadas(list.map(c => c.parts_request_id));
           this.cotizacionesListas = true;
           this.preseleccionarInicial();
@@ -2244,6 +2194,55 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     this.api.liquidacionesAdmin().subscribe({
       next: list => this.liquidaciones.set(list),
       error: () => {},
+    });
+    const abierta = this.elegida();
+    if (abierta) this.refrescarAclaraciones(abierta.id);
+  }
+
+  /** Pausar cotizaciones corta la insistencia del aviso de solicitud nueva. */
+  alternarOnline(): void {
+    const nuevo = !this.online();
+    this.online.set(nuevo);
+    if (!nuevo) this.sonido.detenerAlerta('new-quote-request');
+  }
+
+  /**
+   * Una solicitud que antes no estaba en la cola = pedido nuevo para cotizar.
+   * Suena repetitivo (20 s, con tope) hasta que el mostrador la abre o silencia.
+   */
+  private detectarSolicitudNueva(lista: SolicitudBackend[]): void {
+    const primeraVez = this.solicitudesConocidas === null;
+    const conocidas = this.solicitudesConocidas ?? new Set<string>();
+    const nueva = lista.some(s => !conocidas.has(s.id));
+    lista.forEach(s => conocidas.add(s.id));
+    this.solicitudesConocidas = conocidas;
+    if (!primeraVez && nueva && this.online()) this.sonido.iniciarAlerta('new-quote-request');
+  }
+
+  /** El comprador aceptó una cotización: hay que preparar el pedido. */
+  private detectarVentaCerrada(list: CotizacionBackend[]): void {
+    const primeraVez = this.estadosCotizacion === null;
+    const previos = this.estadosCotizacion ?? new Map<string, string>();
+    const vendida = list.some(c => c.status === 'ACCEPTED' && previos.get(c.id) !== 'ACCEPTED');
+    this.estadosCotizacion = new Map(list.map(c => [c.id, c.status]));
+    if (!primeraVez && vendida) this.sonido.reproducir('order-sold');
+  }
+
+  /** Aclaraciones de la solicitud abierta: avisa cuando entra una pregunta nueva. */
+  private refrescarAclaraciones(requestId: string): void {
+    this.api.aclaraciones(requestId).subscribe({
+      next: list => {
+        const primeraVez = this.aclaracionesConocidas === null;
+        const conocidas = this.aclaracionesConocidas ?? new Set<string>();
+        const nuevaDelComprador = list.some(a => !conocidas.has(a.id) && a.sender_role === 'buyer');
+        list.forEach(a => conocidas.add(a.id));
+        this.aclaracionesConocidas = conocidas;
+        if (this.elegida()?.id === requestId) this.aclaraciones.set(list);
+        if (!primeraVez && nuevaDelComprador) this.sonido.reproducir('chat-message');
+      },
+      error: () => {
+        if (this.elegida()?.id === requestId) this.aclaraciones.set([]);
+      },
     });
   }
 
@@ -2290,10 +2289,9 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     this.stockConfirmado.set(false);
     this.limpiarFotos();
     this.mensaje.set(null);
-    this.api.aclaraciones(s.id).subscribe({
-      next: list => this.aclaraciones.set(list),
-      error: () => this.aclaraciones.set([]),
-    });
+    this.sonido.detenerAlerta('new-quote-request');
+    this.aclaracionesConocidas = null;
+    this.refrescarAclaraciones(s.id);
     // En pantallas chicas el detalle reemplaza a la cola: arrancamos arriba.
     if (window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -2560,6 +2558,23 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     return listos > 0 ? `${listos}/${aceptadas}` : `${aceptadas}`;
   });
 
+  /** Dock compartido: "Horarios de retiro" no está en el menú, ahí no se marca nada. */
+  tabDock = computed(() => {
+    const t = this.tab();
+    return t === 'retiros' ? null : t;
+  });
+
+  /** Badge de Retiros del dock: vacío cuando no hay pedidos aceptados. */
+  retirosDock = computed(() => (this.cotizacionesAceptadas().length ? this.contadorRetirados() : ''));
+
+  tituloRetirosDock = computed(() => {
+    const listos = this.listosParaTanda();
+    const aceptadas = this.cotizacionesAceptadas().length;
+    return listos > 0
+      ? `${listos} bultos listos de ${aceptadas} pedidos aceptados`
+      : `${aceptadas} pedidos aceptados`;
+  });
+
   restanteSegundos(s: SolicitudBackend): number {
     // Ventana visible de 60 min desde creación (o 25 min en urgencias); mínimo 18:00 si es demo antigua
     const createdMs = new Date(s.created_at).getTime();
@@ -2764,6 +2779,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
           this.recienEnviada.set(true);
           this.cotizadas.update(set => new Set(set).add(s.id));
           this.solicitudes.update(lista => lista.filter(x => x.id !== s.id));
+          this.sonido.reproducir('action-success');
           this.cargar();
           this.programarAvanceAutomatico(s.id);
         },
@@ -2775,6 +2791,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
               : (err?.error?.detail ? `⚠ ${err.error.detail}` : '⚠ Error enviando la cotización.'),
           );
           this.exito.set(false);
+          this.sonido.reproducir('validation-error');
         },
       });
     };
@@ -2797,6 +2814,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
               : (err?.error?.detail ? `⚠ ${err.error.detail}` : '⚠ No se pudieron subir las fotos.'),
           );
           this.exito.set(false);
+          this.sonido.reproducir('validation-error');
         }
       });
     }

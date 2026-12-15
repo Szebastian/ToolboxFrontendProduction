@@ -9,6 +9,7 @@ import {
   usuarioSesion,
 } from '../../application/services/demo-api.service';
 import { SupabaseService, type TiendaHabilitada } from '../../application/services/supabase.service';
+import { DockRepuesteroComponent } from '../shared/dock-repuestero.component';
 import { rolSesion, setRolSesion } from '../sesion';
 
 /**
@@ -22,7 +23,7 @@ import { rolSesion, setRolSesion } from '../sesion';
 @Component({
   selector: 'app-home-vendedor',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DockRepuesteroComponent],
   template: `
     <div class="min-h-screen w-full bg-[var(--surface-card,#171412)] text-stone-100 flex flex-col">
       <!-- TOPBAR -->
@@ -38,7 +39,7 @@ import { rolSesion, setRolSesion } from '../sesion';
             </div>
           </div>
           <button type="button" (click)="cerrarSesion()"
-            class="min-h-[44px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[13px] font-bold text-stone-200 cursor-pointer transition">
+            class="min-h-[44px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[13px] font-bold text-stone-200 whitespace-nowrap cursor-pointer transition">
             Cerrar sesión
           </button>
         </div>
@@ -210,75 +211,22 @@ import { rolSesion, setRolSesion } from '../sesion';
         <div class="h-24 md:hidden" aria-hidden="true"></div>
       </main>
 
-      <!-- DOCK INFERIOR MÓVIL: mismas 5 secciones que el mostrador (sólo < md) -->
-      <div class="md:hidden fixed inset-x-0 bottom-0 z-40 px-3 dock-wrap">
-        <div class="jobs-dock rounded-3xl overflow-hidden text-white">
-          <nav class="flex items-stretch justify-between px-1 py-0.5" aria-label="Navegación del repuestero">
-
-            <button type="button" (click)="irA('cotizar')"
-                    class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[46px] text-stone-400 hover:text-white cursor-pointer transition-all active:scale-90"
-                    aria-label="Para cotizar">
-              <span class="relative">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
-                @if (paraCotizar()) {
-                  <span class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-[#171412] text-[11px] font-black leading-4 text-center">{{ paraCotizar() > 99 ? '99+' : paraCotizar() }}</span>
-                }
-              </span>
-              <span class="text-[11px] font-semibold tracking-tight">Cotizar</span>
-            </button>
-
-            <button type="button" (click)="irA('retirados')"
-                    class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[46px] text-stone-400 hover:text-white cursor-pointer transition-all active:scale-90"
-                    aria-label="Retirados">
-              <span class="relative">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                @if (aceptadas()) {
-                  <span class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-400 text-[#171412] text-[11px] font-black leading-4 text-center">{{ aceptadas() > 99 ? '99+' : aceptadas() }}</span>
-                }
-              </span>
-              <span class="text-[11px] font-semibold tracking-tight">Retirados</span>
-            </button>
-
-            <button type="button" (click)="irA('retiros')"
-                    class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[46px] text-stone-400 hover:text-white cursor-pointer transition-all active:scale-90"
-                    aria-label="Horarios de retiro">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-              <span class="text-[11px] font-semibold tracking-tight">Horarios</span>
-            </button>
-
-            <button type="button" (click)="irA('liquidaciones')"
-                    class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[46px] text-stone-400 hover:text-white cursor-pointer transition-all active:scale-90"
-                    aria-label="Liquidaciones">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M7 15h2m4 0h2M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z"></path></svg>
-              <span class="text-[11px] font-semibold tracking-tight">Liquidar</span>
-            </button>
-
-            <button type="button" (click)="irArriba()" aria-current="page"
-                    class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[46px] text-amber-400 font-bold cursor-pointer transition-all active:scale-90"
-                    aria-label="Inicio">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9M5 10v10h4v-6h6v6h4V10"></path></svg>
-              <span class="text-[11px] font-bold tracking-tight">Inicio</span>
-            </button>
-          </nav>
-        </div>
-      </div>
+      <!-- DOCK INFERIOR MÓVIL: el mismo menú del mostrador (menú único del repuestero) -->
+      <app-dock-repuestero
+        [pendientes]="paraCotizar()"
+        [retiros]="retirosDock()"
+        [retirosTitulo]="tituloRetirosDock()"
+        [hayAlertas]="paraCotizar() > 0 || aceptadas() > 0"
+        [iniciales]="inicialesTienda()"
+        [avatarTitulo]="nombreTienda() + ' · Panel del comercio'"
+        avatarEtiqueta="Ir al panel del comercio"
+        (navegar)="irA($event)"
+        (alertas)="irAAvisos()"
+        (avatar)="irAlMostrador()" />
     </div>
   `,
   styles: [`
     :host { display: block; width: 100%; min-height: 100vh; background-color: var(--bg-canvas-dark, #121110); }
-    /* Dock inferior móvil: mismo estilo que el del mostrador */
-    .jobs-dock {
-      background: var(--surface-base, #121110);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow:
-        0 25px 50px -10px rgba(50, 20, 10, 0.55),
-        0 10px 25px -5px rgba(0, 0, 0, 0.6),
-        0 0 0 1px rgba(255, 255, 255, 0.1);
-    }
-    .dock-wrap {
-      padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
-      background: linear-gradient(to top, var(--surface-base, #121110) 0%, var(--surface-base, #121110) 72%, rgba(18, 17, 16, 0.94) 88%, rgba(18, 17, 16, 0) 100%);
-    }
     button:focus-visible { outline: 2px solid var(--accent-focus, #F5C342); outline-offset: 2px; }
   `],
 })
@@ -310,6 +258,28 @@ export class HomeVendedorComponent implements OnInit {
 
   paraCotizar = computed(() => this.cola().length);
   aceptadas = computed(() => this.cotizaciones().filter(c => c.status === 'ACCEPTED').length);
+
+  /** Bultos ya confirmados por el mostrador que salen en la próxima tanda. */
+  private listosParaTanda = computed(() =>
+    this.cotizaciones().filter(c => c.status === 'ACCEPTED' && !!c.prep_confirmed_at && !c.stock_issue_reported_at).length);
+
+  inicialesTienda = computed(() => inicialesDe(this.nombreTienda()));
+
+  /** Badge de Retiros del dock: mismo formato que el mostrador ("1/8" o "3"). */
+  retirosDock = computed(() => {
+    const aceptadas = this.aceptadas();
+    if (!aceptadas) return '';
+    const listos = this.listosParaTanda();
+    return listos > 0 ? `${listos}/${aceptadas}` : `${aceptadas}`;
+  });
+
+  tituloRetirosDock = computed(() => {
+    const listos = this.listosParaTanda();
+    const aceptadas = this.aceptadas();
+    return listos > 0
+      ? `${listos} bultos listos de ${aceptadas} pedidos aceptados`
+      : `${aceptadas} pedidos aceptados`;
+  });
   neto = computed(() => {
     const bruto = this.cotizaciones()
       .filter(c => c.status === 'ACCEPTED')
@@ -375,13 +345,18 @@ export class HomeVendedorComponent implements OnInit {
   }
 
   /** El "Inicio" del vendedor NO abre el buscador del comprador. */
-  irA(tab: 'cotizar' | 'retirados' | 'retiros' | 'liquidaciones'): void {
+  irA(tab: 'cotizar' | 'retirados' | 'retiros' | 'historial' | 'liquidaciones'): void {
     this.router.navigate(['/mostrador'], { queryParams: { tab } });
   }
 
-  /** En este home ya estás en Inicio: solo vuelve arriba. */
-  irArriba(): void {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  /** Campana del dock compartido: abre lo que hay para atender en el mostrador. */
+  irAAvisos(): void {
+    this.router.navigate(['/mostrador'], { queryParams: { tab: this.aceptadas() ? 'retirados' : 'cotizar' } });
+  }
+
+  /** Avatar del dock: el menú del comercio vive en el mostrador. */
+  irAlMostrador(): void {
+    this.router.navigate(['/mostrador']);
   }
 
   async copiarDatos(): Promise<void> {
@@ -404,4 +379,14 @@ export class HomeVendedorComponent implements OnInit {
     this.sb.cerrarSesion().catch(() => {});
     this.router.navigate(['/']);
   }
+}
+
+/** Iniciales para el avatar de la tienda (máximo dos palabras relevantes). */
+function inicialesDe(nombre: string): string {
+  const palabras = nombre
+    .split(/\s+/)
+    .map(p => p.replace(/[^\p{L}\p{N}]/gu, ''))
+    .filter(p => p.length > 1);
+  if (!palabras.length) return 'TB';
+  return palabras.slice(0, 2).map(p => p[0]!.toUpperCase()).join('');
 }

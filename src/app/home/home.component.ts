@@ -10,6 +10,8 @@ import { VehiculoGarajeService } from '../../application/services/vehiculo-garaj
 import { SearchQueryService } from '../../application/services/search-query.service';
 import { CatalogoRepuestosService } from '../../application/services/catalogo-repuestos.angular.service';
 import { SupabaseService, type RolSupabase, type TiendaHabilitada } from '../../application/services/supabase.service';
+import { SonidoService } from '../core/sonido.service';
+import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 import { DemoApiService, type MecanicoBackend, setUsuarioSesion, usuarioSesion } from '../../application/services/demo-api.service';
 import { forkJoin } from 'rxjs';
 import { ARBOL_NECESIDAD, type NivelArbol, type OpcionArbol } from '../necesidad/arbol-necesidad';
@@ -52,7 +54,7 @@ interface PresupuestoResumen {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, BotonSonidoComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })
@@ -138,6 +140,7 @@ export class HomeComponent {
       reader.onload = e => this.carrito.update(list => list.map(i => i.id === id ? { ...i, muestraSrc: String(e.target?.result ?? ''), muestra: true } : i));
       reader.readAsDataURL(input.files[0]);
       input.value = '';
+      this.sonido.reproducir('action-success');
     }
   }
 
@@ -147,6 +150,7 @@ export class HomeComponent {
 
   dispararLista(): void {
     this.disparoExitoso.set(true);
+    this.sonido.reproducir('action-success');
     setTimeout(() => {
       this.disparoExitoso.set(false);
       this.carritoPasoAbierto.set(false);
@@ -459,14 +463,15 @@ export class HomeComponent {
                 this.delegacionHecha.set({ nombre: m.business_name || m.full_name, link: d.accessUrl, vence: d.expiresAt });
                 this.panelVista.set('delegado');
                 this.linkCopiado.set(false);
+                this.sonido.reproducir('action-success');
               },
-              error: () => { this.delegando.set(false); this.delegarError.set('No se pudo crear la delegación.'); },
+              error: () => { this.delegando.set(false); this.delegarError.set('No se pudo crear la delegación.'); this.sonido.reproducir('validation-error'); },
             });
           },
-          error: () => { this.delegando.set(false); this.delegarError.set('No se pudo crear la solicitud.'); },
+          error: () => { this.delegando.set(false); this.delegarError.set('No se pudo crear la solicitud.'); this.sonido.reproducir('validation-error'); },
         });
       },
-      error: () => { this.delegando.set(false); this.delegarError.set('No se pudo cargar tu garaje.'); },
+      error: () => { this.delegando.set(false); this.delegarError.set('No se pudo cargar tu garaje.'); this.sonido.reproducir('validation-error'); },
     });
   }
 
@@ -611,6 +616,7 @@ export class HomeComponent {
     if (!ses) { this.alternarMenuSesion(); this.altaVehiculoOpen.set(false); return; }
     if (!patente || !marca || !modelo || !anio || anio < 1900 || anio > 2100) {
       this.altaError.set('Completá patente, marca, modelo y un año válido.');
+      this.sonido.reproducir('validation-error');
       return;
     }
     this.altaGuardando.set(true);
@@ -640,11 +646,13 @@ export class HomeComponent {
         this.altaVehiculoOpen.set(false);
         this.altaPatente = ''; this.altaMarca = ''; this.altaModelo = '';
         this.altaAnio = ''; this.altaVin = ''; this.altaMotor = '';
+        this.sonido.reproducir('action-success');
       },
       error: (err) => {
         this.altaGuardando.set(false);
         const detalle = err?.error?.detail;
         this.altaError.set(typeof detalle === 'string' ? detalle : 'No se pudo guardar el vehículo. Reintentá en un momento.');
+        this.sonido.reproducir('validation-error');
       },
     });
   }
@@ -748,6 +756,7 @@ export class HomeComponent {
     private readonly activoSvc: VehiculoActivoService,
     private readonly router: Router,
     private readonly supa: SupabaseService,
+    readonly sonido: SonidoService,
   ) {
     this.autoActivo = activoSvc.activo;
     // Sesión persistida: si se recargó la página con sesión de comprador, se restauran sus datos
@@ -755,6 +764,7 @@ export class HomeComponent {
     // El repuestero no entra al home público: ese buscador es del comprador.
     // Su "Inicio" es el resumen de SU tienda (cola, estado y transferencias).
     if (rolSesionGlobal() === 'repuestero') this.router.navigate(['/inicio-vendedor']);
+    this.precargarSonidosDelRol();
     const saved = localStorage.getItem('theme');
     this.dark.set(saved === 'dark' || (!saved && window.matchMedia?.('(prefers-color-scheme: dark)').matches));
     this.aplicar();
@@ -950,6 +960,7 @@ export class HomeComponent {
 
   iniciarSesionComo(rol: 'comprador' | 'repuestero' | 'repartidor' | 'admin' | 'mecanico', destino: string): void {
     setRolSesion(rol);
+    this.precargarSonidosDelRol();
     this.cerrarMenuSesion();
     if (rol === 'comprador') {
       // Los datos del garage/carrito/notificaciones pertenecen al comprador
@@ -1062,6 +1073,22 @@ export class HomeComponent {
     return this.rolesSesion.find(r => r.id === rol)?.destino ?? '/';
   }
 
+  /** Precarga transversales + sonidos del rol activo (una vez por rol). */
+  private precargarSonidosDelRol(): void {
+    const rol = rolSesionGlobal();
+    if (rol === 'admin') {
+      this.sonido.precargarTodo();
+      return;
+    }
+    this.sonido.precargarRol(
+      rol === 'comprador' ? 'buyer'
+      : rol === 'repuestero' ? 'seller'
+      : rol === 'repartidor' ? 'courier'
+      : rol === 'mecanico' ? 'workshop'
+      : 'shared',
+    );
+  }
+
   irAPanelRol(rol: 'comprador' | 'repuestero' | 'repartidor' | 'admin' | 'mecanico'): void {
     this.cerrarMenuSesion();
     this.router.navigate([this.destinoDeRol(rol)]);
@@ -1075,6 +1102,7 @@ export class HomeComponent {
       const ses = await this.supa.iniciarSesion(this.loginEmail.trim(), this.loginPass);
       const rolApp = this.rolDeBase(ses.rol);
       setRolSesion(rolApp);
+      this.precargarSonidosDelRol();
       // Sesión real: identidad + auto activo del garaje del usuario
       setUsuarioSesion({ id: ses.id, email: ses.email, nombre: ses.nombre });
       this.activoSvc.sincronizarConGaraje(ses.id);
@@ -1082,9 +1110,11 @@ export class HomeComponent {
       else this.vaciarDatosUsuario();
       this.cerrarMenuSesion();
       this.loginPass = '';
+      this.sonido.reproducir('action-success');
       this.router.navigate([this.destinoDeRol(rolApp)]);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Error de conexión';
+      this.sonido.reproducir('validation-error');
       this.loginError.set(
         msg.includes('Invalid login credentials') ? 'Email o contraseña incorrectos.'
         : msg.includes('Email not confirmed') ? 'Confirmá tu email antes de entrar.'

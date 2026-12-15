@@ -31,6 +31,8 @@ import {
   USOS,
 } from '../../perfil-preventivo.service';
 import { setRolSesion } from '../../sesion';
+import { SonidoService } from '../../core/sonido.service';
+import { BotonSonidoComponent } from '../../shared/boton-sonido.component';
 
 type TabComprador = 'cotizaciones' | 'pedidos' | 'transferencias' | 'garage' | 'permisos';
 type QuoteSubView = 'requests' | 'accepted';
@@ -69,7 +71,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 @Component({
   selector: 'app-comprador-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, BotonSonidoComponent],
   styles: [`
     :host {
       display: block;
@@ -212,12 +214,13 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             <div class="w-8 h-8 rounded-xl bg-[#171412] p-1 border border-white/15 flex items-center justify-center shrink-0">
               <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
             </div>
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold tracking-tight text-white uppercase leading-none">Hoy Repuestos</div>
-              <div class="text-[10px] text-stone-400 font-mono mt-0.5">Consola Comprador</div>
+            <div class="min-w-0 max-[359px]:hidden">
+              <div class="text-xs font-extrabold tracking-tight text-white uppercase leading-none truncate">Hoy Repuestos</div>
+              <div class="text-[10px] text-stone-400 font-mono mt-0.5 truncate">Consola Comprador</div>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
+            <app-boton-sonido />
             <!-- CAMPANA (misma que desktop) -->
             <div class="relative shrink-0">
               @if (notifAbierta()) {
@@ -328,6 +331,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             </form>
 
             <!-- CAMPANA DE NOTIFICACIONES (solo desktop; en móvil vive en la topbar) -->
+            <app-boton-sonido class="hidden md:inline-flex shrink-0 order-2 md:order-none" />
             <div class="relative shrink-0 order-2 md:order-none ml-auto md:ml-0 hidden md:block">
               @if (notifAbierta()) {
                 <div class="fixed inset-0 z-40" (click)="cerrarNotificaciones()" aria-hidden="true"></div>
@@ -2628,6 +2632,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
+  private readonly sonido = inject(SonidoService);
   readonly perfilSvc = inject(PerfilPreventivoService);
   private desuscribir?: () => void;
   private tick?: ReturnType<typeof setInterval>;
@@ -2709,6 +2714,12 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   /** Vistas ya conocidas: sólo las NOTIFICACIONES NUEVAS disparan el toast. */
   private notifConocidas = new Set<string>();
   private primeraCargaNotif = true;
+  /** Cotizaciones ya vistas: una nueva respuesta de mostrador hace sonar el aviso. */
+  private cotizacionesConocidas: Set<string> | null = null;
+  /** Tramos ya vistos: detecta el paso a "en camino". */
+  private tramosConocidos: Map<number, string> | null = null;
+  /** Aclaraciones ya vistas: sólo las respuestas nuevas hacen sonar el chat. */
+  private aclaracionesConocidas: Set<string> | null = null;
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   // Pago
@@ -3247,10 +3258,27 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   }
 
   private entrarTramos(legs: TramoEnvioBackend[] | null): void {
+    this.detectarSalida(legs ?? []);
     this.tramosSeg.set(legs ?? []);
     this.segCargando.set(false);
     this.segActualizado.set(Date.now());
     this.actualizarMarcadorSeguimiento(false);
+  }
+
+  /**
+   * "El cadete salió": algún tramo pasó a `in_progress`. Se compara contra el
+   * estado anterior para no repetir el aviso en cada refresco de 10 s.
+   */
+  private detectarSalida(legs: TramoEnvioBackend[]): void {
+    const previos = this.tramosConocidos;
+    this.tramosConocidos = new Map(legs.map(t => [t.leg_number, t.status]));
+    if (!previos || !legs.length) return;
+    const salio = legs.some(t =>
+      t.status === 'in_progress' &&
+      previos.has(t.leg_number) &&
+      previos.get(t.leg_number) !== 'in_progress',
+    );
+    if (salio) this.sonido.reproducir('delivery-on-way');
   }
 
   /** Cierra el mapa y detiene el polling (también al destruir el componente). */
@@ -3263,6 +3291,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     this.mapaSeg?.remove();
     this.mapaSeg = null;
     this.marcadorSeg = null;
+    this.tramosConocidos = null;
   }
 
   /** Polling en vivo: vuelve a pedir los tramos reales al backend. */
@@ -3489,6 +3518,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.sonido.precargarRol('buyer');
     this.leidasNotif.set(this.leerNotifLeidas());
     // El perfil preventivo vive en localStorage por comprador: releerlo al
     // entrar evita mostrar datos de una sesión anterior en el mismo navegador.
@@ -3543,6 +3573,8 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
         }));
         this.solicitudes.set(conOfertas);
         this.cargando.set(false);
+        // Una cotización que antes no estaba = un mostrador respondió.
+        this.detectarCotizacionNueva(cotizaciones);
         // Las consultas del mecánico sólo se muestran en las solicitudes en
         // espera. Antes se pedían para las 40 (incluso aceptadas) de golpe,
         // saturando el backend y demorando el garaje; ahora van de a 3.
@@ -3643,7 +3675,10 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
         // la primera carga no satura con avisos viejos.
         if (!this.primeraCargaNotif) {
           const sinLeer = nuevas.find(n => !this.leidasNotif().has(n.id));
-          if (sinLeer) this.mostrarToastNotif(sinLeer);
+          if (sinLeer) {
+            this.mostrarToastNotif(sinLeer);
+            this.sonarNotificacion(sinLeer);
+          }
         }
         lista.forEach(n => this.notifConocidas.add(n.id));
         this.primeraCargaNotif = false;
@@ -3689,6 +3724,13 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     this.notifToast.set(n);
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.notifToast.set(null), 12000);
+  }
+
+  /** Sonido del aviso según lo que pasó realmente, no según el canal. */
+  private sonarNotificacion(n: NotificacionBackend): void {
+    if (n.topic === 'payment.verified') this.sonido.reproducir('payment-confirmed');
+    else if (n.topic === 'payment.rejected') this.sonido.reproducir('validation-error');
+    else this.sonido.reproducir('chat-message');
   }
 
   /**
@@ -3778,8 +3820,29 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
       ), 3),
     ).subscribe(({ id, acl }) => {
       if (!acl.length) return;
+      this.detectarAclaracionNueva(acl);
       this.solicitudes.update(arr => arr.map(x => x.id === id ? { ...x, aclaraciones: acl } : x));
     });
+  }
+
+  /** Respuesta nueva de un mostrador en las consultas: suena el aviso de mensaje. */
+  private detectarAclaracionNueva(acl: AclaracionBackend[]): void {
+    const primeraVez = this.aclaracionesConocidas === null;
+    const conocidas = this.aclaracionesConocidas ?? new Set<string>();
+    const nuevaDeMostrador = acl.some(a => !conocidas.has(a.id) && a.sender_role === 'vendor');
+    acl.forEach(a => conocidas.add(a.id));
+    this.aclaracionesConocidas = conocidas;
+    if (!primeraVez && nuevaDeMostrador) this.sonido.reproducir('chat-message');
+  }
+
+  /** Cotización nueva (id que antes no existía) en cualquiera de mis solicitudes. */
+  private detectarCotizacionNueva(cotizaciones: CotizacionBackend[]): void {
+    const primeraVez = this.cotizacionesConocidas === null;
+    const conocidas = this.cotizacionesConocidas ?? new Set<string>();
+    const nueva = cotizaciones.some(c => !conocidas.has(c.id));
+    cotizaciones.forEach(c => conocidas.add(c.id));
+    this.cotizacionesConocidas = conocidas;
+    if (!primeraVez && nueva) this.sonido.reproducir('quote-received');
   }
 
   tieneAceptada(s: SolicitudConOfertas): boolean {
@@ -4183,7 +4246,11 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
       amount: p.total_amount,
       notes: motivo.trim(),
     }).subscribe({
-      next: () => this.mensaje.set('✓ Solicitud de reembolso enviada a Administración.'),
+      next: () => {
+        this.mensaje.set('✓ Solicitud de reembolso enviada a Administración.');
+        this.sonido.reproducir('action-success');
+      },
+      error: () => this.sonido.reproducir('validation-error'),
     });
   }
 
@@ -4191,8 +4258,10 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     this.api.otorgarAutorizacion({ vehicleId, ownerId: this.api.idComprador, mechanicId, hours: 72 }).subscribe({
       next: () => {
         this.mensaje.set('✓ Permiso temporal habilitado por 72 horas.');
+        this.sonido.reproducir('action-success');
         this.recargar();
       },
+      error: () => this.sonido.reproducir('validation-error'),
     });
   }
 
@@ -4200,8 +4269,10 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     this.api.revocarAutorizacion(authId, this.api.idComprador).subscribe({
       next: () => {
         this.mensaje.set('Permiso revocado.');
+        this.sonido.reproducir('action-success');
         this.recargar();
       },
+      error: () => this.sonido.reproducir('validation-error'),
     });
   }
 
@@ -4250,6 +4321,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
       const km = Number(d.km);
       if (d.km === '' || !Number.isFinite(km) || km < 0) {
         this.wizardError.set('Ingresá el kilometraje actual o elegí un rango.');
+        this.sonido.reproducir('validation-error');
         return;
       }
       this.wizardPaso.set(2);
@@ -4258,6 +4330,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     if (paso === 2) {
       if (!d.periodo && d.service === '') {
         this.wizardError.set('Indicá cuándo fue el último service.');
+        this.sonido.reproducir('validation-error');
         return;
       }
       this.wizardPaso.set(3);
@@ -4269,9 +4342,11 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   guardarPerfil(): void {
     if (!this.perfilSvc.draftValido()) {
       this.wizardError.set('Faltan datos: kilometraje, último service y uso habitual.');
+      this.sonido.reproducir('validation-error');
       return;
     }
     this.perfilSvc.guardar();
+    this.sonido.reproducir('action-success');
     this.wizardPaso.set(1);
   }
 
@@ -4283,8 +4358,12 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
 
   guardarKm(): void {
     const n = Number(this.kmInput());
-    if (this.kmInput() === '' || !Number.isFinite(n) || n < 0) return;
+    if (this.kmInput() === '' || !Number.isFinite(n) || n < 0) {
+      this.sonido.reproducir('validation-error');
+      return;
+    }
     this.perfilSvc.actualizarKm(Math.round(n));
+    this.sonido.reproducir('action-success');
     this.kmModalAbierto.set(false);
   }
 
@@ -4298,8 +4377,12 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   confirmarCambio(): void {
     const sistema = this.cambioSistema();
     const n = Number(this.cambioKm());
-    if (!sistema || this.cambioKm() === '' || !Number.isFinite(n) || n < 0) return;
+    if (!sistema || this.cambioKm() === '' || !Number.isFinite(n) || n < 0) {
+      this.sonido.reproducir('validation-error');
+      return;
+    }
     this.perfilSvc.registrarCambio(sistema, Math.round(n));
+    this.sonido.reproducir('action-success');
     this.cambioSistema.set(null);
   }
 

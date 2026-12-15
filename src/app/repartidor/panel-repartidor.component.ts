@@ -10,13 +10,15 @@ import {
   TramoEnvioBackend,
 } from '../../application/services/demo-api.service';
 import { SupabaseService } from '../../application/services/supabase.service';
+import { SonidoService } from '../core/sonido.service';
+import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 
 // Consola real de Repartidor (Bloque 3): hoja de ruta multi-tarea, filtro en origen,
 // trazabilidad por 3 tramos, espera en puerta, cierre con foto sin devolución e incidentes críticos.
 @Component({
   selector: 'app-panel-repartidor',
   standalone: true,
-  imports: [CommonModule, FormsModule, RolBadgeComponent],
+  imports: [CommonModule, FormsModule, RolBadgeComponent, BotonSonidoComponent],
   styles: [`
     :host{display:block;min-height:100vh;min-height:100svh;background:radial-gradient(120% 90% at 50% -10%, #8B4527 0%, #6B3418 30%, #3A1B0D 65%, #120B08 100%);color:#F3F4F6;font-family:'Plus Jakarta Sans',sans-serif}
     .dark-console{background:rgba(18,17,16,.92);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px -15px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.4)}
@@ -36,7 +38,10 @@ import { SupabaseService } from '../../application/services/supabase.service';
           <div class="text-[10px] text-stone-400 font-mono tracking-wider mt-1">Panel de Repartidor · 2 Ventanas &amp; 3 Tramos</div>
         </div>
       </a>
-      <app-rol-badge />
+      <div class="flex items-center gap-2">
+        <app-boton-sonido />
+        <app-rol-badge />
+      </div>
     </header>
 
     <!-- CONSOLA -->
@@ -190,7 +195,10 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
+  private readonly sonido = inject(SonidoService);
   private desuscribir?: () => void;
+  /** Tramos ya vistos: un id nuevo significa un viaje recién asignado. */
+  private tramosConocidos: Set<string> | null = null;
 
   tramos = signal<TramoEnvioBackend[]>([]);
   incidentes = signal<IncidenteRepartoBackend[]>([]);
@@ -221,6 +229,7 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
   bloqueadosCount = computed(() => this.tramos().filter(t => ['frozen', 'blocked_discrepancy'].includes(t.status)).length);
 
   ngOnInit(): void {
+    this.sonido.precargarRol('courier');
     this.recargar();
     this.desuscribir = this.sb.suscribirTablas(
       'rt-repartidor',
@@ -231,6 +240,7 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.desuscribir?.();
+    this.sonido.detenerAlerta('trip-assigned');
   }
 
   volver(): void { this.router.navigate(['/']); }
@@ -239,6 +249,7 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
     this.cargando.set(true);
     this.api.hojaDeRuta().subscribe({
       next: list => {
+        this.detectarViajeNuevo(list);
         this.tramos.set(list);
         this.cargando.set(false);
       },
@@ -257,6 +268,21 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * La hoja de ruta llega completa en cada refresco (polling + realtime), así que
+   * comparamos ids: un tramo activo que no estaba antes es un viaje recién
+   * asignado y suena hasta que el repartidor lo abre o acepta.
+   */
+  private detectarViajeNuevo(list: TramoEnvioBackend[]): void {
+    const activos = list.filter(t => !['delivered', 'frozen', 'blocked_discrepancy'].includes(t.status));
+    const ids = new Set(activos.map(t => t.id));
+    if (this.tramosConocidos) {
+      const nuevo = activos.some(t => !this.tramosConocidos!.has(t.id));
+      if (nuevo) this.sonido.iniciarAlerta('trip-assigned');
+    }
+    this.tramosConocidos = ids;
+  }
+
   etiquetaTramo(tipo: TramoEnvioBackend['leg_type']): string {
     switch (tipo) {
       case 'origin_pickup': return 'Retiro origen';
@@ -266,9 +292,11 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
   }
 
   aprobarOrigen(leg: TramoEnvioBackend): void {
+    this.sonido.detenerAlerta('trip-assigned');
     this.api.chequeoOrigen(leg.id, { ok: true }).subscribe({
       next: () => {
         this.mensaje.set('✓ Filtro de origen aprobado — listo para despacho.');
+        this.sonido.reproducir('action-success');
         this.recargar();
       },
     });
@@ -304,6 +332,7 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
   }
 
   abrirCierre(leg: TramoEnvioBackend): void {
+    this.sonido.detenerAlerta('trip-assigned');
     this.cerrandoLegId.set(leg.id);
     this.fotoEntrega.set(null);
     this.conformidadSinDevolucion = false;
@@ -325,11 +354,13 @@ export class PanelRepartidorComponent implements OnInit, OnDestroy {
             this.enviando.set(false);
             this.cerrandoLegId.set(null);
             this.mensaje.set('✅ Entrega cerrada con foto y conformidad sin devolución.');
+            this.sonido.reproducir('delivery-completed');
             this.recargar();
           },
           error: err => {
             this.enviando.set(false);
             this.mensaje.set(`⚠ ${err?.error?.detail ?? 'Error al cerrar entrega.'}`);
+            this.sonido.reproducir('validation-error');
           },
         });
       },

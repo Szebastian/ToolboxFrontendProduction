@@ -11,8 +11,12 @@
            class="hidden min-[560px]:block h-[22px] md:h-[24px] w-auto object-contain object-left shrink-0" />
     </a>
 
-    <!-- GRUPO DERECHO: PERFIL -->
+    <!-- GRUPO DERECHO: SONIDO + PERFIL -->
     <div class="relative flex items-center gap-2.5 sm:gap-3">
+
+      <!-- CONTROL GLOBAL DE SONIDO. A 320 px con sesión abierta no hay ancho
+           para las dos cosas: ahí el control vive en el menú de sesión. -->
+      <app-boton-sonido [class.max-[359px]:hidden]="!!rolSesion()" />
 
       @if (rolSesion()) {
       <!-- AVATAR / MENÚ DE SESIÓN POR ROL -->
@@ -39,8 +43,8 @@
           }
         </div>
 
-        <div class="hidden sm:flex flex-col text-left">
-          <span class="text-white text-xs font-bold leading-none group-hover:text-amber-300 transition-colors">
+        <div class="flex flex-col text-left min-w-0">
+          <span class="text-white text-xs font-bold leading-none truncate max-w-24 sm:max-w-32 group-hover:text-amber-300 transition-colors">
             {{ rolSesion() === 'repuestero' ? 'Rep. Centro' : rolSesion() === 'admin' ? 'Admin' : rolSesion() === 'repartidor' ? 'Flota TB' : nombrePildora }}
           </span>
           <span class="text-[9px] text-stone-400 font-mono tracking-wider uppercase leading-none mt-1">
@@ -120,6 +124,25 @@
           } @else {
             <div class="px-3 pt-2 pb-1.5 text-[9px] text-stone-500 font-mono">La sesión se mantiene mientras navegues los paneles.</div>
           }
+          <div class="mx-2 my-1.5 h-px bg-white/10"></div>
+          <button type="button" (click)="sonido.alternarSilencio()" role="switch" [attr.aria-checked]="!sonido.silenciado()"
+                  class="w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/10 transition-colors text-left cursor-pointer">
+            <div class="w-9 h-9 rounded-full bg-[#181412] border border-white/10 flex items-center justify-center text-stone-300 shrink-0">
+              @if (sonido.silenciado()) {
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6"></path></svg>
+              } @else {
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"></path></svg>
+              }
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white leading-none">Sonidos</div>
+              <div class="text-[10px] text-stone-400 font-mono mt-1">{{ sonido.silenciado() ? 'Apagados' : 'Activados' }}</div>
+            </div>
+            <span class="w-10 h-6 rounded-full p-0.5 shrink-0 transition-colors flex items-center" [class.bg-amber-400]="!sonido.silenciado()" [class.bg-white/15]="sonido.silenciado()">
+              <span class="w-5 h-5 rounded-full bg-[#171412] transition-transform" [class.translate-x-4]="!sonido.silenciado()"></span>
+            </span>
+          </button>
+          <p class="px-3 pb-1 text-[9px] text-stone-500 font-mono leading-tight">Sonidos: Material Design · CC BY 4.0</p>
         </div>
       }
       } @else {
@@ -267,6 +290,19 @@
                 <svg class="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 16v-4M12 8h.01"></path></svg>
                 <span>¿Sos mecánico? No necesitás registrarte. Operás directamente con el link que te manda el dueño del auto.</span>
               </div>
+
+              <div class="mt-1 pt-2.5 border-t border-white/10 px-1 flex items-center justify-between gap-2">
+                <span class="text-[10px] font-mono text-stone-400">Sonidos de la interfaz</span>
+                <button type="button" (click)="sonido.alternarSilencio()" role="switch" [attr.aria-checked]="!sonido.silenciado()"
+                        [attr.aria-label]="sonido.silenciado() ? 'Activar sonidos' : 'Silenciar sonidos'"
+                        class="min-h-11 px-1.5 -mr-1 flex items-center gap-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer shrink-0">
+                  <span class="text-[10px] font-mono font-bold" [class.text-stone-400]="sonido.silenciado()" [class.text-amber-300]="!sonido.silenciado()">{{ sonido.silenciado() ? 'Off' : 'On' }}</span>
+                  <span class="w-10 h-6 rounded-full p-0.5 transition-colors flex items-center" [class.bg-amber-400]="!sonido.silenciado()" [class.bg-white/15]="sonido.silenciado()">
+                    <span class="w-5 h-5 rounded-full bg-[#171412] transition-transform" [class.translate-x-4]="!sonido.silenciado()"></span>
+                  </span>
+                </button>
+              </div>
+              <p class="px-2 pb-1 text-[9px] text-stone-500 font-mono leading-tight">Sonidos: Material Design · CC BY 4.0</p>
             </div>
           }
         </div>
