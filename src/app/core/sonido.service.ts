@@ -61,7 +61,7 @@ export class SonidoService {
 
   // ── Reproducción puntual ────────────────────────────────────────────────
 
-  /** Un sonido, una vez. Ignora silencio global y evita ametralladoras. */
+  /** Un sonido, una vez. Respeta el silencio global y evita ametralladoras. */
   reproducir(evento: SonidoEvento): void {
     this.sonar(evento);
   }
@@ -176,9 +176,11 @@ export class SonidoService {
 
     const ctx = this.contexto();
     if (!ctx) return;
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
 
-    void this.buffer(evento).then(buffer => {
+    // Asegurar que el contexto se reanude antes de intentar sonar.
+    const p = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
+
+    void p.then(() => this.buffer(evento)).then(buffer => {
       if (!buffer || this.silenciado()) return;
       try {
         const fuente = ctx.createBufferSource();
@@ -187,8 +189,8 @@ export class SonidoService {
         ganancia.gain.value = Math.max(0, Math.min(1, def.volumen * this.volumen()));
         fuente.connect(ganancia).connect(ctx.destination);
         fuente.start();
-      } catch {
-        // Nunca romper la acción del usuario por audio.
+      } catch (err) {
+        console.warn(`Error al reproducir audio [${evento}]:`, err);
       }
     });
   }
@@ -242,12 +244,32 @@ export class SonidoService {
 
     const def = MAPA_SONIDOS[evento];
     const ctx = this.contexto();
+    
+    // Si no hay contexto (ej. antes de interacción), no cacheamos el fallo
+    // para permitir reintentar cuando el contexto esté listo.
     if (!def || !ctx) return Promise.resolve(null);
 
     const carga = fetch(def.archivo)
-      .then(r => (r.ok ? r.arrayBuffer() : null))
-      .then(datos => (datos ? ctx.decodeAudioData(datos) : null))
-      .catch(() => null);
+      .then(r => {
+        if (!r.ok) throw new Error(`Fallo al cargar sonido: ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then(datos => {
+        // Compatibilidad con la API antigua de decodeAudioData (callbacks) 
+        // y la moderna (Promesa).
+        return new Promise<AudioBuffer>((resolve, reject) => {
+          const res = ctx.decodeAudioData(datos, resolve, reject);
+          if (res instanceof Promise) {
+            res.then(resolve).catch(reject);
+          }
+        });
+      })
+      .catch(err => {
+        console.error(`Error cargando audio [${evento}]:`, err);
+        // Si falló la carga, eliminamos del mapa para permitir reintento
+        this.buffers.delete(evento);
+        return null;
+      });
 
     this.buffers.set(evento, carga);
     return carga;

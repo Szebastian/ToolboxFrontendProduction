@@ -126,8 +126,8 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
     archivo: '/sounds/seller/new-quote-request.mp3',
     volumen: 0.38,
     repetir: true,
-    intervaloMs: 20_000,
-    limiteRepeticiones: 12,
+    intervaloMs: 4_000, // Estilo ringtone (antes 20s)
+    limiteRepeticiones: 25, // Insiste por ~100 segundos
     etiqueta: 'Solicitud nueva',
     descripcion: 'Entra un pedido nuevo para cotizar en el mostrador.',
   },
@@ -174,8 +174,8 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
     archivo: '/sounds/courier/trip-assigned.mp3',
     volumen: 0.34,
     repetir: true,
-    intervaloMs: 15_000,
-    limiteRepeticiones: 20,
+    intervaloMs: 5_000, // Insistencia alta (antes 15s)
+    limiteRepeticiones: 24, // Insiste por 2 minutos
     etiqueta: 'Viaje asignado',
     descripcion: 'Nuevo retiro o envío asignado en la calle.',
   },
