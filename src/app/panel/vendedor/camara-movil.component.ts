@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { RemoteCameraService } from '../../../application/services/remote-camera.service';
 import { DemoApiService, SolicitudBackend, VehiculoFichaBackend, CotizacionBackend } from '../../../application/services/demo-api.service';
+import { SonidoService } from '../../core/sonido.service';
 
 @Component({
   selector: 'app-camara-movil',
@@ -238,6 +239,7 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
   
   private route = inject(ActivatedRoute);
   private camera = inject(RemoteCameraService);
+  private readonly sonido = inject(SonidoService);
   private api = inject(DemoApiService);
 
   conectado = signal(false);
@@ -488,6 +490,7 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
             return newList;
           });
           this.successMessage.set(`✓ Foto ${this.fotosCapturadas().length} enviada a la PC`);
+          this.sonido.reproducir('send-message');
           setTimeout(() => this.successMessage.set(null), 2500);
         } else {
           console.error('[CamaraMovil] La URL de la foto subida es nula.');
@@ -588,4 +591,3 @@ export class CamaraMovilComponent implements OnInit, OnDestroy {
     return parts.join(' ') || 'Vehículo no especificado';
   }
 }
-

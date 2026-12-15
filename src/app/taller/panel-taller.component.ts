@@ -405,6 +405,7 @@ export class PanelTallerComponent implements OnInit {
         next: () => {
           this.autos.update(list => list.map(a => a.id === act.id ? { ...a, estado: 'Lista enviada', estadoClase: 'bg-emerald-500/20 text-emerald-300' } : a));
           this.pedidoEnviado.set(true);
+          this.sonido.reproducir('send-message');
         },
         error: err => {
           this.mostrarToast(err?.error?.detail ?? 'No se pudo enviar al backend; queda en cola local.');
@@ -416,6 +417,7 @@ export class PanelTallerComponent implements OnInit {
     }
     this.autos.update(list => list.map(a => a.id === act.id ? { ...a, estado: 'Lista enviada', estadoClase: 'bg-emerald-500/20 text-emerald-300' } : a));
     this.pedidoEnviado.set(true); // aparece el cartel de "Pedido enviado a mostradores"
+    this.sonido.reproducir('send-message');
   }
 
   private mostrarToast(msg: string): void {

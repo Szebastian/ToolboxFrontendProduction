@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,6 +19,7 @@ import { SupabaseService, type TiendaHabilitada } from '../../application/servic
 import { RemoteCameraService } from '../../application/services/remote-camera.service';
 import { rolSesion, setRolSesion } from '../sesion';
 import { SonidoService } from '../core/sonido.service';
+import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
 import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 import { DockRepuesteroComponent } from '../shared/dock-repuestero.component';
 import { forkJoin, map, timeout } from 'rxjs';
@@ -707,8 +708,12 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                   </div>
 
                   <input type="file" multiple accept="image/*" class="hidden" (change)="elegirFoto($event)" #fotoInput />
-                  <div class="p-3 rounded-2xl bg-white/[0.03] border border-dashed flex flex-col gap-3"
-                       [class.border-emerald-400/40]="fotoArchivos().length > 0 || fotoRemotaUrls().length > 0" [class.border-white/20]="!(fotoArchivos().length > 0 || fotoRemotaUrls().length > 0)">
+                  <div #fotoZona class="p-3 rounded-2xl bg-white/[0.03] border border-dashed flex flex-col gap-3"
+                       [class.border-emerald-400/40]="fotoArchivos().length > 0 || fotoRemotaUrls().length > 0" [class.border-white/20]="!(fotoArchivos().length > 0 || fotoRemotaUrls().length > 0)"
+                       [class.border-amber-400/60]="fotoZonaArrastrando()"
+                       (dragover)="onFotoDragOver($event)"
+                       (dragleave)="onFotoDragLeave()"
+                       (drop)="onFotoDrop($event)">
                     <div class="flex items-center justify-between gap-3">
                       <div class="flex items-center gap-3 min-w-0">
                         <div class="flex -space-x-2 overflow-hidden">
@@ -1647,6 +1652,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   private readonly sb = inject(SupabaseService);
   private readonly camera = inject(RemoteCameraService);
   public readonly sonido = inject(SonidoService);
+  /** Detección compartida de solicitudes nuevas (home y mostrador). */
+  private readonly detector = new DeteccionSolicitudes(this.sonido, () => this.online());
 
   // --- MODO CÁMARA REMOTA ---
   mobileConnected = this.camera.mobileConnected;
@@ -1726,6 +1733,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
 
   private desuscribir?: () => void;
   private tick?: ReturnType<typeof setInterval>;
+  /** Temporizador del refresco ligero de la cola (solicitudes abiertas). */
+  private pollCola?: ReturnType<typeof setInterval>;
   /** Temporizador del avance automático posterior al envío (2 s). */
   private avanceTimer?: ReturnType<typeof setTimeout>;
   /** La preselección de escritorio ocurre una sola vez, al arrancar. */
@@ -1746,8 +1755,6 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   /** id de la solicitud cuyo código OEM se copió recién (feedback "✓ Copiado"). */
   oemCopiado = signal<string | null>(null);
   online = signal(true);
-  /** Ids ya vistos: una solicitud nueva en la cola hace sonar el mostrador. */
-  private solicitudesConocidas: Set<string> | null = null;
   /** Estado previo de mis cotizaciones: detecta el paso a ACEPTADA. */
   private estadosCotizacion: Map<string, string> | null = null;
   /** Aclaraciones ya vistas de la solicitud abierta (aviso de mensaje). */
@@ -1828,6 +1835,10 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
 
   fotoArchivos = signal<File[]>([]);
   fotoPreviews = signal<string[]>([]);
+  /** true mientras el área de fotos del paso acepta arrastrar sobre ella. */
+  fotoZonaArrastrando = signal(false);
+  /** Referencia a la zona de arrastrar/pegar (para el pegado global). */
+  @ViewChild('fotoZona') fotoZona: HTMLDivElement | null = null;
   cargando = signal(false);
   enviando = signal(false);
   /** true mientras el botón principal muestra "✓ Cotización enviada" (estado
@@ -1949,6 +1960,10 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       this.tab.set(tabParam);
     }
     this.tick = setInterval(() => this.ahora.set(Date.now()), 1000);
+    // Refresco ligero de la cola: Supabase Realtime no entrega eventos en el
+    // proyecto actual, así que la cola también se consulta cada 12 s para
+    // que una solicitud nueva aparezca y suene aunque no llegue el canal.
+    this.pollCola = setInterval(() => this.refrescarCola(), 12_000);
     this.cargarSinStockLocal();
     this.cargarTiendas().finally(() => this.cargar());
     this.desuscribir = this.sb.suscribirTablas(
@@ -1956,6 +1971,17 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       ['parts_requests', 'vendor_quotes', 'request_clarifications', 'dispatch_batches'],
       () => this.cargar(),
     );
+  }
+
+  /** Refresco ligero de la cola (sólo la lista de solicitudes abiertas). */
+  private refrescarCola(): void {
+    if (!this.ciudadMostrador) return;
+    this.api.solicitudesAbiertas(this.ciudadMostrador).subscribe({
+      next: lista => {
+        this.solicitudes.set(lista);
+        this.detector.procesar(lista);
+      },
+    });
   }
 
   /** Tiendas approved: la del usuario logueado si existe; si no, la última elegida. */
@@ -2013,6 +2039,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.tick) clearInterval(this.tick);
+    if (this.pollCola) clearInterval(this.pollCola);
     if (this.avanceTimer) clearTimeout(this.avanceTimer);
     this.desuscribir?.();
     this.camera.disconnect();
@@ -2131,7 +2158,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     this.api.solicitudesAbiertas(this.ciudadMostrador || undefined).subscribe({
       next: lista => {
         this.solicitudes.set(lista);
-        this.detectarSolicitudNueva(lista);
+        this.detector.procesar(lista);
         this.cargando.set(false);
         this.sinSesion.set(false);
         // Recordar títulos de piezas: una solicitud sale de la cola al cerrarse
@@ -2211,19 +2238,6 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     const nuevo = !this.online();
     this.online.set(nuevo);
     if (!nuevo) this.sonido.detenerAlerta('new-quote-request');
-  }
-
-  /**
-   * Una solicitud que antes no estaba en la cola = pedido nuevo para cotizar.
-   * Suena repetitivo (20 s, con tope) hasta que el mostrador la abre o silencia.
-   */
-  private detectarSolicitudNueva(lista: SolicitudBackend[]): void {
-    const primeraVez = this.solicitudesConocidas === null;
-    const conocidas = this.solicitudesConocidas ?? new Set<string>();
-    const nueva = lista.some(s => !conocidas.has(s.id));
-    lista.forEach(s => conocidas.add(s.id));
-    this.solicitudesConocidas = conocidas;
-    if (!primeraVez && nueva && this.online()) this.sonido.iniciarAlerta('new-quote-request');
   }
 
   /** El comprador aceptó una cotización: hay que preparar el pedido. */
@@ -2662,17 +2676,45 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
 
   elegirFoto(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const files = input.files;
-    if (!files || files.length === 0) return;
+    if (!input.files || input.files.length === 0) return;
+    this.agregarFotosArchivos(Array.from(input.files));
+    input.value = ''; // permitir re-selección
+  }
+
+  /** Agrega archivos (desde el input, arrastrar o pegar). */
+  agregarFotosArchivos(files: File[]): void {
+    if (!files.length) return;
     this.recienEnviada.set(false);
-    const arrayFiles = Array.from(files);
-    this.fotoArchivos.update(prev => [...prev, ...arrayFiles]);
-    arrayFiles.forEach(file => {
+    this.fotoArchivos.update(prev => [...prev, ...files]);
+    for (const file of files) {
       const reader = new FileReader();
       reader.onload = () => this.fotoPreviews.update(prev => [...prev, reader.result as string]);
       reader.readAsDataURL(file);
-    });
-    input.value = ''; // permitir re-selección
+    }
+  }
+
+  onFotoDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.fotoZonaArrastrando.set(true);
+  }
+
+  onFotoDragLeave(): void {
+    this.fotoZonaArrastrando.set(false);
+  }
+
+  onFotoDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.fotoZonaArrastrando.set(false);
+    const files = Array.from(event.dataTransfer?.files ?? []).filter(f => f.type.startsWith('image/'));
+    this.agregarFotosArchivos(files);
+  }
+
+  /** Pegar una imagen también la agrega si la zona de fotos está en pantalla. */
+  @HostListener('window:paste', ['$event'])
+  onFotoPaste(event: ClipboardEvent): void {
+    if (!this.fotoZona) return;
+    const files = Array.from(event.clipboardData?.files ?? []).filter(f => f.type.startsWith('image/'));
+    if (files.length) this.agregarFotosArchivos(files);
   }
 
   quitarFoto(index: number): void {
@@ -2786,7 +2828,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
           this.recienEnviada.set(true);
           this.cotizadas.update(set => new Set(set).add(s.id));
           this.solicitudes.update(lista => lista.filter(x => x.id !== s.id));
-          this.sonido.reproducir('action-success');
+          this.sonido.reproducir('send-message');
           this.cargar();
           this.programarAvanceAutomatico(s.id);
         },
@@ -2840,6 +2882,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       next: ac => {
         this.aclaraciones.update(list => [...list, ac]);
         this.preguntaRapida = '';
+        this.sonido.reproducir('send-message');
       },
       error: err => {
         this.mensaje.set(`⚠ ${err?.error?.detail ?? 'No se pudo enviar la pregunta.'}`);

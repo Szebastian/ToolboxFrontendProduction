@@ -9,7 +9,7 @@ import {
 } from './sonidos.config';
 
 /**
- * Reproduce el catálogo de `sonidos.config.ts` (Material Product Sounds, CC BY 4.0).
+ * Reproduce el catálogo de `sonidos.config.ts`.
  *
  * Reglas de producto:
  *   1. Nada suena antes de que la persona interactúe con la página.

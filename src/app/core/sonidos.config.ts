@@ -4,8 +4,8 @@
  * Ningún componente escribe rutas de .mp3: todo pasa por `MAPA_SONIDOS`.
  * Cada entrada define su archivo, volumen base y política de repetición.
  *
- * Los archivos son del pack oficial "Material Product Sounds" de Google
- * (Material Design), CC BY 4.0. Ver `public/sounds/SOURCES.md`.
+ * Las fuentes y licencias de los archivos están documentadas en
+ * `public/sounds/SOURCES.md`.
  */
 
 export type SonidoRol = 'shared' | 'buyer' | 'seller' | 'workshop' | 'courier';
@@ -13,6 +13,7 @@ export type SonidoRol = 'shared' | 'buyer' | 'seller' | 'workshop' | 'courier';
 export type SonidoEvento =
   // Transversales
   | 'chat-message'
+  | 'send-message'
   | 'action-success'
   | 'validation-error'
   // Comprador
@@ -53,13 +54,24 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
   'chat-message': {
     evento: 'chat-message',
     rol: 'shared',
-    archivo: '/sounds/shared/message-sent.mp3',
+    archivo: '/sounds/shared/chat-message.mp3',
     volumen: 0.55,
     repetir: false,
     intervaloMs: 0,
     limiteRepeticiones: 0,
     etiqueta: 'Mensaje nuevo',
     descripcion: 'Nuevo mensaje interno en el panel.',
+  },
+  'send-message': {
+    evento: 'send-message',
+    rol: 'shared',
+    archivo: '/sounds/shared/send-message.mp3',
+    volumen: 0.55,
+    repetir: false,
+    intervaloMs: 0,
+    limiteRepeticiones: 0,
+    etiqueta: 'Envío confirmado',
+    descripcion: 'Se envió correctamente una solicitud, consulta o archivo.',
   },
   'action-success': {
     evento: 'action-success',
@@ -88,7 +100,7 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
   'quote-received': {
     evento: 'quote-received',
     rol: 'buyer',
-    archivo: '/sounds/shared/message-sent.mp3',
+    archivo: '/sounds/buyer/quote-received.mp3',
     volumen: 0.50,
     repetir: false,
     intervaloMs: 0,
@@ -123,11 +135,11 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
   'new-quote-request': {
     evento: 'new-quote-request',
     rol: 'seller',
-    archivo: '/sounds/seller/bright-bell-alert.mp3',
-    volumen: 0.45,
+    archivo: '/sounds/seller/new-quote-request.mp3',
+    volumen: 0.38,
     repetir: true,
-    intervaloMs: 4_000, // Estilo ringtone
-    limiteRepeticiones: 25, // Insiste por ~100 segundos
+    intervaloMs: 8_000,
+    limiteRepeticiones: 12,
     etiqueta: 'Solicitud nueva',
     descripcion: 'Entra un pedido nuevo para cotizar en el mostrador.',
   },
@@ -174,8 +186,8 @@ export const MAPA_SONIDOS: Record<SonidoEvento, DefinicionSonido> = {
     archivo: '/sounds/courier/trip-assigned.mp3',
     volumen: 0.34,
     repetir: true,
-    intervaloMs: 5_000, // Insistencia alta (antes 15s)
-    limiteRepeticiones: 24, // Insiste por 2 minutos
+    intervaloMs: 15_000,
+    limiteRepeticiones: 20,
     etiqueta: 'Viaje asignado',
     descripcion: 'Nuevo retiro o envío asignado en la calle.',
   },
@@ -197,4 +209,4 @@ export function sonidosDeRol(rol: SonidoRol): DefinicionSonido[] {
   return Object.values(MAPA_SONIDOS).filter(s => s.rol === 'shared' || s.rol === rol);
 }
 
-export const SONIDOS_TRANSVERSALES: SonidoEvento[] = ['chat-message', 'action-success', 'validation-error'];
+export const SONIDOS_TRANSVERSALES: SonidoEvento[] = ['chat-message', 'send-message', 'action-success', 'validation-error'];

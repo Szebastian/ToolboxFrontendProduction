@@ -287,12 +287,30 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                 </section>
               }
             </div>
-            <button type="button" (click)="cerrarSesion()"
-              class="min-h-[44px] px-3 rounded-xl bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-stone-200 cursor-pointer">
-              Salir
-            </button>
-            <div class="w-9 h-9 rounded-xl bg-amber-400 text-[#171412] font-extrabold text-xs flex items-center justify-center shadow-md" [title]="nombreUsuario">
-              {{ iniciales }}
+            <div class="relative">
+              <button type="button" (click)="alternarMenuUsuario()" aria-label="Opciones de usuario"
+                aria-haspopup="menu" [attr.aria-expanded]="menuUsuarioAbierto()"
+                class="w-9 h-9 rounded-xl bg-amber-400 text-[#171412] font-extrabold text-xs flex items-center justify-center shadow-md cursor-pointer"
+                [title]="nombreUsuario">
+                {{ iniciales }}
+              </button>
+              @if (menuUsuarioAbierto()) {
+                <div class="fixed inset-0 z-40" (click)="cerrarMenuUsuario()" aria-hidden="true"></div>
+                <section role="menu" [attr.aria-label]="'Opciones de ' + nombreUsuario"
+                  class="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-white/10 bg-[#211F1B] p-2 shadow-2xl">
+                  <div class="px-3 py-2">
+                    <p class="truncate text-sm font-bold text-white">{{ nombreUsuario }}</p>
+                    <p class="text-xs text-stone-400">Cuenta comprador</p>
+                  </div>
+                  <button type="button" role="menuitem" (click)="cerrarSesion()"
+                    class="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold text-rose-300 transition hover:bg-rose-500/10 cursor-pointer">
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                    Cerrar sesión
+                  </button>
+                </section>
+              }
             </div>
           </div>
         </div>
@@ -326,10 +344,10 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             </div>
 
             <!-- Buscador protagonista -->
-            <form (submit)="irABuscar(); $event.preventDefault()"
+            <form (submit)="buscarRepuesto(busquedaRepuesto.value); $event.preventDefault()"
               class="order-3 md:order-none w-full md:flex-1 min-w-0 h-[48px] flex items-center gap-2 pl-4 pr-0 rounded-full overflow-hidden bg-[#14120F] border-[1.5px] border-[#E5B842]/55 focus-within:border-[#F5C542] shadow-lg transition">
               <svg class="w-4 h-4 text-[#F5C542] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2m1.7-4.8a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg>
-              <input type="text" placeholder="¿Qué repuesto necesitás para tu {{ vehiculoActivo()?.model || 'vehículo' }}?"
+              <input #busquedaRepuesto type="text" placeholder="¿Qué repuesto necesitás para tu {{ vehiculoActivo()?.model || 'vehículo' }}?"
                 aria-label="Buscar y pedir un repuesto nuevo"
                 class="w-full min-w-0 h-full bg-transparent text-[13px] font-medium text-white placeholder-stone-400 focus:outline-none" />
               <button type="submit"
@@ -2652,6 +2670,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     .split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('') || 'LR';
 
   tab = signal<TabComprador>('cotizaciones');
+  menuUsuarioAbierto = signal(false);
   subVista = signal<QuoteSubView>('requests');
   detalleMovilAbierto = signal(false);
   filtroVehiculoId = signal<string>('all');
@@ -3681,13 +3700,12 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     this.api.notificacionesComprador(this.api.idComprador).subscribe({
       next: lista => {
         const nuevas = lista.filter(n => !this.notifConocidas.has(n.id));
-        // Sólo las llegadas DESPUÉS de abrir el panel levantan el toast:
+        // Sólo las llegadas DESPUÉS de la primera carga levantan el toast:
         // la primera carga no satura con avisos viejos.
         if (!this.primeraCargaNotif) {
-          const sinLeer = nuevas.find(n => !this.leidasNotif().has(n.id));
-          if (sinLeer) {
-            this.mostrarToastNotif(sinLeer);
-            this.sonarNotificacion(sinLeer);
+          for (const n of nuevas) {
+            if (!this.leidasNotif().has(n.id)) this.mostrarToastNotif(n);
+            this.sonarNotificacion(n);
           }
         }
         lista.forEach(n => this.notifConocidas.add(n.id));
@@ -4211,6 +4229,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
             // para que la sección Transferencias vuelva a pedirlo.
             this.eventos.update(m => { const n = { ...m }; delete n[p.id]; return n; });
             this.mensaje.set('✓ Comprobante enviado para verificación antes del corte.');
+            this.sonido.reproducir('send-message');
             this.recargar();
           },
           error: err => {
@@ -4265,7 +4284,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: () => {
         this.mensaje.set('✓ Solicitud de reembolso enviada a Administración.');
-        this.sonido.reproducir('action-success');
+        this.sonido.reproducir('send-message');
       },
       error: () => this.sonido.reproducir('validation-error'),
     });
@@ -4436,6 +4455,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
       next: () => {
         this.enviandoKit.set(false);
         this.kitEnviado.set(true);
+        this.sonido.reproducir('send-message');
         this.recargar();
       },
       error: () => {
@@ -4519,11 +4539,25 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     this.router.navigate(['/que-necesitas']);
   }
 
+  buscarRepuesto(consulta: string): void {
+    const q = consulta.trim();
+    this.router.navigate(['/buscar'], { queryParams: q ? { q } : {} });
+  }
+
   cerrarSesion(): void {
+    this.menuUsuarioAbierto.set(false);
     setRolSesion(null);
     sessionStorage.removeItem('toolbox-usuario');
     void this.sb.cerrarSesion();
     this.router.navigate(['/']);
+  }
+
+  alternarMenuUsuario(): void {
+    this.menuUsuarioAbierto.update(abierto => !abierto);
+  }
+
+  cerrarMenuUsuario(): void {
+    this.menuUsuarioAbierto.set(false);
   }
 
   fotosDeCotizacion(url: string | null): string[] {

@@ -5,6 +5,7 @@ import { CatalogoRepuestosService } from '../../application/services/catalogo-re
 import { DemoApiService } from '../../application/services/demo-api.service';
 import { SearchQueryService } from '../../application/services/search-query.service';
 import type { RepuestoCandidato } from '../../domain/models/repuesto';
+import { SonidoService } from '../core/sonido.service';
 
 /** Mismo límite que valida el backend en POST /uploads/photo. */
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
@@ -232,6 +233,7 @@ export class MiListaComponent {
   private readonly q = inject(SearchQueryService);
   private readonly api = inject(DemoApiService);
   private readonly catalogo = inject(CatalogoRepuestosService);
+  private readonly sonido = inject(SonidoService);
 
   readonly piezas = this.q.piezasSeleccionadas;
   readonly foto = this.q.fotoCliente;
@@ -429,6 +431,7 @@ export class MiListaComponent {
       this.fotoEnviada.set(Boolean(samplePhotoUrl));
       this.yaEnviada.set(true);
       this.confirmacion.set(`Solicitud ${solicitud.id.slice(0, 8)}`);
+      this.sonido.reproducir('send-message');
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'No se pudo enviar la solicitud. Intentá de nuevo.');
     } finally {

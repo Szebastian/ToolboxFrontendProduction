@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import {
@@ -11,6 +11,8 @@ import {
 import { SupabaseService, type TiendaHabilitada } from '../../application/services/supabase.service';
 import { DockRepuesteroComponent } from '../shared/dock-repuestero.component';
 import { rolSesion, setRolSesion } from '../sesion';
+import { SonidoService } from '../core/sonido.service';
+import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
 
 /**
  * Home del REPUESTERO (rol `repuestero`).
@@ -230,10 +232,15 @@ import { rolSesion, setRolSesion } from '../sesion';
     button:focus-visible { outline: 2px solid var(--accent-focus, #F5C342); outline-offset: 2px; }
   `],
 })
-export class HomeVendedorComponent implements OnInit {
+export class HomeVendedorComponent implements OnInit, OnDestroy {
   private readonly sb = inject(SupabaseService);
   private readonly api = inject(DemoApiService);
   private readonly router = inject(Router);
+  private readonly sonido = inject(SonidoService);
+  /** Detección compartida de solicitudes nuevas (home y mostrador). */
+  private readonly detector = new DeteccionSolicitudes(this.sonido, () => true);
+  private desuscribir?: () => void;
+  private pollCola?: ReturnType<typeof setInterval>;
 
   tienda = signal<TiendaHabilitada | null>(null);
   cola = signal<SolicitudBackend[]>([]);
@@ -294,18 +301,31 @@ export class HomeVendedorComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    this.sonido.precargarRol('seller');
     await this.cargarTienda();
     const ciudad = this.ciudad() || undefined;
-    const vendorId = this.vendorId();
 
-    this.api.solicitudesAbiertas(ciudad).subscribe({
-      next: lista => { this.cola.set(lista); this.cargando.set(false); },
-      error: () => {
-        this.cargando.set(false);
-        this.error.set('El backend (:10000) no está disponible. Las cifras se mostrarán en 0 hasta que arranque.');
-      },
-    });
-    this.api.misCotizaciones(vendorId).subscribe({
+    // La cola se consulta al entrar y luego cada 12 s + por evento realtime
+    // de `parts_requests`: Supabase Realtime no entrega en este proyecto, así
+    // que sin el refresco la solicitud nueva no aparecería ni sonaría.
+    const cargarCola = () => {
+      this.api.solicitudesAbiertas(ciudad).subscribe({
+        next: lista => {
+          this.cola.set(lista);
+          this.cargando.set(false);
+          this.detector.procesar(lista);
+        },
+        error: () => {
+          this.cargando.set(false);
+          this.error.set('El backend (:10000) no está disponible. Las cifras se mostrarán en 0 hasta que arranque.');
+        },
+      });
+    };
+    cargarCola();
+    this.pollCola = setInterval(cargarCola, 12_000);
+    this.desuscribir = this.sb.suscribirTablas('rt-vendedor-caja', ['parts_requests'], cargarCola);
+
+    this.api.misCotizaciones(this.vendorId()).subscribe({
       next: list => this.cotizaciones.set(list),
       error: () => {},
     });
@@ -313,6 +333,13 @@ export class HomeVendedorComponent implements OnInit {
       next: c => this.corte.set(c),
       error: () => {},
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.pollCola) clearInterval(this.pollCola);
+    this.desuscribir?.();
+    // Al salir de la home se corta la insistencia del aviso de solicitud nueva.
+    this.sonido.detenerAlerta('new-quote-request');
   }
 
   private async cargarTienda(): Promise<void> {
