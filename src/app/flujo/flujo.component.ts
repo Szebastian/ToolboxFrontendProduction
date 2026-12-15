@@ -9,7 +9,7 @@ import * as L from 'leaflet';
   standalone: true,
   template: `
   <header class="w-full max-w-6xl mx-auto px-6 pt-6 pb-2 flex items-center justify-between z-30">
-    <a href="#" class="flex items-center gap-2.5"><img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-10 h-10 object-contain shrink-0" /><img src="/hoy-wordmark.png" alt="Hoy Repuestos" class="h-8 w-auto object-contain object-left" /></a>
+    <a href="#" class="flex items-center gap-2.5"><img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-10 h-10 object-contain shrink-0" /><img src="/hoy-wordmark.png" alt="Hoy Repuestos" class="hidden sm:block h-5 sm:h-6 w-auto object-contain object-left" /></a>
     <div class="flex items-center gap-3">
       <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-[#171412]/85 backdrop-blur border border-white/10 text-xs shadow-md"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="font-mono text-stone-300 text-[11px] font-bold">Passat 2.0 TDI</span><span class="text-stone-400 text-[11px] font-mono hidden sm:inline">2006</span></div>
       <button (click)="volver()" title="Volver al inicio" style="width:36px;height:36px;border-radius:999px;background:linear-gradient(135deg,#D97706,#FBBF24);display:flex;align-items:center;justify-content:center;color:#171412;font-family:monospace;font-weight:900;font-size:12px;border:none;cursor:pointer">LR</button>

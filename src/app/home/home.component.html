@@ -4,13 +4,11 @@
   <div class="max-w-6xl mx-auto h-12 flex items-center justify-between gap-3">
 
     <!-- LOGO HOY REPUESTOS -->
-    <a href="#" class="flex items-center gap-2.5 sm:gap-3 group min-w-0 min-h-11 max-[479px]:-ml-0.5" [class.px-1]="!!rolSesion()">
+    <a href="#" class="flex items-center gap-3 sm:gap-4 group min-w-0 min-h-12 max-[479px]:-ml-0.5" [class.px-1]="!!rolSesion()">
       <img src="/hoy-isotipo.png" alt="Hoy Repuestos"
-           class="w-11 h-11 sm:w-[52px] sm:h-[52px] object-contain shrink-0 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105" />
-      <div class="min-w-0 flex flex-col justify-center">
-        <img src="/hoy-wordmark.png" alt="Hoy Repuestos"
-             class="hidden min-[480px]:block h-[32px] sm:h-[40px] w-auto object-contain object-left" />
-      </div>
+           class="h-12 w-auto sm:h-[52px] sm:w-[52px] object-contain shrink-0 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 drop-shadow-sm" />
+      <img src="/hoy-wordmark.png" alt="Hoy Repuestos"
+           class="hidden min-[560px]:block h-[22px] md:h-[24px] w-auto object-contain object-left shrink-0" />
     </a>
 
     <!-- GRUPO DERECHO: PERFIL -->
@@ -127,24 +125,22 @@
       } @else {
         <!-- SIN SESIÓN: REGISTRARME + INICIAR SESIÓN (DROPDOWN) -->
         <!-- En pantallas muy chicas se agrupan como un único control segmentado -->
-        <div class="contents max-[479px]:flex max-[479px]:items-center max-[479px]:rounded-full max-[479px]:overflow-hidden max-[479px]:border max-[479px]:border-white/20 max-[479px]:shadow-[0_10px_26px_rgba(0,0,0,0.35)]">
-        <button (click)="abrirRegistro()" class="btn-steve flex items-center justify-center gap-1.5 px-3.5 sm:px-4 max-[479px]:px-0 max-[479px]:w-11 max-[479px]:rounded-none min-h-11 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 text-[11px] sm:text-[13px] font-black max-[479px]:shadow-none shadow-md shadow-amber-500/20 transition cursor-pointer select-none" title="Crear cuenta de comprador" aria-label="Crear cuenta de comprador">
-          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 8v6M22 11h-6"></path></svg>
+        <div class="contents max-[479px]:flex max-[479px]:items-center max-[479px]:gap-2.5">
+        <button (click)="abrirRegistro()" class="btn-steve flex items-center justify-center gap-1.5 px-3.5 sm:px-4 max-[479px]:px-0 max-[479px]:w-14 max-[479px]:h-12 max-[479px]:rounded-full min-h-11 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 text-[11px] sm:text-[13px] font-black shadow-md shadow-amber-500/25 transition cursor-pointer select-none" title="Crear cuenta de comprador" aria-label="Crear cuenta de comprador">
+          <svg class="w-5 h-5 sm:w-3.5 sm:h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 8v6M22 11h-6"></path></svg>
           <span class="whitespace-nowrap max-[479px]:hidden">Registrarme</span>
         </button>
 
-        <span aria-hidden="true" class="hidden max-[479px]:block w-px self-stretch bg-white/20 shrink-0"></span>
-
-        <div class="relative">
-          <button (click)="alternarMenuSesion()" class="btn-steve flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 max-[479px]:px-0 max-[479px]:w-11 max-[479px]:rounded-none max-[479px]:border-0 max-[479px]:shadow-none min-h-11 rounded-full bg-[#171412] hover:bg-black text-amber-300 hover:text-amber-200 border border-amber-500/30 shadow-lg text-[11px] sm:text-[13px] font-bold transition cursor-pointer select-none" title="Iniciar sesión con tu cuenta" aria-label="Iniciar sesión con tu cuenta">
-            <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+        <div class="relative max-[479px]:shrink-0">
+          <button (click)="alternarMenuSesion()" class="btn-steve flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 max-[479px]:px-0 max-[479px]:w-14 max-[479px]:h-12 max-[479px]:rounded-full max-[479px]:border-0 min-h-11 rounded-full bg-[#171412] hover:bg-black text-amber-300 hover:text-amber-200 border border-amber-500/30 shadow-lg text-[11px] sm:text-[13px] font-bold transition cursor-pointer select-none" title="Iniciar sesión con tu cuenta" aria-label="Iniciar sesión con tu cuenta">
+            <svg class="w-5 h-5 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
             <span class="whitespace-nowrap max-[479px]:hidden">Iniciar Sesión</span>
             <svg class="w-3.5 h-3.5 text-amber-400 transition-transform duration-200 shrink-0 max-[479px]:hidden" [class.rotate-180]="menuSesionAbierto()" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
           </button>
 
           @if (menuSesionAbierto()) {
             <div class="fixed inset-0 z-[60]" (click)="cerrarMenuSesion()"></div>
-            <div class="glass-surface absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-3rem))] rounded-3xl p-3 border border-amber-400/40 z-[70] text-left font-mono origin-top-right">
+            <div class="glass-surface absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-3rem))] max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-3xl p-3 border border-amber-400/40 z-[70] text-left font-mono origin-top-right">
               <div class="px-3 pt-2 pb-2.5 border-b border-white/10 flex items-center justify-between">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Iniciá Sesión</span>
                 <span class="text-[9px] text-stone-400">cuenta real</span>
@@ -153,14 +149,14 @@
               <!-- LOGIN REAL: email + contraseña contra Supabase Auth -->
               <div class="px-1 py-2.5 space-y-2">
                 <input type="email" [(ngModel)]="loginEmail" (keyup.enter)="iniciarSesionReal()" placeholder="tu@email.com" autocomplete="email"
-                       class="w-full bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl p-2.5 text-white text-xs focus:outline-none" />
+                       class="w-full min-h-11 bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none" />
                 <input type="password" [(ngModel)]="loginPass" (keyup.enter)="iniciarSesionReal()" placeholder="Contraseña" autocomplete="current-password"
-                       class="w-full bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl p-2.5 text-white text-xs focus:outline-none" />
+                       class="w-full min-h-11 bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none" />
                 @if (loginError()) {
                   <p class="text-[10px] text-red-400 font-bold px-1">{{ loginError() }}</p>
                 }
                 <button type="button" (click)="iniciarSesionReal()" [disabled]="loginCargando()"
-                        class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 disabled:opacity-50 text-stone-950 font-black text-[11px] uppercase tracking-wider cursor-pointer disabled:cursor-wait flex items-center justify-center gap-2">
+                        class="w-full min-h-11 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 disabled:opacity-50 text-stone-950 font-black text-[12px] uppercase tracking-wider cursor-pointer disabled:cursor-wait flex items-center justify-center gap-2">
                   @if (loginCargando()) {
                     <span class="w-3.5 h-3.5 border-2 border-stone-900/30 border-t-stone-900 rounded-full animate-spin"></span>
                     <span>Entrando…</span>
@@ -213,7 +209,7 @@
                 <!-- Demos restringidas: solo administrador del sistema mediante PIN al correo -->
                 <div class="px-1 pt-2 pb-1 border-t border-white/10 space-y-2">
                   <button type="button" (click)="adminPinAbierto.set(!adminPinAbierto())"
-                          class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-left cursor-pointer transition">
+                          class="w-full min-h-11 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-left cursor-pointer transition">
                     <span class="min-w-0 text-[10px] font-bold uppercase tracking-wider text-stone-300 flex items-center gap-1.5 leading-tight">
                       <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                       Demos · Solo Administrador
@@ -227,7 +223,7 @@
                         <div class="space-y-1.5">
                           <label class="text-[9px] font-mono font-bold uppercase text-stone-500 px-1">Elegí tu ciudad:</label>
                           <select [ngModel]="adminEmailSeleccionado()" (ngModelChange)="adminEmailSeleccionado.set($event)"
-                                  class="w-full bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl p-2 text-white text-xs focus:outline-none cursor-pointer">
+                                  class="w-full min-h-11 bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl px-2 py-2 text-white text-sm focus:outline-none cursor-pointer">
                             @for (op of adminEmailsDisponibles; track op.email) {
                               <option [value]="op.email">{{ op.city }}</option>
                             }
@@ -238,7 +234,7 @@
                           Se enviará un PIN de 6 dígitos al correo de administración de {{ adminEmailsDisponibles.find(a => a.email === adminEmailSeleccionado())?.city }}.
                         </p>
                         <button type="button" (click)="solicitarPinAdmin()" [disabled]="adminPinCargando()"
-                                class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-stone-950 font-black text-[10px] uppercase tracking-wider cursor-pointer transition shadow-lg shadow-amber-500/10">
+                                class="w-full min-h-11 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-stone-950 font-black text-[11px] uppercase tracking-wider cursor-pointer transition shadow-lg shadow-amber-500/10">
                           {{ adminPinCargando() ? 'Enviando PIN…' : 'Pedir PIN de acceso' }}
                         </button>
                       } @else {
@@ -247,14 +243,14 @@
                         </p>
                         <input type="text" [(ngModel)]="adminPinCodigo" (keyup.enter)="verificarPinAdmin()"
                                placeholder="Ingresá el PIN de 6 dígitos" inputmode="numeric" maxlength="8"
-                               class="w-full bg-black/80 border border-amber-400/40 focus:border-amber-400 rounded-xl p-2 text-white text-xs text-center tracking-widest font-bold focus:outline-none" />
+                               class="w-full min-h-11 bg-black/80 border border-amber-400/40 focus:border-amber-400 rounded-xl px-2 py-2 text-white text-sm text-center tracking-widest font-bold focus:outline-none" />
                         <div class="flex gap-1.5">
                           <button type="button" (click)="adminPinEnviado.set(false); adminPinError.set('')"
-                                  class="px-2.5 py-2 rounded-xl bg-white/10 text-stone-300 text-[10px] font-bold cursor-pointer">
+                                  class="min-h-11 px-3 rounded-xl bg-white/10 text-stone-300 text-[11px] font-bold cursor-pointer">
                             Reenviar
                           </button>
                           <button type="button" (click)="verificarPinAdmin()" [disabled]="adminPinCargando()"
-                                  class="flex-1 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 text-stone-950 font-black text-[10px] uppercase tracking-wider cursor-pointer transition">
+                                  class="flex-1 min-h-11 px-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 text-stone-950 font-black text-[11px] uppercase tracking-wider cursor-pointer transition">
                             {{ adminPinCargando() ? 'Verificando…' : 'Verificar PIN' }}
                           </button>
                         </div>
@@ -650,10 +646,10 @@
 <!-- HOME DE DECISIÓN DEL COMPRADOR: dos caminos, una sola pregunta -->
 @if (rolSesion() === 'comprador') {
   <main class="home-decision-main flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col items-center justify-center">
-    <h1 class="text-[28px] sm:text-[36px] lg:text-[44px] font-extrabold tracking-tight text-center text-[#171412] leading-[1.12] text-balance max-w-3xl">
+    <h1 class="text-[28px] sm:text-[36px] lg:text-[44px] font-extrabold tracking-tight text-center text-[#1A1815] leading-[1.12] text-balance max-w-3xl">
       ¿Quién va a preparar la <span class="text-amber-950 border-b-2 border-amber-700 pb-0.5">lista de repuestos</span>?
     </h1>
-    <p class="text-[13px] sm:text-[15px] text-stone-800 font-medium text-center max-w-xl mt-3 leading-relaxed">
+    <p class="text-[13px] sm:text-[15px] text-[#1A1815]/85 font-medium text-center max-w-xl mt-3 leading-relaxed">
       Elegí un solo camino. Vos buscás y comparás, o se lo pasás a tu mecánico con un enlace temporal.
     </p>
 
@@ -729,11 +725,11 @@
   @if (rolSesion()) {
 
   @if (rolSesion() === 'comprador' && garageAutos().length) {
-    <h1 id="heroTitle" class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-center text-[#1A1614] mb-6 sm:mb-8 transition-all duration-300 text-balance">
+    <h1 id="heroTitle" class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-center text-[#1A1815] mb-6 sm:mb-8 transition-all duration-300 text-balance">
       ¿Qué repuesto necesita tu <span id="heroCarName" class="text-black bg-clip-text text-transparent bg-gradient-to-r from-stone-950 via-amber-950 to-stone-900 border-b-2 border-amber-500/60 pb-0.5">{{ autoCorto() }}</span>?
     </h1>
   } @else {
-    <h1 id="heroTitle" class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-center text-[#1A1614] mb-6 sm:mb-8 transition-all duration-300 text-balance">
+    <h1 id="heroTitle" class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-center text-[#1A1815] mb-6 sm:mb-8 transition-all duration-300 text-balance">
       ¿Qué repuesto <span id="heroCarName" class="text-black bg-clip-text text-transparent bg-gradient-to-r from-stone-950 via-amber-950 to-stone-900 border-b-2 border-amber-500/60 pb-0.5">necesitás</span>?
     </h1>
   }
@@ -936,11 +932,11 @@
             </p>
           </div>
 
-          <h1 class="text-[34px] sm:text-5xl lg:text-[56px] font-extrabold tracking-[-0.03em] leading-[1.03] text-[#120F0D] text-balance">
+          <h1 class="text-[34px] sm:text-5xl lg:text-[56px] font-extrabold tracking-[-0.03em] leading-[1.03] text-[#1A1815] text-balance">
             El repuesto exacto para tu auto, en el día.
           </h1>
 
-          <p class="text-base sm:text-[17px] text-[#151311]/85 leading-relaxed max-w-md text-pretty">
+          <p class="text-base sm:text-[17px] text-[#1A1815]/85 font-medium leading-relaxed max-w-md text-pretty">
             Cargá los datos de tu auto o subí una foto del repuesto. Los mostradores de tu ciudad cotizan con stock real y te lo enviamos hoy.
           </p>
 
@@ -1073,7 +1069,9 @@
 @if (rolSesion()) {
 <footer class="mt-auto shrink-0 w-full py-6 px-10 border-t border-stone-900/10 text-xs text-stone-800 font-mono font-medium">
   <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-    <div class="font-bold text-stone-900">Hoy Repuestos · Autopartes Trelew &amp; Valle</div>
+    <div class="font-medium text-stone-900">
+      <span class="font-bold">Hoy Repuestos</span> · Autopartes Trelew &amp; Valle
+    </div>
     <div class="flex items-center gap-3 text-stone-700 font-semibold">
       <span>Fuentes reales</span>
       <span>·</span>
@@ -1180,9 +1178,9 @@
       <!-- HEADER OFICIAL APPLE MINIMAL -->
       <header class="w-full max-w-6xl mx-auto px-6 pt-6 pb-2 flex items-center justify-between z-30">
         <!-- Logo Hoy Repuestos -->
-        <button (click)="carritoPasoAbierto.set(false)" class="flex items-center gap-2.5 sm:gap-3 group cursor-pointer">
-          <img src="/hoy-isotipo.png" alt="Hoy Repuestos" class="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0 transition-transform duration-300 group-hover:-rotate-3" />
-          <img src="/hoy-wordmark.png" alt="Hoy Repuestos" class="h-8 sm:h-9 w-auto object-contain object-left" />
+        <button (click)="carritoPasoAbierto.set(false)" class="flex items-center gap-3 sm:gap-4 group cursor-pointer">
+          <img src="/hoy-isotipo.png" alt="Hoy Repuestos" class="h-12 w-auto sm:h-[52px] sm:w-[52px] object-contain shrink-0 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 drop-shadow-sm" />
+          <img src="/hoy-wordmark.png" alt="Hoy Repuestos" class="hidden min-[560px]:block h-[22px] md:h-[24px] w-auto object-contain object-left shrink-0" />
         </button>
 
         <!-- Vehículo Activo & Avatar -->
@@ -1418,11 +1416,9 @@
 
       <!-- FOOTER -->
       <footer class="w-full max-w-6xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-900 font-mono font-medium z-20 border-t border-stone-900/10 mt-4">
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-[#171412]">Hoy Repuestos</span>
-          <span>·</span>
-          <span>Flujo de Cotización sin Fricción</span>
-        </div>
+        <div class="font-medium text-stone-900">
+            <span class="font-bold">Hoy Repuestos</span> · Flujo de Cotización sin Fricción
+          </div>
         <div class="flex items-center gap-3 text-stone-800">
           <span>Trelew • Rawson • Gaiman</span>
           <span>·</span>
