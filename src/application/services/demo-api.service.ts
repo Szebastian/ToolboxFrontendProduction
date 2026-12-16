@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { defer, finalize, filter, map, Observable, of, share, tap } from 'rxjs';
+import { defer, finalize, filter, from, map, Observable, of, share, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SupabaseService } from './supabase.service';
 
@@ -471,6 +471,20 @@ export interface DelegacionBackend {
 // El backend envuelve todo en { success: true, data: ... }
 interface RespuestaBackend<T> { success: boolean; data: T; }
 
+export interface AccesoComercioLogin {
+  must_change_password: boolean;
+  change_token?: string;
+  store_access_token?: string;
+  store_id?: string;
+  expires_at: string;
+}
+
+export interface AccesoComercioSesion {
+  store_id: string;
+  admin_email: string;
+  expires_at: string;
+}
+
 /** Respuesta de PUT /stores/{id}/bank-data (datos de transferencia de la tienda). */
 export interface DatosTransferenciaBackend {
   id: string;
@@ -561,10 +575,144 @@ export class DemoApiService {
       .pipe(map(r => r.data));
   }
 
-  verificarPinAdminDemo(email: string, pin: string): Observable<{ autorizado: boolean; email: string }> {
+  verificarPinAdminDemo(email: string, pin: string): Observable<{ autorizado: boolean; email: string; admin_token: string }> {
     return this.http
-      .post<RespuestaBackend<{ autorizado: boolean; email: string }>>(`${this.base}/auth/admin-demo/verificar-pin`, { email, pin })
+      .post<RespuestaBackend<{ autorizado: boolean; email: string; admin_token: string }>>(`${this.base}/auth/admin-demo/verificar-pin`, { email, pin })
       .pipe(map(r => r.data));
+  }
+
+  actualizarMiStockHabilitado(storeId: string, enabled: boolean): Observable<{ inventory_enabled: boolean }> {
+    return defer(() => from(this.supabase.client.auth.getSession())).pipe(
+      switchMap(({ data }) => {
+        const sharedDemoToken = localStorage.getItem('toolbox-admin-demo-token');
+        const tabDemoToken = sessionStorage.getItem('toolbox-admin-demo-token');
+        const demoToken = sharedDemoToken && sharedDemoToken !== 'undefined' && sharedDemoToken !== 'null'
+          ? sharedDemoToken
+          : tabDemoToken;
+        const accessToken = data.session?.access_token;
+        const demoTokenValido = !!demoToken && demoToken !== 'undefined' && demoToken !== 'null';
+        if (sharedDemoToken && (sharedDemoToken === 'undefined' || sharedDemoToken === 'null')) {
+          localStorage.removeItem('toolbox-admin-demo-token');
+        }
+        if (tabDemoToken && (tabDemoToken === 'undefined' || tabDemoToken === 'null')) {
+          sessionStorage.removeItem('toolbox-admin-demo-token');
+        }
+        if (!demoTokenValido && !accessToken) {
+          return throwError(() => new Error(
+            'El panel muestra la sesión de administrador, pero su autorización venció. Volvé a autenticarte como administrador con el PIN enviado al correo.',
+          ));
+        }
+        const headers: Record<string, string> = {};
+        if (demoTokenValido) headers['X-Admin-Demo-Token'] = demoToken;
+        if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+        return this.http
+          .patch<RespuestaBackend<{ inventory_enabled: boolean }>>(
+            `${this.base}/stores/${storeId}/inventory/enabled`,
+            { enabled },
+            { headers },
+          );
+      }),
+      map(r => r.data),
+    );
+  }
+
+  private encabezadosAdmin(): Observable<Record<string, string>> {
+    return defer(() => from(this.supabase.client.auth.getSession())).pipe(
+      switchMap(({ data }) => {
+        const sharedDemoToken = localStorage.getItem('toolbox-admin-demo-token');
+        const tabDemoToken = sessionStorage.getItem('toolbox-admin-demo-token');
+        const demoToken = sharedDemoToken && sharedDemoToken !== 'undefined' && sharedDemoToken !== 'null'
+          ? sharedDemoToken
+          : tabDemoToken;
+        const accessToken = data.session?.access_token;
+        const validDemoToken = !!demoToken && demoToken !== 'undefined' && demoToken !== 'null';
+        if (!validDemoToken && !accessToken) {
+          return throwError(() => new Error(
+            'La autorización de Administración venció. Volvé a ingresar con el PIN enviado al correo.',
+          ));
+        }
+        const headers: Record<string, string> = {};
+        if (validDemoToken) headers['X-Admin-Demo-Token'] = demoToken;
+        if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+        return of(headers);
+      }),
+    );
+  }
+
+  generarClaveTemporalComercio(storeId: string): Observable<{
+    admin_email: string;
+    temporary_password: string;
+    expires_at: string;
+  }> {
+    return this.encabezadosAdmin().pipe(
+      switchMap(headers => this.http.post<RespuestaBackend<{
+        admin_email: string;
+        temporary_password: string;
+        expires_at: string;
+      }>>(`${this.base}/stores/${storeId}/access/temporary-password`, {}, { headers })),
+      map(r => r.data),
+    );
+  }
+
+  crearComercioAdmin(payload: {
+    name: string;
+    address: string;
+    city: string;
+    cuit: string;
+    contact_name: string;
+    phone: string;
+    bank_alias?: string;
+    bank_cbu?: string;
+  }): Observable<{
+    id: string;
+    owner_id: string | null;
+    name: string;
+    address: string;
+    city: string;
+    status: string;
+    bank_holder: string | null;
+    bank_alias: string | null;
+    bank_cbu: string | null;
+    bank_updated_at: string | null;
+    inventory_enabled: boolean;
+  }> {
+    return this.encabezadosAdmin().pipe(
+      switchMap(headers => this.http.post<RespuestaBackend<{
+        id: string;
+        owner_id: string | null;
+        name: string;
+        address: string;
+        city: string;
+        status: string;
+        bank_holder: string | null;
+        bank_alias: string | null;
+        bank_cbu: string | null;
+        bank_updated_at: string | null;
+        inventory_enabled: boolean;
+      }>>(`${this.base}/stores`, payload, { headers })),
+      map(r => r.data),
+    );
+  }
+
+  ingresarComercio(storeId: string, email: string, password: string): Observable<AccesoComercioLogin> {
+    return this.http.post<RespuestaBackend<AccesoComercioLogin>>(
+      `${this.base}/stores/${storeId}/access/login`,
+      { email, password },
+    ).pipe(map(r => r.data));
+  }
+
+  cambiarClaveComercio(storeId: string, changeToken: string, newPassword: string): Observable<AccesoComercioLogin> {
+    return this.http.post<RespuestaBackend<AccesoComercioLogin>>(
+      `${this.base}/stores/${storeId}/access/change-password`,
+      { change_token: changeToken, new_password: newPassword },
+    ).pipe(map(r => r.data));
+  }
+
+  validarSesionComercio(storeId: string, token: string): Observable<AccesoComercioSesion> {
+    return this.http.get<RespuestaBackend<AccesoComercioSesion>>(
+      `${this.base}/stores/${storeId}/access/session`,
+      { headers: { 'X-Store-Access-Token': token } },
+    ).pipe(map(r => r.data));
   }
 
   // ── Garaje ──

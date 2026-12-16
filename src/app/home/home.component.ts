@@ -759,6 +759,7 @@ export class HomeComponent {
     readonly sonido: SonidoService,
   ) {
     this.autoActivo = activoSvc.activo;
+    this.restaurarSesionAdminCompartida();
     // Sesión persistida: si se recargó la página con sesión de comprador, se restauran sus datos
     if (rolSesionGlobal() === 'comprador') this.cargarDatosComprador();
     // El repuestero no entra al home público: ese buscador es del comprador.
@@ -975,6 +976,11 @@ export class HomeComponent {
     setRolSesion(null);
     sessionStorage.removeItem('toolbox-usuario'); // al salir se borra la identidad real guardada
     sessionStorage.removeItem('toolbox-admin-demo');
+    sessionStorage.removeItem('toolbox-admin-demo-token');
+    sessionStorage.removeItem('toolbox-admin-demo-email');
+    localStorage.removeItem('toolbox-admin-demo');
+    localStorage.removeItem('toolbox-admin-demo-token');
+    localStorage.removeItem('toolbox-admin-demo-email');
     this.adminDemoAutorizado.set(false);
     this.adminPinEnviado.set(false);
     this.adminPinCodigo = '';
@@ -987,7 +993,8 @@ export class HomeComponent {
 
   // ── Acceso exclusivo a Demos para Administrador mediante PIN al correo ──
   adminDemoAutorizado = signal<boolean>(
-    typeof sessionStorage !== 'undefined' && sessionStorage.getItem('toolbox-admin-demo') === '1',
+    typeof window !== 'undefined' &&
+      (localStorage.getItem('toolbox-admin-demo') === '1' || sessionStorage.getItem('toolbox-admin-demo') === '1'),
   );
   adminPinAbierto = signal(false);
   adminPinCodigo = '';
@@ -996,6 +1003,7 @@ export class HomeComponent {
   adminPinError = signal('');
 
   adminEmailsDisponibles = [
+    { city: 'Cuenta de prueba Resend (local)', email: 'toolboxpatagonia@gmail.com' },
     { city: 'Trelew', email: 'sebastianmarcoscontreras@gmail.com' },
     { city: 'Puerto Madryn', email: 'juanmaolmedoc@gmail.com' },
     { city: 'Comodoro Rivadavia', email: 'admin.comodoro@toolbox.dev' },
@@ -1031,14 +1039,21 @@ export class HomeComponent {
     this.adminPinCargando.set(true);
     this.adminPinError.set('');
     try {
-      const res = await new Promise<{ autorizado: boolean; email: string }>((resolve, reject) => {
+      const res = await new Promise<{ autorizado: boolean; email: string; admin_token: string }>((resolve, reject) => {
         this.api.verificarPinAdminDemo(email, pin).subscribe({
           next: (data) => resolve(data),
           error: (err) => reject(new Error(err?.error?.detail ?? 'PIN incorrecto o expirado.')),
         });
       });
-      if (!res.autorizado) throw new Error('PIN no autorizado.');
+      if (!res.autorizado || typeof res.admin_token !== 'string' || !res.admin_token.trim()) {
+        throw new Error('PIN no autorizado o el servidor no generó una sesión válida.');
+      }
+      localStorage.setItem('toolbox-admin-demo', '1');
+      localStorage.setItem('toolbox-admin-demo-token', res.admin_token);
+      localStorage.setItem('toolbox-admin-demo-email', res.email);
       sessionStorage.setItem('toolbox-admin-demo', '1');
+      sessionStorage.setItem('toolbox-admin-demo-token', res.admin_token);
+      sessionStorage.setItem('toolbox-admin-demo-email', res.email);
       this.adminDemoAutorizado.set(true);
       this.adminPinAbierto.set(false);
       this.adminPinEnviado.set(false);
@@ -1049,6 +1064,50 @@ export class HomeComponent {
       this.adminPinError.set(e instanceof Error ? e.message : 'PIN inválido o expirado.');
     } finally {
       this.adminPinCargando.set(false);
+    }
+  }
+
+  private restaurarSesionAdminCompartida(): void {
+    const token = localStorage.getItem('toolbox-admin-demo-token');
+    if (
+      localStorage.getItem('toolbox-admin-demo') !== '1' ||
+      !token ||
+      token === 'undefined' ||
+      token === 'null'
+    ) {
+      return;
+    }
+
+    this.adminDemoAutorizado.set(true);
+    if (!rolSesionGlobal()) {
+      setRolSesion('admin');
+      const email = localStorage.getItem('toolbox-admin-demo-email') ?? '';
+      setUsuarioSesion({ id: 'admin-demo', email, nombre: 'Administrador' });
+    }
+  }
+
+  @HostListener('window:storage', ['$event'])
+  sincronizarSesionAdminEntrePestanas(event: StorageEvent): void {
+    if (
+      event.key !== 'toolbox-admin-demo' &&
+      event.key !== 'toolbox-admin-demo-token' &&
+      event.key !== 'toolbox-admin-demo-email'
+    ) {
+      return;
+    }
+
+    const token = localStorage.getItem('toolbox-admin-demo-token');
+    const autorizado = localStorage.getItem('toolbox-admin-demo') === '1' &&
+      !!token && token !== 'undefined' && token !== 'null';
+    this.adminDemoAutorizado.set(autorizado);
+
+    if (autorizado && !rolSesionGlobal()) {
+      setRolSesion('admin');
+      const email = localStorage.getItem('toolbox-admin-demo-email') ?? '';
+      setUsuarioSesion({ id: 'admin-demo', email, nombre: 'Administrador' });
+    } else if (!autorizado && rolSesionGlobal() === 'admin') {
+      setRolSesion(null);
+      sessionStorage.removeItem('toolbox-usuario');
     }
   }
 

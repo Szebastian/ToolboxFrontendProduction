@@ -5,7 +5,7 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () => import('./home/home.component').then(m => m.HomeComponent),
-    title: 'Hoy Repuestos · Inicio',
+    title: 'Repuestos en Trelew y Chubut | Cotización online | Hoy Repuestos',
   },
   {
     path: 'cotizacion',

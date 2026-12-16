@@ -240,7 +240,7 @@
                     <div class="p-2.5 rounded-2xl bg-black/50 border border-amber-400/25 space-y-2">
                       @if (!adminPinEnviado()) {
                         <div class="space-y-1.5">
-                          <label class="text-[9px] font-mono font-bold uppercase text-stone-500 px-1">Elegí tu ciudad:</label>
+                          <label class="text-[9px] font-mono font-bold uppercase text-stone-500 px-1">Elegí el correo administrador:</label>
                           <select [ngModel]="adminEmailSeleccionado()" (ngModelChange)="adminEmailSeleccionado.set($event)"
                                   class="w-full min-h-11 bg-black/80 border border-white/20 focus:border-amber-400 rounded-xl px-2 py-2 text-white text-sm focus:outline-none cursor-pointer">
                             @for (op of adminEmailsDisponibles; track op.email) {
@@ -250,7 +250,7 @@
                         </div>
 
                         <p class="text-[10px] text-stone-300 leading-relaxed px-1">
-                          Se enviará un PIN de 6 dígitos al correo de administración de {{ adminEmailsDisponibles.find(a => a.email === adminEmailSeleccionado())?.city }}.
+                          Se enviará un PIN de 6 dígitos a {{ adminEmailSeleccionado() }}.
                         </p>
                         <button type="button" (click)="solicitarPinAdmin()" [disabled]="adminPinCargando()"
                                 class="w-full min-h-11 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-stone-950 font-black text-[11px] uppercase tracking-wider cursor-pointer transition shadow-lg shadow-amber-500/10">
@@ -970,6 +970,9 @@
 
           <p class="text-base sm:text-[17px] text-[#1A1815]/85 font-medium leading-relaxed max-w-md text-pretty">
             Cargá los datos de tu auto o subí una foto del repuesto. Los mostradores de tu ciudad cotizan con stock real y te lo enviamos hoy.
+          </p>
+          <p class="text-sm text-[#1A1815]/75 font-medium leading-relaxed max-w-md">
+            Cotizá en Trelew, Rawson, Gaiman, Puerto Madryn y Comodoro Rivadavia.
           </p>
 
           <div class="pt-2">

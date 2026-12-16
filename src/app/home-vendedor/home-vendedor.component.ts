@@ -372,7 +372,7 @@ export class HomeVendedorComponent implements OnInit, OnDestroy {
   }
 
   /** El "Inicio" del vendedor NO abre el buscador del comprador. */
-  irA(tab: 'cotizar' | 'retirados' | 'retiros' | 'historial' | 'liquidaciones'): void {
+  irA(tab: 'cotizar' | 'stock' | 'retirados' | 'retiros' | 'historial' | 'liquidaciones'): void {
     this.router.navigate(['/mostrador'], { queryParams: { tab } });
   }
 

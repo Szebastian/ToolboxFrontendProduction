@@ -22,10 +22,12 @@ import { SonidoService } from '../core/sonido.service';
 import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
 import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 import { DockRepuesteroComponent } from '../shared/dock-repuestero.component';
-import { forkJoin, map, timeout } from 'rxjs';
+import { ArticuloInventario, ArticuloInventarioInput, InventarioTiendaService } from '../../application/services/inventario-tienda.service';
+import { firstValueFrom, forkJoin, map, timeout } from 'rxjs';
 
-type TabId = 'cotizar' | 'retirados' | 'retiros' | 'historial' | 'liquidaciones';
+type TabId = 'cotizar' | 'stock' | 'retirados' | 'retiros' | 'historial' | 'liquidaciones';
 type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
+type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
 
 @Component({
   selector: 'app-panel-repuestero',
@@ -38,7 +40,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
       min-height: 100vh;
       background-color: var(--bg-canvas-warm, #A67652);
       background-image:
-        radial-gradient(ellipse 95% 85% at 50% 25%, #B4825C 0%, #9E6E4B 50%, #895D3E 100%);
+        radial-gradient(ellipse 95% 85% at 50% 18%, #E1A679 0%, #CE8E5E 52%, #B87647 100%);
       background-attachment: fixed;
       color: var(--text-on-warm, #171412);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
@@ -87,32 +89,62 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
   template: `
   <div class="min-h-screen w-full flex text-[#171412]">
   <!-- SIDEBAR DEL MOSTRADOR -->
-  <aside class="hidden md:flex md:sticky md:top-0 md:h-screen md:w-56 lg:w-60 xl:w-64 shrink-0 bg-[#171412]/95 backdrop-blur-2xl border-r border-black/15 flex-col justify-between gap-3 overflow-y-auto overscroll-contain p-3.5 lg:p-5 text-stone-100">
+  <aside class="hidden md:flex md:sticky md:top-0 md:h-screen md:w-[272px] shrink-0 bg-[#151311]/95 backdrop-blur-2xl border-r border-white/10 flex-col justify-between gap-3 overflow-y-auto overscroll-contain p-4 text-stone-100">
     <div class="space-y-3 lg:space-y-4">
       <!-- BRAND -->
       <div class="flex items-center gap-3 min-h-10 px-1 group">
-        <div class="w-9 h-9 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+        <div class="w-11 h-11 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
           <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
         </div>
         <div class="min-w-0">
-          <div class="text-sm font-extrabold tracking-tight text-white leading-none">Hoy Repuestos</div>
-          <div class="text-[11px] text-amber-300 font-semibold truncate mt-1">{{ nombreTienda() }}</div>
+          <div class="text-[15px] font-extrabold tracking-tight text-white leading-tight">Hoy Repuestos</div>
+          <div class="text-[13px] text-amber-300 font-semibold truncate mt-1">{{ nombreTienda() }}</div>
         </div>
       </div>
 
-      <!-- NAVEGACIÓN: 3 secciones (Mostrador · Seguimiento · Caja) -->
+        <div class="rounded-xl bg-[#1D1916] border border-white/10 px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="online() ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)]' : 'bg-amber-400'"></span>
+            <span class="text-[13px] font-semibold text-white truncate">{{ online() ? 'En línea' : 'Pausado' }}</span>
+          </div>
+          <button type="button" (click)="alternarOnline()"
+            class="min-h-9 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-stone-200 cursor-pointer transition shrink-0">
+            {{ online() ? 'Pausar' : 'Reanudar' }}
+          </button>
+        </div>
+
+        <!-- NAVEGACIÓN: módulos disponibles del panel -->
       <nav class="space-y-1 text-[13px] font-medium" aria-label="Secciones del mostrador">
         <button type="button" (click)="tab.set('cotizar')" [attr.aria-current]="tab() === 'cotizar' ? 'page' : null"
           [class]="tab() === 'cotizar' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
-          <span>Mostrador</span>
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+            <span class="truncate">Mostrador</span>
+          </span>
           <span [class]="tab() === 'cotizar' ? 'min-w-5 h-5 px-1.5 rounded-full bg-[#171412]/15 text-[#171412] text-[11px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-mono font-bold flex items-center justify-center'">
             {{ pendientes().length }}
           </span>
         </button>
 
+        @if (stockHabilitado()) {
+        <button type="button" (click)="tab.set('stock')" [attr.aria-current]="tab() === 'stock' ? 'page' : null"
+          [class]="tab() === 'stock' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-9 5-9-5V8l9-5 9 5v8Z"></path><path d="m3.3 7 8.7 5 8.7-5M12 22V12"></path></svg>
+            <span class="truncate">Mi Stock</span>
+          </span>
+          <span [class]="tab() === 'stock' ? 'min-w-5 h-5 px-1.5 rounded-full bg-[#171412]/15 text-[#171412] text-[10px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-white/10 text-stone-200 text-[10px] font-mono font-bold flex items-center justify-center'">
+            {{ stockActivos() }}
+          </span>
+        </button>
+        }
+
         <button type="button" (click)="tab.set('historial')" [attr.aria-current]="tab() === 'historial' ? 'page' : null"
           [class]="tab() === 'historial' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
-          <span>Seguimiento</span>
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+            <span class="truncate">Seguimiento</span>
+          </span>
           <span [class]="tab() === 'historial' ? 'min-w-5 h-5 px-1.5 rounded-full bg-[#171412]/15 text-[#171412] text-[11px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-white/10 text-stone-200 text-[11px] font-mono font-bold flex items-center justify-center'">
             {{ misCotizaciones().length }}
           </span>
@@ -120,14 +152,20 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
         <button type="button" (click)="tab.set('liquidaciones')" [attr.aria-current]="tab() === 'liquidaciones' ? 'page' : null"
           [class]="tab() === 'liquidaciones' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
-          <span>Caja y Liquidaciones</span>
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>
+            <span class="truncate">Caja y Liquidaciones</span>
+          </span>
         </button>
 
         <!-- Accesos de trabajo (no son secciones principales) -->
         <div class="pt-1 mt-1 border-t border-white/[0.08] space-y-1">
           <button type="button" (click)="tab.set('retirados')"
             class="w-full flex items-center justify-between min-h-11 px-3.5 py-1.5 rounded-xl text-stone-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer text-left">
-            <span class="text-[12px]">Retiros confirmados</span>
+            <span class="flex items-center gap-2.5 min-w-0 text-[12px]">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="m22 4-10 10.01-3-3"></path></svg>
+              <span class="truncate">Retiros confirmados</span>
+            </span>
             <span class="min-w-5 h-5 px-1.5 rounded-full bg-emerald-400/15 text-emerald-300 text-[11px] font-mono font-bold flex items-center justify-center"
                   [title]="listosParaTanda() + ' bultos listos de ' + cotizacionesAceptadas().length + ' pedidos aceptados'">
               {{ contadorRetirados() }}
@@ -135,8 +173,11 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
           </button>
           <button type="button" (click)="tab.set('retiros')"
             class="w-full flex items-center justify-between min-h-11 px-3.5 py-1.5 rounded-xl text-stone-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer text-left">
-            <span class="text-[12px]">Horarios de retiro</span>
-            <span class="px-1.5 py-0.5 rounded-md bg-white/10 text-stone-300 font-mono text-[10px]">
+            <span class="flex items-center gap-2.5 min-w-0 text-[12px]">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+              <span class="truncate">Horarios de retiro</span>
+            </span>
+            <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-white/10 text-stone-300 font-mono text-[10px]">
               {{ horaProximoRetiro() }}
             </span>
           </button>
@@ -168,20 +209,8 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
       </div>
     </div>
 
-    <!-- ESTADO EN LÍNEA + VENDEDOR -->
+    <!-- PERFIL DEL VENDEDOR -->
     <div class="space-y-1.5">
-      <div class="p-2 rounded-2xl border flex items-center justify-between gap-2"
-           [class]="online() ? 'bg-emerald-400/10 border-emerald-400/30' : 'bg-rose-400/10 border-rose-400/30'">
-        <span class="flex items-center gap-2 text-xs font-bold" [class.text-emerald-300]="online()" [class.text-rose-300]="!online()">
-          <span class="w-2 h-2 rounded-full" [class.bg-emerald-400]="online()" [class.bg-rose-400]="!online()"></span>
-          {{ online() ? 'En línea' : 'Pausado' }}
-        </span>
-        <button type="button" (click)="alternarOnline()"
-          class="min-h-11 px-3.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white cursor-pointer transition">
-          {{ online() ? 'Pausar' : 'Reanudar' }}
-        </button>
-      </div>
-
       <div class="flex items-center gap-3 px-2 pt-2 border-t border-white/[0.08]">
         <div class="w-8 h-8 rounded-full bg-amber-400 text-[#171412] font-bold text-xs flex items-center justify-center shrink-0">{{ inicialesTienda() }}</div>
         <div class="min-w-0 flex-1">
@@ -213,31 +242,16 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
   <!-- ÁREA DE TRABAJO PRINCIPAL -->
   <div class="flex-1 flex flex-col min-w-0">
-    <main class="flex-1 px-4 sm:px-6 pt-5 pb-24 md:py-7 space-y-4 sm:space-y-5 max-w-[1440px] w-full mx-auto">
+    <main class="flex-1 px-3 sm:px-6 pt-20 md:pt-5 pb-24 md:py-7 space-y-3 sm:space-y-5 max-w-[1440px] w-full mx-auto">
 
       <!-- TOPBAR COMPACTA: en móvil 316px+ la ciudad y los badges entran en una fila limpia sin cortar -->
-      <header class="space-y-1 sm:space-y-2">
+      <header class="space-y-1.5 sm:space-y-2 lg:hidden">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
-          <!-- Fila superior móvil: ubicación + badges compactos -->
-          <div class="flex items-center justify-between gap-1.5 sm:hidden">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-[#171412]/80 whitespace-nowrap truncate">
+          <!-- Identidad del mostrador separada de sus acciones para evitar una cabecera apretada. -->
+          <div class="sm:hidden">
+            <p class="text-xs font-bold uppercase tracking-wider text-[#171412]/75 truncate">
               Mostrador @if (ciudadTienda()) { · {{ ciudadTienda() }} }
             </p>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" (click)="alternarOnline()"
-                [class]="online()
-                  ? 'min-h-[44px] px-3 rounded-full bg-[#171412] text-emerald-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-sm active:scale-95 transition whitespace-nowrap'
-                  : 'min-h-[44px] px-3 rounded-full bg-[#171412] text-amber-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-sm active:scale-95 transition whitespace-nowrap'"
-                [attr.aria-label]="online() ? 'Pausar cotizaciones' : 'Reanudar cotizaciones'">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" [class]="online() ? 'bg-emerald-400' : 'bg-amber-400'"></span>
-                <span>{{ online() ? 'En línea' : 'Pausado' }}</span>
-              </button>
-              <button type="button" (click)="tab.set('retiros')"
-                class="min-h-[44px] px-3 rounded-full bg-[#171412] text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-sm active:scale-95 transition whitespace-nowrap">
-                <span class="text-stone-400">Ret.</span>
-                <span class="font-mono font-extrabold text-amber-300">{{ horaProximoRetiro() }}</span>
-              </button>
-            </div>
           </div>
 
           <!-- Nombre completo del comercio (sin truncar en móvil) -->
@@ -245,7 +259,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
             <p class="hidden sm:block text-[11px] font-bold uppercase tracking-wider text-[#171412]/70">
               Mostrador en vivo @if (ciudadTienda()) { · {{ ciudadTienda() }} }
             </p>
-            <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171412] leading-tight sm:truncate">{{ nombreTienda() }}</h1>
+            <h1 class="text-[21px] sm:text-3xl font-extrabold tracking-[-0.04em] sm:tracking-tight text-[#171412] leading-tight sm:truncate">{{ nombreTienda() }}</h1>
           </div>
 
           <!-- ALERTA EN VIVO DEL CADETE: solo con tramos reales en ruta -->
@@ -282,28 +296,82 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
         <p class="hidden sm:block text-xs text-[#171412]/80 font-medium">En 2 pasos: el precio y la foto real. Siempre en mostrador.</p>
       </header>
 
-      <!-- SESIONES ACTIVAS EN PANTALLAS CHICAS (< md): PC Mostrador + Celular Depósito -->
-      <div class="md:hidden p-3 rounded-2xl bg-[#171412] border border-white/15 space-y-2 text-stone-100 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-mono uppercase tracking-wider text-stone-300">Sesiones activas</span>
-          <button type="button" (click)="mostrarModalCamara.set(true)"
-            class="shrink-0 min-h-11 px-3 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-[10px] font-mono font-bold text-amber-300 uppercase cursor-pointer transition">
-            Vincular
-          </button>
-        </div>
-        <div class="grid grid-cols-2 gap-2 text-[11px]">
-          <div class="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-1.5 min-w-0">
-            <span class="font-semibold text-white truncate">PC Mostrador</span>
-            <span class="text-[10px] font-mono text-amber-300 shrink-0">Principal</span>
+      <section class="hidden lg:grid lg:grid-cols-[minmax(220px,0.85fr)_minmax(430px,1.4fr)] gap-5 items-end" aria-label="Resumen del mostrador">
+        <div class="min-w-0 pb-1">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#151311]/15 border border-[#151311]/15 text-xs font-bold uppercase tracking-[0.08em] text-[#151311]">
+            <span class="w-1.5 h-1.5 rounded-full" [class]="online() ? 'bg-emerald-700' : 'bg-amber-700'"></span>
+            Mostrador en vivo @if (ciudadTienda()) { · {{ ciudadTienda() }} }
           </div>
-          <div class="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-1.5 min-w-0">
-            <span class="text-stone-300 truncate">Celular Dep.</span>
-            <span class="text-[10px] font-mono font-bold shrink-0" [class.text-emerald-400]="mobileConnected()" [class.text-stone-400]="!mobileConnected()">
-              {{ mobileConnected() ? 'En línea' : 'Sin sesión' }}
-            </span>
+          <h1 class="text-3xl xl:text-4xl font-extrabold tracking-tight text-[#151311] leading-[1.08] mt-2">{{ nombreTienda() }}</h1>
+          <p class="text-sm xl:text-base font-medium text-[#151311]/85 mt-2">En 2 pasos: el precio y la foto real. Siempre en mostrador.</p>
+          @if (cadeteEnCamino().length) {
+            <div class="mt-3 px-3 py-2 rounded-xl bg-[#151311] border border-emerald-400/45 text-white flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+              <div class="min-w-0">
+                <div class="text-[11px] font-extrabold text-emerald-300">Cadete en camino · {{ cadeteEnCamino()[0].fase }}</div>
+                <div class="text-[11px] text-stone-300 truncate">{{ cadeteEnCamino().length }} {{ cadeteEnCamino().length === 1 ? 'paquete confirmado' : 'paquetes confirmados' }} · {{ cadeteEnCamino().map(p => p.codigo).join(', ') }}</div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="space-y-2.5 min-w-0">
+          <div class="flex justify-end">
+            <button type="button" (click)="tab.set('retiros')"
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#151311] text-stone-100 hover:bg-[#1D1916] text-[11px] font-semibold shadow-sm cursor-pointer transition">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span>PRÓXIMO RETIRO</span>
+              <span class="font-mono font-bold text-amber-300">{{ horaProximoRetiro() }}</span>
+              <svg class="w-3.5 h-3.5 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="rounded-2xl bg-[#151311] border border-white/10 px-3.5 py-3 shadow-md">
+              <div class="text-[10px] font-bold uppercase tracking-[0.08em] text-stone-400">Pendientes hoy</div>
+              <div class="text-2xl font-extrabold text-white font-mono mt-0.5 tabular-nums">{{ pendientes().length }}</div>
+              <div class="text-[11px] text-stone-300 mt-0.5">En espera</div>
+            </div>
+            <div class="rounded-2xl bg-[#151311] border border-white/10 px-3.5 py-3 shadow-md">
+              <div class="text-[10px] font-bold uppercase tracking-[0.08em] text-stone-400">Efectividad</div>
+              <div class="text-2xl font-extrabold text-amber-300 font-mono mt-0.5 tabular-nums">{{ efectividad().pct }}%</div>
+              <div class="text-[11px] text-stone-300 mt-0.5">{{ efectividad().ganadas }} de {{ efectividad().total }} cotizadas</div>
+            </div>
+            <button type="button" (click)="tab.set('liquidaciones')"
+              class="text-left rounded-2xl bg-[#151311] hover:bg-[#1D1916] border border-white/10 px-3.5 py-3 shadow-md cursor-pointer transition">
+              <div class="text-[10px] font-bold uppercase tracking-[0.08em] text-stone-400">A cobrar (CBU)</div>
+              <div class="text-xl xl:text-2xl font-extrabold text-emerald-300 font-mono mt-0.5 tabular-nums">$ {{ netoLiquidar().toLocaleString('es-AR') }}</div>
+              <div class="text-[11px] text-stone-300 mt-0.5">Liquidación programada</div>
+            </button>
           </div>
         </div>
-      </div>
+      </section>
+
+      <!-- Indicadores del comercio: siempre visibles al cambiar de módulo. -->
+      <section class="grid grid-cols-3 gap-2 sm:gap-4 lg:hidden" aria-label="Resumen del mostrador">
+        <div class="counter-card min-w-0 min-h-[88px] rounded-xl sm:rounded-2xl px-2.5 sm:px-5 py-2.5 sm:py-4 text-stone-100 flex flex-col items-center justify-center gap-1 text-center">
+          <div class="w-full min-w-0">
+            <div class="text-[9px] sm:text-[11px] font-mono uppercase tracking-wide sm:tracking-wider text-stone-400 truncate">Pendientes</div>
+            <div class="font-mono text-lg sm:text-2xl font-extrabold text-white mt-0.5 tabular-nums leading-tight">{{ pendientes().length }}</div>
+          </div>
+          <div class="w-full text-[9px] sm:text-[11px] text-amber-300 font-semibold truncate">En espera</div>
+        </div>
+
+        <div class="counter-card min-w-0 min-h-[88px] rounded-xl sm:rounded-2xl px-2.5 sm:px-5 py-2.5 sm:py-4 text-stone-100 flex flex-col items-center justify-center gap-1 text-center">
+          <div class="w-full min-w-0">
+            <div class="text-[9px] sm:text-[11px] font-mono uppercase tracking-wide sm:tracking-wider text-stone-400 truncate">Efectividad</div>
+            <div class="font-mono text-lg sm:text-2xl font-extrabold text-amber-300 mt-0.5 tabular-nums leading-tight">{{ efectividad().pct }}%</div>
+          </div>
+          <div class="w-full text-[9px] sm:text-[11px] text-stone-400 truncate">{{ efectividad().ganadas }}/{{ efectividad().total }} cotizadas</div>
+        </div>
+
+        <div class="counter-card min-w-0 min-h-[88px] rounded-xl sm:rounded-2xl px-2.5 sm:px-5 py-2.5 sm:py-4 text-stone-100 flex flex-col items-center justify-center gap-1 text-center">
+          <div class="w-full min-w-0">
+            <div class="text-[9px] sm:text-[11px] font-mono uppercase tracking-wide sm:tracking-wider text-stone-400 truncate">A cobrar</div>
+            <div class="font-mono text-[13px] sm:text-2xl font-extrabold text-emerald-400 mt-0.5 tabular-nums truncate leading-tight">$ {{ netoLiquidar().toLocaleString('es-AR') }}</div>
+          </div>
+          <div class="w-full text-[9px] sm:text-[11px] text-amber-300 font-mono truncate">Programada</div>
+        </div>
+      </section>
 
       <!-- AVISOS DE ACCIONES FUERA DE COTIZAR (Retirados, Horarios, Liquidar):
            en Cotizar el mensaje vive junto al botón de envío… salvo que no haya
@@ -320,86 +388,62 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
       @if (tab() === 'cotizar') {
         <div class="space-y-5">
 
-          <!-- 3 KPIs DEL MOSTRADOR (datos reales del local) -->
-          <section class="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="Indicadores del mostrador">
-            <div class="counter-card rounded-2xl px-5 py-4 text-stone-100 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-stone-400">Pendientes hoy</div>
-                <div class="font-mono text-2xl font-extrabold text-white mt-0.5 tabular-nums">{{ pendientes().length }}</div>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold shrink-0">En espera</span>
-            </div>
-
-            <div class="counter-card rounded-2xl px-5 py-4 text-stone-100 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-stone-400">Efectividad</div>
-                <div class="font-mono text-2xl font-extrabold text-amber-300 mt-0.5 tabular-nums">{{ efectividad().pct }}%</div>
-              </div>
-              <span class="text-xs font-semibold text-stone-300 text-right shrink-0">% de cierre<br /><span class="text-stone-400 font-normal">{{ efectividad().ganadas }} de {{ efectividad().total }} cotizadas</span></span>
-            </div>
-
-            <div class="counter-card rounded-2xl px-5 py-4 text-stone-100 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-stone-400">A cobrar (CBU)</div>
-                <div class="font-mono text-2xl font-extrabold text-emerald-400 mt-0.5 tabular-nums">$ {{ netoLiquidar().toLocaleString('es-AR') }}</div>
-              </div>
-              <span class="text-xs font-semibold text-stone-300 text-right shrink-0">Liquidación<br /><span class="text-amber-300 font-mono">programada</span></span>
-            </div>
-          </section>
-
           <!-- SUB-PESTAÑAS (solo móvil): separa lo nuevo de lo ya enviado y resetea el scroll -->
-          <div class="lg:hidden flex items-center gap-1.5 p-1 rounded-2xl bg-[#171412]">
+          <div class="lg:hidden flex items-center gap-1 p-1 rounded-xl bg-[#171412]">
             <button type="button" (click)="irANuevas()"
+              [attr.aria-pressed]="subTabCotiza() === 'nuevas'"
               [class]="subTabCotiza() === 'nuevas' ? 'flex-1 min-h-[44px] rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[44px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
               Nuevas ({{ pendientes().length }})
             </button>
             <button type="button" (click)="irAEspera()"
+              [attr.aria-pressed]="subTabCotiza() === 'espera'"
               [class]="subTabCotiza() === 'espera' ? 'flex-1 min-h-[44px] rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[44px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
               En espera ({{ misCotizaciones().length }})
             </button>
           </div>
 
           <!-- FILTROS DE PETICIONES + MODO COLA / UNO A LA VEZ -->
-          <div [class]="subTabCotiza() === 'espera' ? 'hidden lg:flex flex-wrap items-center justify-between gap-3' : 'flex flex-wrap items-center justify-between gap-3'">
-            <div #chipsRow class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar flex-1 min-w-0 pr-4"
+          <div [class]="subTabCotiza() === 'espera' ? 'hidden lg:flex flex-wrap items-center justify-between gap-3' : 'flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-2.5 lg:gap-3'">
+            <div #chipsRow class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar w-full lg:flex-1 min-w-0 py-0.5 pr-4"
               [class.chips-fade]="!chipsAlFinal()"
               (scroll)="chipsAlFinal.set(chipsRow.scrollWidth - chipsRow.clientWidth - chipsRow.scrollLeft < 4)">
               <button type="button" (click)="filtro.set('todas')"
-                [class]="'shrink-0 min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'todas' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [attr.aria-pressed]="filtro() === 'todas'"
+                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'todas' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
                 Todas ({{ pendientes().length }})
               </button>
               <button type="button" (click)="filtro.set('urgentes')"
-                [class]="'shrink-0 min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'urgentes' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-rose-300 font-semibold')">
+                [attr.aria-pressed]="filtro() === 'urgentes'"
+                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'urgentes' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-rose-300 font-semibold')">
                 Urgentes ({{ pendUrgentes() }})
               </button>
               <button type="button" (click)="filtro.set('con_foto')"
-                [class]="'shrink-0 min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_foto' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [attr.aria-pressed]="filtro() === 'con_foto'"
+                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_foto' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
                 <span class="sm:hidden">Con foto ({{ pendConFoto() }})</span><span class="hidden sm:inline">Con foto de muestra ({{ pendConFoto() }})</span>
               </button>
               <button type="button" (click)="filtro.set('con_oem')"
-                [class]="'shrink-0 min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_oem' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [attr.aria-pressed]="filtro() === 'con_oem'"
+                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_oem' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
                 <span class="sm:hidden">Con OEM ({{ pendConOem() }})</span><span class="hidden sm:inline">Con código OEM ({{ pendConOem() }})</span>
               </button>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center justify-between gap-2 w-full lg:w-auto">
               <!-- Cola / Uno a la vez -->
-              <div class="inline-flex p-1 rounded-full bg-[#171412]/90 border border-white/10 text-xs" role="group" aria-label="Modo de la cola">
+              <div class="inline-flex max-[359px]:hidden p-1 rounded-full bg-[#171412]/90 border border-white/10 text-xs" role="group" aria-label="Modo de la cola">
                 <button type="button" (click)="modoUnoAVez.set(false)"
-                  [class]="!modoUnoAVez() ? 'min-h-[44px] px-4 py-2 rounded-full bg-amber-400 text-[#171412] font-extrabold cursor-pointer transition' : 'min-h-[44px] px-4 py-2 rounded-full text-stone-300 hover:text-white font-bold cursor-pointer transition'">
+                  [attr.aria-pressed]="!modoUnoAVez()"
+                  [class]="!modoUnoAVez() ? 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full bg-amber-400 text-[#171412] font-extrabold cursor-pointer transition' : 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full text-stone-300 hover:text-white font-bold cursor-pointer transition'">
                   Cola
                 </button>
                 <button type="button" (click)="modoUnoAVez.set(true)"
-                  [class]="modoUnoAVez() ? 'min-h-[44px] px-4 py-2 rounded-full bg-amber-400 text-[#171412] font-extrabold cursor-pointer transition' : 'min-h-[44px] px-4 py-2 rounded-full text-stone-300 hover:text-white font-bold cursor-pointer transition'">
+                  [attr.aria-pressed]="modoUnoAVez()"
+                  [class]="modoUnoAVez() ? 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full bg-amber-400 text-[#171412] font-extrabold cursor-pointer transition' : 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full text-stone-300 hover:text-white font-bold cursor-pointer transition'">
                   Uno a la vez
                 </button>
               </div>
 
-              <button type="button" (click)="actualizarCola()"
-                class="min-h-[44px] px-3.5 py-2 rounded-full bg-[#171412]/90 hover:bg-[#171412] text-amber-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                <span>{{ colaActualizando() ? 'Actualizado' : 'Actualizar cola' }}</span>
-              </button>
             </div>
           </div>
 
@@ -407,19 +451,15 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
           <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
             <!-- COLA DE SOLICITUDES: 5 de 12 columnas al lado del cotizador (7) -->
-            <div [class]="(modoUnoAVez() ? 'flex flex-col lg:hidden' : (elegida() || subTabCotiza() === 'espera' ? 'hidden lg:flex lg:flex-col' : 'flex flex-col')) + ' lg:col-span-5 counter-card rounded-3xl overflow-hidden text-stone-100'">
-              <div class="px-4 sm:px-5 py-2.5 sm:py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+            <div [class]="(modoUnoAVez() ? 'flex flex-col lg:hidden' : (elegida() || subTabCotiza() === 'espera' ? 'hidden lg:flex lg:flex-col' : 'flex flex-col')) + ' lg:col-span-5 counter-card rounded-2xl sm:rounded-3xl overflow-hidden text-stone-100'">
+              <div class="px-4 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <span class="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-stone-200 leading-tight">Solicitudes abiertas</span>
                   <span class="block text-[10px] sm:text-[11px] font-mono text-amber-300 whitespace-nowrap leading-tight mt-0.5">Se cierran al vencer</span>
                 </div>
-                <button type="button" (click)="cargar()"
-                  class="shrink-0 min-h-[44px] px-2.5 sm:px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-amber-300 font-mono text-[10px] sm:text-[11px] font-bold cursor-pointer transition whitespace-nowrap">
-                  ↻ actualizar
-                </button>
               </div>
 
-              <div class="divide-y divide-white/[0.06] flex-1 lg:max-h-[560px] lg:overflow-y-auto">
+              <div class="flex-1 min-w-0 px-3 py-3 space-y-3 lg:px-0 lg:py-0 lg:space-y-0 lg:divide-y lg:divide-white/[0.06] lg:max-h-[560px] lg:overflow-y-auto">
                 @if (cargando()) {
                   <div class="px-5 py-8 text-xs font-mono text-stone-400">Cargando solicitudes abiertas…</div>
                 } @else if (solicitudesFiltradas().length === 0) {
@@ -447,20 +487,20 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                   @for (s of solicitudesFiltradas(); track s.id) {
                     <!-- Toda la tarjeta es clicable con feedback táctil claro -->
                     <div role="button" tabindex="0" (click)="elegir(s)" (keyup.enter)="elegir(s)"
-                      [class]="'w-full text-left px-4 sm:px-5 py-3.5 transition active:scale-[0.99] active:bg-white/[0.08] flex items-center gap-3 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400 ' + (elegida()?.id === s.id ? 'bg-amber-400/[0.12] border-l-4 border-amber-400' : 'hover:bg-white/[0.04]')">
+                      [class]="'w-full min-w-0 text-left px-3.5 sm:px-5 py-3.5 transition active:scale-[0.99] active:bg-white/[0.08] flex items-center gap-3 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400 rounded-xl lg:rounded-none border border-white/[0.09] lg:border-0 bg-white/[0.025] lg:bg-transparent ' + (elegida()?.id === s.id ? 'bg-amber-400/[0.12] border-amber-400/50 lg:border-l-4 lg:border-l-amber-400' : 'hover:bg-white/[0.06]')">
                       <!-- Miniatura: solo cuando hay foto real del comprador -->
                       @if (tieneFoto(s)) {
                         <img [src]="fotoReal(s)!" [alt]="tituloSolicitud(s)" class="w-12 h-12 rounded-xl object-cover border border-white/15 shrink-0" />
                       }
                       <div class="min-w-0 flex-1">
-                        <div class="flex items-start justify-between gap-2">
-                          <span class="text-sm font-bold text-white leading-snug line-clamp-2">{{ tituloSolicitud(s) }}</span>
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
+                          <span class="text-[15px] sm:text-sm font-bold text-white leading-snug line-clamp-2">{{ tituloSolicitud(s) }}</span>
                           <!-- Código + temporizador agrupados; semáforo rojo fuerte cuando queda poco -->
                           <span class="shrink-0 flex items-center gap-1.5">
                             <span class="px-1.5 py-0.5 rounded-md bg-white/10 text-amber-300 text-[10px] font-mono font-bold">#TB-{{ s.id.slice(0, 4).toUpperCase() }}</span>
                             <span [class]="restanteSegundos(s) <= 1200
-                              ? 'px-2 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[11px] font-mono font-black'
-                              : 'px-2 py-0.5 rounded-md bg-white/10 text-stone-200 text-[11px] font-mono font-bold'">
+                              ? 'px-2.5 py-1 rounded-lg bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-mono font-black'
+                              : 'px-2.5 py-1 rounded-lg bg-white/10 text-stone-200 text-xs font-mono font-bold'">
                               {{ formatearMmSs(restanteSegundos(s)) }}
                             </span>
                           </span>
@@ -468,7 +508,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                         @if (tecnicoTarjeta(s)) {
                           <div class="text-xs text-[#E5E5E5]/85 truncate mt-1">{{ tecnicoTarjeta(s) }}</div>
                         }
-                        <div class="flex items-center justify-between gap-2 mt-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
                           @if (oemDe(s)) {
                             <div class="flex items-center gap-1.5 min-w-0">
                               <span class="text-[11px] font-mono text-amber-300 font-semibold truncate">OEM {{ oemDe(s) }}</span>
@@ -482,11 +522,11 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
                             </div>
                           }
                           @if (tieneFoto(s)) {
-                            <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold shrink-0">
+                            <span class="px-2 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-200 text-[10px] font-bold shrink-0">
                               Con foto de muestra
                             </span>
                           } @else {
-                            <span class="text-[10px] font-medium text-stone-500 shrink-0">Sin foto</span>
+                            <span class="text-[10px] font-medium text-stone-400 shrink-0">Sin foto</span>
                           }
                         </div>
                       </div>
@@ -497,7 +537,7 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
             </div>
 
             <!-- DETALLE DE LA SOLICITUD + COTIZADOR UNIFICADO -->
-            <div [class]="(modoUnoAVez() ? 'lg:col-span-12 ' : 'lg:col-span-7 ') + 'counter-card rounded-3xl p-6 justify-between gap-5 text-stone-100 ' + (elegida() ? 'flex flex-col' : 'hidden lg:flex lg:flex-col')">
+            <div [class]="(modoUnoAVez() ? 'lg:col-span-12 ' : 'lg:col-span-7 ') + 'counter-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 justify-between gap-4 sm:gap-5 text-stone-100 ' + (elegida() ? 'flex flex-col' : 'hidden lg:flex lg:flex-col')">
               @if (!elegida()) {
                 <div class="py-16 text-center text-sm font-mono text-stone-400">
                   ← Elegí una solicitud de la cola y cotizá en 2 pasos: el precio y la foto.
@@ -1006,6 +1046,188 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
         </div>
       }
 
+      @if (tab() === 'stock' && stockHabilitado()) {
+        <section class="max-w-5xl mx-auto w-full space-y-5 sm:space-y-6" aria-labelledby="stock-heading">
+          <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-[#171412]/75 truncate">{{ nombreTienda() }}</p>
+              <h1 id="stock-heading" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#171412] mt-1">Mi Stock</h1>
+              <p class="text-sm text-[#171412]/80 mt-1">Administrá los repuestos, precios y cantidades de tu mostrador.</p>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 px-4 py-3 rounded-2xl bg-[#151311] border border-white/10 text-stone-100">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Repuestos activos</div>
+                <div class="text-xl font-extrabold font-mono text-white">{{ stockActivos() }} <span class="text-xs font-medium text-stone-400">de {{ stockItems().length }}</span></div>
+              </div>
+              <span class="w-9 h-9 rounded-xl bg-emerald-400/10 text-emerald-300 flex items-center justify-center" aria-hidden="true">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
+              </span>
+            </div>
+          </header>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[#171412] border border-white/10 text-stone-100">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white">Guardar cotizaciones en Mi Stock</div>
+              <p class="text-xs text-stone-400 mt-1">Al enviar una cotización de un solo repuesto, guarda su precio y foto en tu inventario.</p>
+            </div>
+            <button type="button" role="switch" [attr.aria-checked]="autoGuardarStock()"
+              (click)="alternarAutoGuardarStock()"
+              [class]="autoGuardarStock() ? 'relative w-12 h-7 rounded-full bg-emerald-500 transition shrink-0 cursor-pointer' : 'relative w-12 h-7 rounded-full bg-stone-600 transition shrink-0 cursor-pointer'"
+              [attr.aria-label]="autoGuardarStock() ? 'Desactivar guardado automático' : 'Activar guardado automático'">
+              <span [class]="autoGuardarStock() ? 'absolute top-1 right-1 w-5 h-5 rounded-full bg-white shadow transition-transform' : 'absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform'"></span>
+            </button>
+          </div>
+
+          @if (stockError()) {
+            <div class="px-4 py-3 rounded-xl bg-rose-950/85 border border-rose-300/30 text-rose-100 text-sm" role="alert">{{ stockError() }}</div>
+          }
+          @if (stockAviso()) {
+            <div class="px-4 py-3 rounded-xl bg-[#171412] border border-amber-300/30 text-amber-100 text-sm" role="status">{{ stockAviso() }}</div>
+          }
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <label class="relative flex-1">
+              <span class="sr-only">Buscar en Mi Stock</span>
+              <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+              <input type="search" [(ngModel)]="stockBusqueda" name="stockBusqueda" placeholder="Buscar repuesto, marca o código"
+                class="w-full min-h-11 pl-10 pr-3 rounded-xl bg-[#171412] border border-white/10 text-sm text-white placeholder:text-stone-500 focus:border-amber-300 focus:outline-none" />
+            </label>
+            <div class="flex gap-2">
+              <button type="button" (click)="descargarStockCsv()"
+                class="flex-1 sm:flex-none min-h-11 px-3 rounded-xl bg-[#171412] border border-white/10 text-stone-200 text-xs font-bold hover:bg-white/10 cursor-pointer">
+                Exportar CSV
+              </button>
+              <label class="flex-1 sm:flex-none min-h-11 px-3 rounded-xl bg-[#171412] border border-white/10 text-stone-200 text-xs font-bold hover:bg-white/10 inline-flex items-center justify-center cursor-pointer">
+                Importar CSV
+                <input type="file" accept=".csv,text/csv" class="sr-only" (change)="importarStockCsv($event)" />
+              </label>
+              <button type="button" (click)="abrirFormularioStock()"
+                class="flex-1 sm:flex-none min-h-11 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#171412] text-xs font-extrabold cursor-pointer whitespace-nowrap">
+                + Cargar repuesto
+              </button>
+            </div>
+          </div>
+
+          @if (stockFormularioAbierto()) {
+            <form (ngSubmit)="guardarArticuloStock()" class="p-4 sm:p-5 rounded-2xl bg-[#171412] border border-amber-300/25 space-y-4 text-stone-100">
+              <div class="flex items-center justify-between gap-3">
+                <h2 class="text-base font-extrabold text-white">{{ stockEditandoId() ? 'Editar repuesto' : 'Cargar repuesto' }}</h2>
+                <button type="button" (click)="cerrarFormularioStock()" class="w-9 h-9 rounded-full bg-white/[0.06] text-stone-300 hover:bg-white/[0.12] cursor-pointer" aria-label="Cerrar formulario">✕</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="sm:col-span-2">
+                  <span class="block text-xs font-semibold text-stone-300 mb-1">Nombre del repuesto *</span>
+                  <input required maxlength="160" [(ngModel)]="stockForm.part_name" name="part_name" class="w-full min-h-11 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:border-amber-300 focus:outline-none" />
+                </label>
+                <label>
+                  <span class="block text-xs font-semibold text-stone-300 mb-1">Marca</span>
+                  <input maxlength="100" [(ngModel)]="stockForm.brand" name="brand" class="w-full min-h-11 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:border-amber-300 focus:outline-none" />
+                </label>
+                <label>
+                  <span class="block text-xs font-semibold text-stone-300 mb-1">Código / OEM</span>
+                  <input maxlength="100" [(ngModel)]="stockForm.part_number" name="part_number" class="w-full min-h-11 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:border-amber-300 focus:outline-none" />
+                </label>
+                <label>
+                  <span class="block text-xs font-semibold text-stone-300 mb-1">Vehículo compatible</span>
+                  <input maxlength="160" [(ngModel)]="stockForm.vehicle" name="vehicle" class="w-full min-h-11 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:border-amber-300 focus:outline-none" />
+                </label>
+                <label>
+                  <span class="block text-xs font-semibold text-stone-300 mb-1">Precio (ARS) *</span>
+                  <input required type="number" min="0" step="0.01" [(ngModel)]="stockForm.price" name="price" class="w-full min-h-11 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:border-amber-300 focus:outline-none" />
+                </label>
+                <label>
+                  <span class="block text-xs font-semibold text-stone-300 mb-1">Cantidad disponible *</span>
+                  <input required type="number" min="0" step="1" [(ngModel)]="stockForm.quantity" name="quantity" class="w-full min-h-11 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:border-amber-300 focus:outline-none" />
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" [disabled]="stockGuardando()"
+                  class="min-h-11 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-[#171412] text-sm font-extrabold cursor-pointer">
+                  {{ stockGuardando() ? 'Guardando…' : (stockEditandoId() ? 'Guardar cambios' : 'Agregar a Mi Stock') }}
+                </button>
+                <button type="button" (click)="cerrarFormularioStock()" class="min-h-11 px-4 rounded-xl bg-white/[0.06] text-stone-300 text-sm font-semibold cursor-pointer">Cancelar</button>
+              </div>
+            </form>
+          }
+
+          <nav class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" aria-label="Filtrar inventario">
+            @for (f of filtrosStock; track f.id) {
+              <button type="button" (click)="stockFiltro.set(f.id)" [attr.aria-pressed]="stockFiltro() === f.id"
+                [class]="stockFiltro() === f.id ? 'shrink-0 min-h-10 px-3.5 rounded-full bg-[#171412] text-amber-300 text-xs font-bold cursor-pointer' : 'shrink-0 min-h-10 px-3.5 rounded-full bg-[#171412]/75 text-stone-300 text-xs font-semibold cursor-pointer hover:bg-[#171412]'">
+                {{ f.label }}
+              </button>
+            }
+          </nav>
+
+          @if (stockCargando()) {
+            <div class="p-8 rounded-2xl bg-[#171412] text-center text-sm text-stone-300" role="status">Cargando inventario…</div>
+          } @else if (stockFiltrado().length === 0) {
+            <div class="p-8 rounded-2xl bg-[#171412] border border-white/10 text-center">
+              <div class="mx-auto w-12 h-12 rounded-2xl bg-amber-300/10 text-amber-300 flex items-center justify-center" aria-hidden="true">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-9 5-9-5V8l9-5 9 5v8Z"></path><path d="m3.3 7 8.7 5 8.7-5M12 22V12"></path></svg>
+              </div>
+              <h2 class="text-base font-bold text-white mt-3">{{ stockItems().length ? 'No encontramos repuestos' : 'Tu stock todavía está vacío' }}</h2>
+              <p class="text-sm text-stone-400 mt-1">{{ stockItems().length ? 'Probá otra búsqueda o filtro.' : 'Cargá el primer repuesto para organizar tu inventario.' }}</p>
+              @if (!stockItems().length) {
+                <button type="button" (click)="abrirFormularioStock()" class="mt-4 min-h-11 px-4 rounded-xl bg-amber-400 text-[#171412] text-sm font-extrabold cursor-pointer">Cargar primer repuesto</button>
+              }
+            </div>
+          } @else {
+            <div class="grid grid-cols-1 lg:hidden gap-3">
+              @for (item of stockFiltrado(); track item.id) {
+                <article class="p-4 rounded-2xl bg-[#171412] border border-white/10 text-stone-100 space-y-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <h2 class="text-sm font-bold text-white leading-snug break-words">{{ item.part_name }}</h2>
+                      <p class="text-xs text-stone-400 mt-1">{{ item.brand || 'Sin marca' }}@if (item.part_number) { · {{ item.part_number }} }</p>
+                      @if (item.vehicle) { <p class="text-xs text-stone-400 mt-1">{{ item.vehicle }}</p> }
+                    </div>
+                    <span [class]="item.is_active ? 'shrink-0 px-2 py-1 rounded-full bg-emerald-400/10 text-emerald-300 text-[10px] font-bold' : 'shrink-0 px-2 py-1 rounded-full bg-white/10 text-stone-300 text-[10px] font-bold'">
+                      {{ item.is_active ? 'Activo' : 'Pausado' }}
+                    </span>
+                  </div>
+                  <div class="flex items-end justify-between gap-3 border-t border-white/[0.08] pt-3">
+                    <div class="flex gap-5">
+                      <div><div class="text-[10px] uppercase tracking-wide text-stone-500">Precio</div><div class="font-mono font-bold text-white mt-0.5">$ {{ item.price.toLocaleString('es-AR') }}</div></div>
+                      <div><div class="text-[10px] uppercase tracking-wide text-stone-500">Cantidad</div><div class="font-mono font-bold text-white mt-0.5">{{ item.quantity }}</div></div>
+                    </div>
+                    <div class="flex gap-2">
+                      <button type="button" (click)="editarArticuloStock(item)" class="min-h-10 px-3 rounded-lg bg-white/[0.08] text-stone-100 text-xs font-bold cursor-pointer">Editar</button>
+                      <button type="button" (click)="alternarEstadoStock(item)" [disabled]="!item.is_active && item.quantity === 0" [attr.aria-label]="item.is_active ? 'Pausar ' + item.part_name : 'Activar ' + item.part_name" class="min-h-10 px-3 rounded-lg bg-white/[0.08] disabled:opacity-40 text-stone-100 text-xs font-bold cursor-pointer">{{ item.is_active ? 'Pausar' : 'Activar' }}</button>
+                    </div>
+                  </div>
+                  <button type="button" (click)="eliminarArticuloStock(item)" class="text-[11px] font-semibold text-rose-300 hover:text-rose-200 cursor-pointer">Eliminar repuesto</button>
+                </article>
+              }
+            </div>
+
+            <div class="hidden lg:block overflow-x-auto rounded-2xl bg-[#171412] border border-white/10">
+              <table class="w-full text-left text-sm">
+                <thead class="text-[11px] uppercase tracking-wider text-stone-400 border-b border-white/10">
+                  <tr><th class="px-4 py-3">Repuesto</th><th class="px-4 py-3">Marca / código</th><th class="px-4 py-3 text-right">Precio</th><th class="px-4 py-3 text-right">Stock</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3 text-right">Acciones</th></tr>
+                </thead>
+                <tbody class="divide-y divide-white/[0.08]">
+                  @for (item of stockFiltrado(); track item.id) {
+                    <tr class="hover:bg-white/[0.03]">
+                      <td class="px-4 py-3 font-semibold text-white">{{ item.part_name }}<div class="text-xs text-stone-500 font-normal mt-1">{{ item.vehicle || 'Compatibilidad no especificada' }}</div></td>
+                      <td class="px-4 py-3 text-stone-300">{{ item.brand || '—' }}<div class="text-xs text-stone-500 font-mono mt-1">{{ item.part_number || 'Sin código' }}</div></td>
+                      <td class="px-4 py-3 text-right text-white font-mono">$ {{ item.price.toLocaleString('es-AR') }}</td>
+                      <td class="px-4 py-3 text-right text-white font-mono">{{ item.quantity }}</td>
+                      <td class="px-4 py-3"><span [class]="item.is_active ? 'text-emerald-300' : 'text-stone-400'">{{ item.is_active ? 'Activo' : 'Pausado' }}</span></td>
+                      <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button type="button" (click)="editarArticuloStock(item)" class="min-h-9 px-3 rounded-lg text-amber-300 hover:bg-white/[0.08] cursor-pointer">Editar</button>
+                        <button type="button" (click)="alternarEstadoStock(item)" [disabled]="!item.is_active && item.quantity === 0" class="min-h-9 px-3 rounded-lg text-stone-200 hover:bg-white/[0.08] disabled:opacity-40 cursor-pointer">{{ item.is_active ? 'Pausar' : 'Activar' }}</button>
+                        <button type="button" (click)="eliminarArticuloStock(item)" class="min-h-9 px-3 rounded-lg text-rose-300 hover:bg-white/[0.08] cursor-pointer">Eliminar</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+
       <!-- ══════════════════════════════════════════════════════════════════ -->
       <!-- VISTA 2: RETIRADOS POR EL LOCAL                                    -->
       <!-- ══════════════════════════════════════════════════════════════════ -->
@@ -1424,6 +1646,8 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
     <!-- DOCK INFERIOR MÓVIL: menú único del repuestero (el mismo de /inicio-vendedor) -->
     <app-dock-repuestero
       [activo]="tabDock()"
+      [accionesArriba]="true"
+      [estadoMostrador]="online()"
       [pendientes]="solicitudesFiltradas().length"
       [retiros]="retirosDock()"
       [retirosTitulo]="tituloRetirosDock()"
@@ -1433,13 +1657,14 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
       [avatarEtiqueta]="'Menú del comercio ' + nombreTienda()"
       (navegar)="tab.set($event)"
       (alertas)="cotizacionesAceptadas().length ? tab.set('retirados') : irANuevas()"
+      (alternarEstado)="alternarOnline()"
       (avatar)="abrirMenuAvatar()" />
 
     <!-- BOTTOM SHEET DEL AVATAR: estado del mostrador, accesos secundarios y cerrar sesión -->
     @if (menuAvatarAbierto()) {
-      <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="avatar-menu-titulo">
+    <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-[env(safe-area-inset-top)] sm:p-4" role="dialog" aria-modal="true" aria-labelledby="avatar-menu-titulo">
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" (click)="cerrarMenuAvatar()"></div>
-        <div class="relative w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#171412] border border-white/15 p-5 pb-7 space-y-4 shadow-[0_-20px_50px_rgba(0,0,0,0.85)] text-stone-100">
+      <div class="relative w-full sm:max-w-sm max-h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[#171412] border border-white/15 p-5 pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:pb-7 space-y-4 shadow-[0_-20px_50px_rgba(0,0,0,0.85)] text-stone-100">
           <!-- Cabecera comercio -->
           <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
             <div class="flex items-center gap-3 min-w-0">
@@ -1456,6 +1681,36 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
               ✕
             </button>
           </div>
+
+          @if (tiendasDisponibles().length > 1) {
+            <section class="space-y-2" role="group" aria-labelledby="selector-comercio-titulo">
+              <div>
+                <h4 id="selector-comercio-titulo" class="text-[10px] font-mono uppercase tracking-wider text-stone-400">Cambiar comercio</h4>
+                <p class="mt-1 text-[11px] text-stone-500">Elegí el mostrador que querés administrar.</p>
+              </div>
+              <div class="space-y-1.5">
+                @for (opcion of tiendasDisponibles(); track opcion.id) {
+                  <button type="button" (click)="seleccionarTienda(opcion)"
+                    [attr.aria-pressed]="tienda()?.id === opcion.id"
+                    [class]="tienda()?.id === opcion.id
+                      ? 'w-full min-h-14 px-3.5 py-2.5 rounded-2xl bg-amber-400/10 border border-amber-400/35 flex items-center justify-between gap-3 text-left cursor-default'
+                      : 'w-full min-h-14 px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] flex items-center justify-between gap-3 text-left cursor-pointer transition'">
+                    <span class="min-w-0">
+                      <span class="block text-xs font-bold text-white truncate">{{ opcion.name }}</span>
+                      <span class="block mt-0.5 text-[10px] text-stone-400 truncate">
+                        {{ opcion.city }} · {{ opcion.inventory_enabled ? 'Mi Stock habilitado' : 'Mi Stock no habilitado' }}
+                      </span>
+                    </span>
+                    @if (tienda()?.id === opcion.id) {
+                      <span class="shrink-0 rounded-full bg-amber-400/15 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-amber-300">Activo</span>
+                    } @else {
+                      <span aria-hidden="true" class="w-4 h-4 shrink-0 rounded-full border border-white/30"></span>
+                    }
+                  </button>
+                }
+              </div>
+            </section>
+          }
 
           <!-- Estado del mostrador -->
           <div class="p-3 rounded-2xl border flex items-center justify-between gap-2"
@@ -1495,6 +1750,13 @@ type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
 
           <!-- Accesos secundarios -->
           <div class="space-y-1.5 text-xs font-semibold">
+            @if (stockHabilitado()) {
+            <button type="button" (click)="tab.set('stock'); cerrarMenuAvatar()"
+              class="w-full min-h-[44px] px-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] flex items-center justify-between text-stone-100 cursor-pointer transition">
+              <span>Mi Stock</span>
+              <span class="font-mono text-amber-300">{{ stockActivos() }} activos →</span>
+            </button>
+            }
             <button type="button" (click)="tab.set('retiros'); cerrarMenuAvatar()"
               class="w-full min-h-[44px] px-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] flex items-center justify-between text-stone-100 cursor-pointer transition">
               <span>Horarios de retiro</span>
@@ -1650,6 +1912,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(DemoApiService);
   private readonly sb = inject(SupabaseService);
+  private readonly inventario = inject(InventarioTiendaService);
   private readonly camera = inject(RemoteCameraService);
   public readonly sonido = inject(SonidoService);
   /** Detección compartida de solicitudes nuevas (home y mostrador). */
@@ -1798,6 +2061,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   ciudadMostrador = '';
   /** Tienda habilitada que opera este mostrador (datos reales de `stores`). */
   tienda = signal<TiendaHabilitada | null>(null);
+  tiendasDisponibles = signal<TiendaHabilitada[]>([]);
 
   nombreTienda = computed(() => this.tienda()?.name ?? 'Mostrador');
   /** Evita "Av. Fontana 500, Trelew · Trelew" cuando la dirección ya trae la ciudad. */
@@ -1811,6 +2075,46 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   nombreVendedor = computed(() => usuarioSesion()?.nombre?.trim() || 'Vendedor');
   /** El vendedor dueño de la tienda; si la tienda demo no tiene dueño, el vendedor demo. */
   vendorId = computed(() => this.tienda()?.owner_id || usuarioSesion()?.id || this.api.idRepuestero);
+
+  stockItems = signal<ArticuloInventario[]>([]);
+  stockCargando = signal(false);
+  stockGuardando = signal(false);
+  stockError = signal<string | null>(null);
+  stockAviso = signal<string | null>(null);
+  stockBusqueda = signal('');
+  stockFiltro = signal<FiltroStock>('todos');
+  stockFormularioAbierto = signal(false);
+  stockEditandoId = signal<string | null>(null);
+  stockHabilitado = computed(() => this.tienda()?.inventory_enabled === true);
+  stockActivos = computed(() => this.stockItems().filter(item => item.is_active).length);
+  autoGuardarStock = computed(() => this.tienda()?.inventory_auto_save ?? true);
+  readonly filtrosStock: { id: FiltroStock; label: string }[] = [
+    { id: 'todos', label: 'Todos' },
+    { id: 'basicos', label: 'Mi inventario' },
+    { id: 'sin_foto', label: 'Sin foto' },
+    { id: 'pausados', label: 'Pausados' },
+  ];
+  stockForm: ArticuloInventarioInput = {
+    part_name: '',
+    brand: '',
+    part_number: '',
+    vehicle: '',
+    price: 0,
+    quantity: 1,
+    source: 'basic',
+  };
+  stockFiltrado = computed(() => {
+    const term = this.stockBusqueda().trim().toLocaleLowerCase('es-AR');
+    const filter = this.stockFiltro();
+    return this.stockItems().filter(item => {
+      if (filter === 'basicos' && item.source !== 'basic') return false;
+      if (filter === 'sin_foto' && item.photo_url) return false;
+      if (filter === 'pausados' && item.is_active) return false;
+      if (!term) return true;
+      return [item.part_name, item.brand, item.part_number, item.vehicle]
+        .some(value => value?.toLocaleLowerCase('es-AR').includes(term));
+    });
+  });
 
   // ── Datos de transferencia de la tienda (vista Liquidaciones) ──
   bankHolder = '';
@@ -1890,8 +2194,6 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   stockConfirmado = signal(false);
   /** true durante la salida animada de la pregunta binaria (efecto Typeform). */
   saliendoStock = signal(false);
-  /** Feedback breve del botón "Actualizar cola". */
-  colaActualizando = signal(false);
   /** Pedidos marcados «No tengo» (acción real del vendedor, persistida en el navegador). */
   sinStock = signal<Record<string, { parte: string; vehiculo: string }>>({});
   private static readonly CLAVE_SIN_STOCK = 'toolbox-mostrador-sin-stock';
@@ -1956,7 +2258,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     this.sonido.precargarRol('seller');
     // Deep link: /mostrador?tab=liquidaciones (lo usa el home del vendedor).
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as TabId | null;
-    if (tabParam && ['cotizar', 'retirados', 'retiros', 'historial', 'liquidaciones'].includes(tabParam)) {
+    if (tabParam && ['cotizar', 'stock', 'retirados', 'retiros', 'historial', 'liquidaciones'].includes(tabParam)) {
       this.tab.set(tabParam);
     }
     this.tick = setInterval(() => this.ahora.set(Date.now()), 1000);
@@ -1988,21 +2290,75 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   private async cargarTiendas(): Promise<void> {
     try {
       const lista = await this.sb.tiendasAprobadas();
-      if (!lista.length) return;
+      const storeAccess = this.route.snapshot.queryParamMap.get('storeAccess') === '1';
+      if (rolSesion() === 'admin' && !storeAccess) {
+        this.router.navigate(['/admin']);
+        return;
+      }
+      if (storeAccess) {
+        const storeId = this.route.snapshot.queryParamMap.get('store');
+        const token = sessionStorage.getItem('toolbox-store-access-token');
+        if (!storeId || !token) {
+          window.alert('No hay una sesión válida para este comercio. Ingresá nuevamente desde Administración.');
+          this.router.navigate(['/admin']);
+          return;
+        }
+        try {
+          const session = await firstValueFrom(this.api.validarSesionComercio(storeId, token));
+          const tienda = lista.find(candidate => candidate.id === session.store_id && candidate.id === storeId);
+          if (!tienda) throw new Error('La sesión no corresponde a un comercio aprobado.');
+          this.tiendasDisponibles.set([tienda]);
+          this.aplicarTienda(tienda);
+          return;
+        } catch (error) {
+          sessionStorage.removeItem('toolbox-store-access-token');
+          window.alert(`No se pudo validar la sesión del comercio: ${this.mensajeErrorInventario(error)}`);
+          this.router.navigate(['/admin']);
+          return;
+        }
+      }
+      this.tiendasDisponibles.set(lista);
+      if (!lista.length) {
+        this.stockItems.set([]);
+        this.stockError.set('No se encontró una tienda habilitada para administrar Mi Stock.');
+        return;
+      }
       const guardada = sessionStorage.getItem('toolbox-tienda-id');
       const usuario = usuarioSesion();
       const duenio = usuario?.id ?? (rolSesion() === 'repuestero' ? this.api.idRepuestero : null);
       const propia = duenio ? lista.find(t => t.owner_id === duenio) : undefined;
-      const elegida = lista.find(t => t.id === guardada) ?? propia ?? lista[0];
+      const elegida = propia ?? lista.find(t => t.id === guardada) ?? lista[0];
       this.aplicarTienda(elegida);
-    } catch {
-      // Sin tiendas aprobadas no hay mostrador operativo.
+    } catch (error) {
+      this.stockError.set(this.mensajeErrorInventario(error));
     }
+  }
+
+  seleccionarTienda(seleccionada: TiendaHabilitada): void {
+    if (!this.tiendasDisponibles().some(tienda => tienda.id === seleccionada.id)) {
+      throw new Error('No se puede seleccionar un comercio que no está disponible.');
+    }
+    if (seleccionada.id === this.tienda()?.id) return;
+
+    this.stockItems.set([]);
+    this.stockFormularioAbierto.set(false);
+    this.stockEditandoId.set(null);
+    this.stockError.set(null);
+    this.stockAviso.set(null);
+    this.aplicarTienda(seleccionada);
+    this.cerrarMenuAvatar();
+    void this.cargar();
   }
 
   private aplicarTienda(t: TiendaHabilitada): void {
     this.tienda.set(t);
     sessionStorage.setItem('toolbox-tienda-id', t.id);
+    if (t.inventory_enabled) {
+      void this.cargarStock();
+    } else {
+      this.stockItems.set([]);
+      if (this.tab() === 'stock') this.tab.set('cotizar');
+    }
 
     // Inicializar canal de cámara remota
     const vId = t.owner_id || usuarioSesion()?.id || this.api.idRepuestero;
@@ -2035,6 +2391,273 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     this.bankHolder = t.bank_holder ?? '';
     this.bankAlias = t.bank_alias ?? '';
     this.bankCbu = t.bank_cbu ?? '';
+  }
+
+  private mensajeErrorInventario(error: unknown): string {
+    const err = error as { code?: string; message?: string; status?: number; error?: { detail?: string } };
+    if (err?.status === 403) return err.error?.detail ?? 'Administración todavía no habilitó Mi Stock para esta tienda.';
+    if (err?.status === 409) return err.error?.detail ?? 'Falta aplicar una migración de Mi Stock en Supabase.';
+    if (err?.code === 'PGRST205' || err?.code === '42P01') {
+      return 'Mi Stock todavía no está habilitado en la base de datos. Aplicá la migración supabase/13_mi_stock.sql.';
+    }
+    if (err?.error?.detail) return err.error.detail;
+    return `No se pudo completar la operación de Mi Stock: ${err?.message ?? 'error desconocido'}`;
+  }
+
+  private informarErrorInventario(error: unknown): void {
+    this.stockError.set(this.mensajeErrorInventario(error));
+  }
+
+  private async cargarStock(): Promise<void> {
+    const tienda = this.tienda();
+    if (!tienda || !tienda.inventory_enabled) {
+      this.stockItems.set([]);
+      return;
+    }
+    this.stockCargando.set(true);
+    this.stockError.set(null);
+    try {
+      this.stockItems.set(await this.inventario.listar(tienda.id));
+    } catch (error) {
+      this.informarErrorInventario(error);
+    } finally {
+      this.stockCargando.set(false);
+    }
+  }
+
+  async alternarAutoGuardarStock(): Promise<void> {
+    const tienda = this.tienda();
+    if (!tienda) {
+      this.stockError.set('No hay una tienda seleccionada para guardar esta preferencia.');
+      return;
+    }
+    const enabled = !this.autoGuardarStock();
+    this.stockError.set(null);
+    try {
+      await this.inventario.actualizarAutoGuardado(tienda.id, enabled);
+      this.tienda.set({ ...tienda, inventory_auto_save: enabled });
+      this.stockAviso.set(enabled ? 'El guardado automático quedó activado.' : 'El guardado automático quedó desactivado.');
+    } catch (error) {
+      this.informarErrorInventario(error);
+    }
+  }
+
+  abrirFormularioStock(): void {
+    this.stockForm = {
+      part_name: '',
+      brand: '',
+      part_number: '',
+      vehicle: '',
+      price: 0,
+      quantity: 1,
+      source: 'basic',
+    };
+    this.stockEditandoId.set(null);
+    this.stockFormularioAbierto.set(true);
+    this.stockError.set(null);
+  }
+
+  cerrarFormularioStock(): void {
+    this.stockFormularioAbierto.set(false);
+    this.stockEditandoId.set(null);
+  }
+
+  editarArticuloStock(item: ArticuloInventario): void {
+    this.stockForm = {
+      part_name: item.part_name,
+      brand: item.brand ?? '',
+      part_number: item.part_number ?? '',
+      vehicle: item.vehicle ?? '',
+      price: item.price,
+      quantity: item.quantity,
+      photo_url: item.photo_url,
+      source: item.source,
+    };
+    this.stockEditandoId.set(item.id);
+    this.stockFormularioAbierto.set(true);
+    this.stockError.set(null);
+  }
+
+  async guardarArticuloStock(): Promise<void> {
+    const tienda = this.tienda();
+    const partName = this.stockForm.part_name.trim();
+    const price = Number(this.stockForm.price);
+    const quantity = Number(this.stockForm.quantity);
+    if (!tienda || !partName || !Number.isFinite(price) || price < 0 ||
+        !Number.isInteger(quantity) || quantity < 0) {
+      this.stockError.set('Completá el nombre, un precio válido y una cantidad entera igual o mayor a cero.');
+      return;
+    }
+    const input: ArticuloInventarioInput = {
+      ...this.stockForm,
+      part_name: partName,
+      brand: this.stockForm.brand?.trim() || null,
+      part_number: this.stockForm.part_number?.trim() || null,
+      vehicle: this.stockForm.vehicle?.trim() || null,
+      price,
+      quantity,
+    };
+    this.stockGuardando.set(true);
+    this.stockError.set(null);
+    try {
+      const saved = await this.inventario.guardar(tienda.id, input, this.stockEditandoId() ?? undefined);
+      this.stockItems.update(items => {
+        const index = items.findIndex(item => item.id === saved.id);
+        if (index < 0) return [saved, ...items];
+        return items.map(item => item.id === saved.id ? saved : item);
+      });
+      this.stockAviso.set(this.stockEditandoId() ? 'Repuesto actualizado.' : 'Repuesto agregado a Mi Stock.');
+      this.cerrarFormularioStock();
+    } catch (error) {
+      this.informarErrorInventario(error);
+    } finally {
+      this.stockGuardando.set(false);
+    }
+  }
+
+  async alternarEstadoStock(item: ArticuloInventario): Promise<void> {
+    const tienda = this.tienda();
+    if (!tienda) return;
+    this.stockError.set(null);
+    try {
+      const updated = await this.inventario.actualizarEstado(tienda.id, item.id, !item.is_active);
+      this.stockItems.update(items => items.map(current => current.id === updated.id ? updated : current));
+      this.stockAviso.set(updated.is_active ? 'Repuesto activado.' : 'Repuesto pausado.');
+    } catch (error) {
+      this.informarErrorInventario(error);
+    }
+  }
+
+  async eliminarArticuloStock(item: ArticuloInventario): Promise<void> {
+    const tienda = this.tienda();
+    if (!tienda || !window.confirm(`¿Eliminar "${item.part_name}" de Mi Stock? Esta acción no se puede deshacer.`)) return;
+    this.stockError.set(null);
+    try {
+      await this.inventario.borrar(tienda.id, item.id);
+      this.stockItems.update(items => items.filter(current => current.id !== item.id));
+      this.stockAviso.set('Repuesto eliminado de Mi Stock.');
+    } catch (error) {
+      this.informarErrorInventario(error);
+    }
+  }
+
+  descargarStockCsv(): void {
+    const columns = ['part_name', 'brand', 'part_number', 'vehicle', 'price', 'quantity', 'photo_url', 'source'];
+    const escape = (value: string | number | null): string => {
+      const text = value == null ? '' : String(value);
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+    const content = [
+      columns.join(','),
+      ...this.stockItems().map(item => [
+        item.part_name, item.brand, item.part_number, item.vehicle,
+        item.price, item.quantity, item.photo_url, item.source,
+      ].map(escape).join(',')),
+    ].join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF', content], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'mi-stock.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  async importarStockCsv(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.stockError.set(null);
+    try {
+      const rows = this.parseCsv(await file.text());
+      const headers = rows.shift()?.map(header => header.replace(/^\uFEFF/, '').trim().toLowerCase()) ?? [];
+      const nameIndex = headers.indexOf('part_name');
+      if (nameIndex < 0) throw new Error('El CSV debe incluir la columna part_name.');
+      const items: ArticuloInventarioInput[] = rows
+        .filter(row => row.some(value => value.trim()))
+        .map(row => {
+          const value = (column: string) => row[headers.indexOf(column)]?.trim() ?? '';
+          const parseNumber = (raw: string): number => {
+                const lastComma = raw.lastIndexOf(',');
+                const lastDot = raw.lastIndexOf('.');
+                const normalized = lastComma > lastDot
+                  ? raw.replace(/\./g, '').replace(',', '.')
+                  : lastComma >= 0
+                    ? raw.replace(/,/g, '')
+                    : raw;
+            return Number(normalized);
+          };
+          const price = parseNumber(value('price') || '0');
+          const quantity = parseNumber(value('quantity') || '0');
+          const partName = row[nameIndex]?.trim() ?? '';
+          if (!partName || !Number.isFinite(price) || price < 0 ||
+              !Number.isInteger(quantity) || quantity < 0) {
+            throw new Error(`Fila inválida para el repuesto "${partName || 'sin nombre'}". Revisá nombre, precio y cantidad.`);
+          }
+          return {
+            part_name: partName,
+            brand: value('brand') || null,
+            part_number: value('part_number') || null,
+            vehicle: value('vehicle') || null,
+            price,
+            quantity,
+            photo_url: value('photo_url') || null,
+            source: value('source') === 'shared' ? 'shared' : 'basic',
+          };
+        });
+      if (!items.length) throw new Error('El CSV no contiene repuestos para importar.');
+      const tienda = this.tienda();
+      if (!tienda) throw new Error('No hay una tienda seleccionada para importar el inventario.');
+      const imported = await this.inventario.importar(tienda.id, items);
+      this.stockItems.update(current => [...imported, ...current]);
+      this.stockAviso.set(`Se importaron ${imported.length} repuestos.`);
+    } catch (error) {
+      if (error instanceof Error && !('error' in error) && !('status' in error) && !error.message.startsWith('STOCK_')) {
+        this.stockError.set(error.message);
+      } else {
+        this.informarErrorInventario(error);
+      }
+    } finally {
+      input.value = '';
+    }
+  }
+
+  private parseCsv(text: string): string[][] {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let field = '';
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"' && text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else if (char === '"') {
+          quoted = false;
+        } else {
+          field += char;
+        }
+      } else if (char === '"' && field.length === 0) {
+        quoted = true;
+      } else if (char === ',') {
+        row.push(field);
+        field = '';
+      } else if (char === '\n' || char === '\r') {
+        if (char === '\r' && text[i + 1] === '\n') i++;
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += char;
+      }
+    }
+    if (quoted) throw new Error('El CSV tiene un campo entre comillas sin cerrar.');
+    if (field || row.length) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
   }
 
   ngOnDestroy(): void {
@@ -2077,6 +2700,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     setRolSesion(null);
     sessionStorage.removeItem('toolbox-usuario');
     sessionStorage.removeItem('toolbox-tienda-id');
+    sessionStorage.removeItem('toolbox-store-access-token');
     this.sb.cerrarSesion().catch(() => {});
     this.router.navigate(['/']);
   }
@@ -2395,13 +3019,6 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   }
 
   // ── Rediseño "Peticiones en Espera": cola, respuesta binaria y atajos ──
-
-  /** Recarga la cola y confirma visualmente durante 1,2 s. */
-  actualizarCola(): void {
-    this.cargar();
-    this.colaActualizando.set(true);
-    setTimeout(() => this.colaActualizando.set(false), 1200);
-  }
 
   /** «✓ Tengo en stock»: confirma disponibilidad y enfoca el precio.
    *  Efecto Typeform: la pregunta sale hacia arriba (200 ms) y recién
@@ -2819,6 +3436,40 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
           this.enviando.set(false);
           this.mensaje.set('✓ Cotización enviada — el cliente la ve en vivo.');
           this.exito.set(true);
+          if (this.autoGuardarStock() && s.items.length === 1) {
+            const requestedItem = s.items[0];
+            const vehicle = this.vehiculo();
+            const itemStock: ArticuloInventarioInput = {
+              part_name: requestedItem.part_name,
+              brand: this.marcaRepuesto.trim() || null,
+              part_number: requestedItem.part_number,
+              vehicle: vehicle ? `${vehicle.brand} ${vehicle.model} ${vehicle.year}`.trim() : null,
+              price: this.monto! / Math.max(1, requestedItem.quantity),
+              quantity: requestedItem.quantity,
+              photo_url: url.split(',')[0] || null,
+              source: 'basic',
+            };
+            const storeId = this.tienda()?.id;
+            if (storeId && this.stockHabilitado()) {
+              void this.inventario.guardarCotizacion(storeId, itemStock)
+                .then(saved => {
+                  this.stockItems.update(items => {
+                    const exists = items.some(item => item.id === saved.id);
+                    return exists
+                      ? items.map(item => item.id === saved.id ? saved : item)
+                      : [saved, ...items];
+                  });
+                  this.mensaje.update(message => `${message ?? ''} · Guardado en Mi Stock.`);
+                })
+                .catch(error => {
+                  this.mensaje.update(message =>
+                    `${message ?? ''} ⚠ No se pudo guardar en Mi Stock: ${this.mensajeErrorInventario(error)}`,
+                  );
+                });
+            } else if (!storeId) {
+              this.mensaje.update(message => `${message ?? ''} ⚠ No se guardó en Mi Stock porque no hay una tienda seleccionada.`);
+            }
+          }
           this.monto = null;
           this.marcaRepuesto = '';
           this.notas = '';

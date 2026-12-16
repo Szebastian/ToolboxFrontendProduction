@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { RolBadgeComponent } from '../rol-badge.component';
 import { AdminPagosComponent } from './admin-pagos.component';
 import { SupabaseService, type TiendaHabilitada } from '../../application/services/supabase.service';
+import { DemoApiService, usuarioSesion } from '../../application/services/demo-api.service';
 import * as L from 'leaflet';
 import { HeatLayer } from 'leaflet.heat';
 
@@ -76,14 +77,43 @@ export class PanelAdminComponent implements OnDestroy {
 
   private readonly router = inject(Router);
   private readonly sb = inject(SupabaseService);
+  private readonly api = inject(DemoApiService);
 
   // ── Datos de transferencia REALES (public.stores): los carga cada vendedor
   //    desde su panel y el admin los usa para transferir / comprar repuestos ──
   tiendasReales = signal<TiendaHabilitada[]>([]);
   tiendasCargando = signal(true);
   tiendaCopiada = signal<string | null>(null);
+  stockHabilitando = signal<string | null>(null);
+  tiendaAcceso = signal<TiendaHabilitada | null>(null);
+  accesoModalAbierto = signal(false);
+  accesoPaso = signal<'emitir' | 'ingresar' | 'cambiar'>('ingresar');
+  accesoCargando = signal(false);
+  accesoError = signal('');
+  claveTemporal = signal('');
+  claveTemporalVence = signal('');
+  correoAdministrador = signal('');
+  credencialesTemporales = signal<Record<string, { email: string; password: string; expiresAt: string }>>({});
+  accesoEmail = '';
+  accesoPassword = '';
+  nuevaClave = '';
+  confirmarNuevaClave = '';
+  private tokenCambioClave = '';
 
   constructor() {
+    this.correoAdministrador.set(
+      usuarioSesion()?.email
+      || localStorage.getItem('toolbox-admin-demo-email')
+      || sessionStorage.getItem('toolbox-admin-demo-email')
+      || '',
+    );
+    if (!this.correoAdministrador()) {
+      void this.sb.usuarioActual().then(user => {
+        if (user?.email) this.correoAdministrador.set(user.email);
+      }).catch(() => {
+        this.accesoError.set('No se pudo obtener el correo de Administración.');
+      });
+    }
     this.sb.tiendasAprobadas()
       .then(lista => { this.tiendasReales.set(lista); this.tiendasCargando.set(false); })
       .catch(() => { this.tiendasCargando.set(false); });
@@ -104,6 +134,181 @@ export class PanelAdminComponent implements OnDestroy {
     } catch {
       this.mostrarToast(`No pude acceder al portapapeles. Alias: ${t.bank_alias ?? '—'} · CBU: ${t.bank_cbu ?? '—'}`);
     }
+  }
+
+  alternarMiStock(t: TiendaHabilitada): void {
+    if (this.stockHabilitando()) return;
+    this.stockHabilitando.set(t.id);
+    const enabled = !t.inventory_enabled;
+    this.api.actualizarMiStockHabilitado(t.id, enabled).subscribe({
+      next: () => {
+        this.tiendasReales.update(stores => stores.map(store =>
+          store.id === t.id ? { ...store, inventory_enabled: enabled } : store,
+        ));
+        this.mostrarToast(
+          enabled ? `Mi Stock habilitado para "${t.name}".` : `Mi Stock deshabilitado para "${t.name}".`,
+        );
+        this.stockHabilitando.set(null);
+      },
+      error: err => {
+        this.mostrarToast(err?.error?.detail ?? err?.message ?? 'No se pudo actualizar Mi Stock. Volvé a ingresar como administrador e intentá otra vez.');
+        this.stockHabilitando.set(null);
+      },
+    });
+  }
+
+  generarClaveTemporalComercio(t: TiendaHabilitada): void {
+    const confirmado = window.confirm(
+      `¿Emitir una nueva contraseña temporal para "${t.name}"? La contraseña anterior dejará de funcionar y se cerrarán las sesiones activas de este comercio.`,
+    );
+    if (!confirmado || this.accesoCargando()) return;
+    this.accesoCargando.set(true);
+    this.accesoError.set('');
+    this.api.generarClaveTemporalComercio(t.id).subscribe({
+      next: result => {
+        this.correoAdministrador.set(result.admin_email);
+        this.credencialesTemporales.update(credentials => ({
+          ...credentials,
+          [t.id]: {
+            email: result.admin_email,
+            password: result.temporary_password,
+            expiresAt: result.expires_at,
+          },
+        }));
+        this.tiendaAcceso.set(t);
+        this.accesoEmail = result.admin_email;
+        this.claveTemporal.set(result.temporary_password);
+        this.claveTemporalVence.set(result.expires_at);
+        this.accesoPaso.set('emitir');
+        this.accesoModalAbierto.set(true);
+        this.accesoCargando.set(false);
+      },
+      error: error => {
+        this.mostrarToast(error?.error?.detail ?? error?.message ?? 'No se pudo emitir la contraseña temporal.');
+        this.accesoCargando.set(false);
+      },
+    });
+  }
+
+  async copiarClaveTemporalTienda(storeId: string): Promise<void> {
+    const credential = this.credencialesTemporales()[storeId];
+    if (!credential) return;
+    try {
+      await navigator.clipboard.writeText(credential.password);
+      this.mostrarToast('Contraseña temporal copiada.');
+    } catch {
+      this.mostrarToast('No se pudo copiar. Seleccioná la contraseña en la tabla y guardala.');
+    }
+  }
+
+  abrirIngresoComercio(t: TiendaHabilitada): void {
+    this.tiendaAcceso.set(t);
+    this.accesoEmail = this.credencialesTemporales()[t.id]?.email
+      || this.correoAdministrador()
+      || usuarioSesion()?.email
+      || localStorage.getItem('toolbox-admin-demo-email')
+      || sessionStorage.getItem('toolbox-admin-demo-email')
+      || '';
+    this.accesoPassword = '';
+    this.nuevaClave = '';
+    this.confirmarNuevaClave = '';
+    this.accesoError.set('');
+    this.accesoPaso.set('ingresar');
+    this.accesoModalAbierto.set(true);
+    if (!this.accesoEmail) {
+      void this.sb.usuarioActual().then(user => {
+        if (user?.email) {
+          this.correoAdministrador.set(user.email);
+          if (this.accesoModalAbierto()) this.accesoEmail = user.email;
+        }
+      }).catch(() => {
+        this.accesoError.set('No se pudo obtener el correo de la sesión. Ingresalo manualmente.');
+      });
+    }
+  }
+
+  enviarIngresoComercio(): void {
+    const tienda = this.tiendaAcceso();
+    if (!tienda || this.accesoCargando()) return;
+    this.accesoCargando.set(true);
+    this.accesoError.set('');
+    this.api.ingresarComercio(tienda.id, this.accesoEmail.trim(), this.accesoPassword).subscribe({
+      next: result => {
+        this.accesoCargando.set(false);
+        if (result.must_change_password) {
+          this.tokenCambioClave = result.change_token ?? '';
+          if (!this.tokenCambioClave) {
+            this.accesoError.set('El servidor no inició el cambio obligatorio de contraseña.');
+            return;
+          }
+          this.accesoPaso.set('cambiar');
+          this.accesoPassword = '';
+          return;
+        }
+        this.entrarAlPanelComercio(result.store_id, result.store_access_token);
+      },
+      error: error => {
+        this.accesoError.set(error?.error?.detail ?? error?.message ?? 'No se pudo iniciar sesión en el comercio.');
+        this.accesoCargando.set(false);
+      },
+    });
+  }
+
+  guardarNuevaClaveComercio(): void {
+    const tienda = this.tiendaAcceso();
+    if (!tienda || this.accesoCargando()) return;
+    if (this.nuevaClave.length < 12) {
+      this.accesoError.set('La nueva contraseña debe tener al menos 12 caracteres.');
+      return;
+    }
+    if (this.nuevaClave !== this.confirmarNuevaClave) {
+      this.accesoError.set('Las contraseñas no coinciden.');
+      return;
+    }
+    this.accesoCargando.set(true);
+    this.accesoError.set('');
+    this.api.cambiarClaveComercio(tienda.id, this.tokenCambioClave, this.nuevaClave).subscribe({
+      next: result => {
+        this.accesoCargando.set(false);
+        this.entrarAlPanelComercio(result.store_id, result.store_access_token);
+      },
+      error: error => {
+        this.accesoError.set(error?.error?.detail ?? error?.message ?? 'No se pudo guardar la nueva contraseña.');
+        this.accesoCargando.set(false);
+      },
+    });
+  }
+
+  cerrarModalAccesoComercio(): void {
+    this.accesoModalAbierto.set(false);
+    this.claveTemporal.set('');
+    this.claveTemporalVence.set('');
+    this.accesoPassword = '';
+    this.nuevaClave = '';
+    this.confirmarNuevaClave = '';
+    this.tokenCambioClave = '';
+    this.accesoError.set('');
+  }
+
+  async copiarClaveTemporal(): Promise<void> {
+    const clave = this.claveTemporal();
+    if (!clave) return;
+    try {
+      await navigator.clipboard.writeText(clave);
+      this.mostrarToast('Contraseña temporal copiada. Guardala ahora: solo se muestra una vez.');
+    } catch {
+      this.mostrarToast('No se pudo copiar. Seleccioná la contraseña y guardala antes de cerrar.');
+    }
+  }
+
+  private entrarAlPanelComercio(storeId?: string, token?: string): void {
+    if (!storeId || !token) {
+      this.accesoError.set('El servidor no devolvió una sesión válida para el comercio.');
+      return;
+    }
+    sessionStorage.setItem('toolbox-store-access-token', token);
+    this.cerrarModalAccesoComercio();
+    void this.router.navigate(['/mostrador'], { queryParams: { store: storeId, storeAccess: '1' } });
   }
 
   /** "12/12/26 15:40" sin pipes (el panel no importa DatePipe). */
@@ -457,8 +662,21 @@ export class PanelAdminComponent implements OnDestroy {
   altaWhatsapp = '';
   altaAlias = '';
   altaCbu = '';
+  altaGuardando = signal(false);
+  altaError = signal('');
+  altaRequiereRenovarSesion = signal(false);
+  altaSesionFormatoAnterior = signal(false);
+  renovacionPinEnviado = signal(false);
+  renovacionPinCargando = signal(false);
+  renovacionPinCodigo = '';
+  renovacionPinError = signal('');
 
   abrirModalAlta(): void {
+    this.altaError.set('');
+    this.altaRequiereRenovarSesion.set(false);
+    this.altaSesionFormatoAnterior.set(false);
+    this.renovacionPinEnviado.set(false);
+    this.renovacionPinError.set('');
     this.modalAltaAbierto.set(true);
   }
 
@@ -478,29 +696,128 @@ export class PanelAdminComponent implements OnDestroy {
   }
 
   confirmarAlta(): void {
+    if (this.altaGuardando()) return;
     if (!this.altaNombre.trim() || !this.altaCuit.trim() || !this.altaTitular.trim() || !this.altaDireccion.trim()) {
-      this.mostrarToast('Completá nombre, CUIT, responsable y dirección para confirmar el alta.');
+      this.altaError.set('Completá nombre, CUIT, responsable y dirección para confirmar el alta.');
       return;
     }
-    const nuevo: Comercio = {
-      id: Date.now(),
-      nombre: this.altaNombre.trim(),
-      direccion: this.altaDireccion.trim(),
-      titular: this.altaTitular.trim(),
-      cuit: this.altaCuit.trim(),
-      aliasCuenta: this.altaAlias.trim() || 'a designar',
-      cbu: this.altaCbu.trim() || 'a designar',
-      ciudad: this.altaCiudad,
-      radio: CIUDADES[this.altaCiudad].radio.replace('Radio ', ''),
-      estado: 'Activo',
-      tiempoRespuesta: 's/d',
-      winRate: 'nuevo',
+    const ciudadSupabase: Record<CiudadKey, string> = {
+      trelew: 'Trelew',
+      madryn: 'Puerto Madryn',
+      comodoro: 'Comodoro Rivadavia',
+      rawson: 'Rawson',
+      neuquen: 'Neuquén',
     };
-    this.comercios.update(list => [...list, nuevo]);
-    this.modalAltaAbierto.set(false);
-    this.mostrarToast(`¡Alta exitosa! Se habilitó a "${nuevo.nombre}" (CUIT: ${nuevo.cuit}) en ${CIUDADES[nuevo.ciudad].label}. Se generó su link oficial de mostrador.`);
-    this.altaNombre = ''; this.altaCuit = ''; this.altaTitular = ''; this.altaDireccion = ''; this.altaWhatsapp = '';
-    this.altaAlias = ''; this.altaCbu = '';
+    const cuit = this.altaCuit.replace(/\D/g, '');
+    if (cuit.length !== 11) {
+      this.altaError.set('El CUIT debe tener 11 dígitos.');
+      return;
+    }
+    const cbu = this.altaCbu.trim();
+    if (cbu && !/^\d{22}$/.test(cbu)) {
+      this.altaError.set('El CBU debe contener exactamente 22 dígitos.');
+      return;
+    }
+    this.altaGuardando.set(true);
+    this.altaError.set('');
+    this.api.crearComercioAdmin({
+      name: this.altaNombre.trim(),
+      address: this.altaDireccion.trim(),
+      city: ciudadSupabase[this.altaCiudad],
+      cuit,
+      contact_name: this.altaTitular.trim(),
+      phone: this.altaWhatsapp.trim(),
+      bank_alias: this.altaAlias.trim() || undefined,
+      bank_cbu: cbu || undefined,
+    }).subscribe({
+      next: store => {
+        this.tiendasReales.update(stores => [...stores, store].sort((a, b) => a.name.localeCompare(b.name)));
+        this.modalAltaAbierto.set(false);
+        this.mostrarToast(`"${store.name}" se creó y aprobó en Supabase. Ya aparece en la tabla de comercios reales.`);
+        this.altaNombre = '';
+        this.altaCuit = '';
+        this.altaTitular = '';
+        this.altaDireccion = '';
+        this.altaWhatsapp = '';
+        this.altaAlias = '';
+        this.altaCbu = '';
+        this.altaGuardando.set(false);
+      },
+      error: error => {
+        const detalle = error?.error?.detail ?? error?.message ?? 'No se pudo crear el comercio en Supabase.';
+        this.altaError.set(detalle);
+        const token = localStorage.getItem('toolbox-admin-demo-token')
+          || sessionStorage.getItem('toolbox-admin-demo-token');
+        this.altaSesionFormatoAnterior.set(!!token && token.split('.').length !== 2);
+        this.altaRequiereRenovarSesion.set(error?.status === 401);
+        this.altaGuardando.set(false);
+      },
+    });
+  }
+
+  solicitarRenovacionPin(): void {
+    if (this.renovacionPinCargando()) return;
+    const email = this.correoAdministrador().trim();
+    if (!email) {
+      this.renovacionPinError.set('No se encontró el correo administrador. Volvé a ingresar desde la pantalla de acceso.');
+      return;
+    }
+
+    this.renovacionPinCargando.set(true);
+    this.renovacionPinError.set('');
+    this.api.solicitarPinAdminDemo(email).subscribe({
+      next: () => {
+        this.renovacionPinEnviado.set(true);
+        this.renovacionPinCodigo = '';
+        this.renovacionPinCargando.set(false);
+      },
+      error: error => {
+        this.renovacionPinError.set(error?.error?.detail ?? error?.message ?? 'No se pudo enviar el PIN.');
+        this.renovacionPinCargando.set(false);
+      },
+    });
+  }
+
+  verificarRenovacionPin(): void {
+    if (this.renovacionPinCargando()) return;
+    const email = this.correoAdministrador().trim();
+    const pin = this.renovacionPinCodigo.trim();
+    if (!pin) {
+      this.renovacionPinError.set('Ingresá el PIN recibido por correo.');
+      return;
+    }
+
+    this.renovacionPinCargando.set(true);
+    this.renovacionPinError.set('');
+    this.api.verificarPinAdminDemo(email, pin).subscribe({
+      next: sesion => {
+        if (sesion.admin_token.split('.').length !== 2) {
+          this.renovacionPinError.set(
+            'El backend todavía está usando el formato anterior de sesión. Reiniciá toolbox-backend y solicitá un PIN nuevo.',
+          );
+          this.renovacionPinCargando.set(false);
+          return;
+        }
+        localStorage.setItem('toolbox-admin-demo-token', sesion.admin_token);
+        sessionStorage.setItem('toolbox-admin-demo-token', sesion.admin_token);
+        localStorage.setItem('toolbox-admin-demo', '1');
+        sessionStorage.setItem('toolbox-admin-demo', '1');
+        localStorage.setItem('toolbox-admin-demo-email', sesion.email);
+        sessionStorage.setItem('toolbox-admin-demo-email', sesion.email);
+        this.correoAdministrador.set(sesion.email);
+        this.renovacionPinCodigo = '';
+        this.renovacionPinEnviado.set(false);
+        this.renovacionPinCargando.set(false);
+        this.altaRequiereRenovarSesion.set(false);
+        this.altaSesionFormatoAnterior.set(false);
+        this.altaError.set('');
+        this.mostrarToast('Sesión de administrador renovada. Ya podés reintentar el alta.');
+      },
+      error: error => {
+        this.renovacionPinError.set(error?.error?.detail ?? error?.message ?? 'No se pudo validar el PIN.');
+        this.renovacionPinCargando.set(false);
+      },
+    });
   }
 
   // ── Incompatibilidades ──

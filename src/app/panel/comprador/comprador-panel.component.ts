@@ -3611,16 +3611,18 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
       },
       error: () => this.cargando.set(false),
     });
+    // Los contadores de Pedidos y Pagos dependen de esta lista: también se
+    // actualiza en el refresco silencioso periódico.
+    this.api.pedidos(this.api.idComprador).subscribe({
+      next: p => {
+        this.pedidos.set(p);
+        // Si está abierta la sección Transferencias, traer el timeline de la
+        // orden seleccionada cuando todavía no esté en caché.
+        if (this.tab() === 'transferencias') this.cargarEventosTransferencia();
+      },
+      error: () => {},
+    });
     if (!silencioso) {
-      this.api.pedidos(this.api.idComprador).subscribe({
-        next: p => {
-          this.pedidos.set(p);
-          // Si está abierta la sección Transferencias, traer el timeline de la
-          // orden seleccionada cuando todavía no esté en caché.
-          if (this.tab() === 'transferencias') this.cargarEventosTransferencia();
-        },
-        error: () => {},
-      });
       this.api.mecanicos().subscribe({ next: m => this.mecanicos.set(m), error: () => {} });
       this.api.autorizacionesMecanico({ ownerId: this.api.idComprador }).subscribe({ next: a => this.autorizaciones.set(a), error: () => {} });
     }

@@ -18,6 +18,8 @@ export interface TiendaHabilitada {
   bank_alias?: string | null;
   bank_cbu?: string | null;
   bank_updated_at?: string | null;
+  inventory_auto_save?: boolean;
+  inventory_enabled?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -126,10 +128,31 @@ export class SupabaseService {
     // el mostrador siga operando.
     const conBanco = await this.client
       .from('stores')
-      .select('id, owner_id, name, address, city, status, bank_holder, bank_alias, bank_cbu, bank_updated_at')
+      .select('id, owner_id, name, address, city, status, bank_holder, bank_alias, bank_cbu, bank_updated_at, inventory_auto_save, inventory_enabled')
       .eq('status', 'approved')
       .order('name');
     if (!conBanco.error) return (conBanco.data ?? []) as TiendaHabilitada[];
+
+    const conStock = await this.client
+      .from('stores')
+      .select('id, owner_id, name, address, city, status, inventory_enabled')
+      .eq('status', 'approved')
+      .order('name');
+    if (!conStock.error) return (conStock.data ?? []) as TiendaHabilitada[];
+
+    const sinAccesoStock = await this.client
+      .from('stores')
+      .select('id, owner_id, name, address, city, status, bank_holder, bank_alias, bank_cbu, bank_updated_at, inventory_auto_save')
+      .eq('status', 'approved')
+      .order('name');
+    if (!sinAccesoStock.error) return (sinAccesoStock.data ?? []) as TiendaHabilitada[];
+
+    const soloBanco = await this.client
+      .from('stores')
+      .select('id, owner_id, name, address, city, status, bank_holder, bank_alias, bank_cbu, bank_updated_at')
+      .eq('status', 'approved')
+      .order('name');
+    if (!soloBanco.error) return (soloBanco.data ?? []) as TiendaHabilitada[];
 
     const base = await this.client
       .from('stores')

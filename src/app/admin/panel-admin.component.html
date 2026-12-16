@@ -251,62 +251,157 @@
               }
             </div>
 
-            <!-- Tabla completa -->
             <div class="admin-card p-5 rounded-3xl space-y-3">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded-full bg-stone-700/60 text-stone-300 font-mono text-[10px] font-bold uppercase tracking-wider">Vista de ejemplo</span>
-                <span class="text-[11px] text-stone-500">Padrón de muestra (no es data real). Los CBU reales de las tiendas están en Facturación.</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 font-mono text-[10px] font-bold uppercase tracking-wider">Comercios reales · Supabase</span>
+                <span class="text-[11px] text-stone-400">El usuario y la contraseña temporal aparecen en las columnas inmediatamente después de Rendimiento. Emití una clave para cada comercio.</span>
               </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left font-mono text-[11px] 2xl:text-[13px]">
+              @if (tiendasCargando()) {
+                <p class="font-mono text-xs text-stone-500">Cargando comercios aprobados…</p>
+              } @else if (tiendasReales().length === 0) {
+                <p class="font-mono text-xs text-stone-500">No hay comercios aprobados en Supabase todavía.</p>
+              } @else {
+                <div class="overflow-x-auto">
+                <table class="w-full min-w-[1250px] text-left font-mono text-[11px] 2xl:text-[13px]">
                   <thead class="text-stone-400 border-b border-white/10 pb-2">
                     <tr>
-                      <th class="px-2.5 py-2.5">LOCAL / TITULAR</th>
+                      <th class="px-2.5 py-2.5">COMERCIO</th>
                       <th class="px-2.5 py-2.5">CIUDAD</th>
                       <th class="px-2.5 py-2.5">CUENTA</th>
                       <th class="px-2.5 py-2.5">ESTADO</th>
                       <th class="px-2.5 py-2.5">RENDIMIENTO</th>
+                      <th class="px-2.5 py-2.5">USUARIO</th>
+                      <th class="px-2.5 py-2.5">CONTRASEÑA TEMPORAL</th>
                       <th class="px-2.5 py-2.5 text-right">ACCIONES</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-white/5 text-stone-300">
-                    @for (c of comerciosFiltrados(); track c.id) {
+                    @for (t of tiendasReales(); track t.id) {
                       <tr class="hover:bg-white/5">
                         <td class="px-2.5 py-2.5 font-bold text-white">
-                          <div>{{ c.nombre }}</div>
-                          <div class="text-[10px] text-stone-400">{{ c.direccion }} · {{ c.titular }}</div>
+                          <div>{{ t.name }}</div>
+                          <div class="text-[10px] text-stone-400">{{ t.address }}</div>
                         </td>
-                        <td class="px-2.5 py-2.5"><span class="whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold {{ ciudadPill(c.ciudad) }}">{{ ciudadLabel(c.ciudad).split(' (')[0] }}</span></td>
-                        <td class="px-2.5 py-2.5">
+                        <td class="px-2.5 py-2.5">{{ t.city }}</td>
+                        <td class="px-2.5 py-2.5 leading-tight">
                           <div class="flex items-center gap-2">
                             <div class="min-w-0">
-                              <div class="font-bold text-cyan-300 whitespace-nowrap">{{ c.aliasCuenta }}</div>
-                              <div class="text-[10px] text-stone-400 truncate max-w-[130px]" [title]="'CBU: ' + c.cbu">{{ c.cbu }}</div>
+                              <div class="font-bold text-cyan-300 whitespace-nowrap">{{ t.bank_alias || 'sin alias' }}</div>
+                              <div class="text-[10px] text-stone-400 truncate max-w-[150px]" [title]="'CBU: ' + (t.bank_cbu || '—')">{{ t.bank_cbu || '—' }}</div>
                             </div>
-                            <button (click)="copiarCuenta(c)" title="Copiar alias + CBU" class="shrink-0 p-1.5 rounded-lg bg-stone-800 hover:bg-amber-400 hover:text-stone-950 text-stone-300 transition cursor-pointer">
-                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
-                            </button>
                           </div>
                         </td>
                         <td class="px-2.5 py-2.5">
-                          <span class="whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold {{ c.estado === 'Suspendido' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-400/20 text-emerald-300' }}">{{ c.estado === 'Activo · En Línea' ? 'En Línea' : c.estado }}</span>
+                          <span class="whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold {{ t.status === 'approved' ? 'bg-emerald-400/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300' }}">{{ t.status === 'approved' ? 'Aprobado' : t.status }}</span>
                         </td>
-                        <td class="px-2.5 py-2.5 leading-tight">
-                          <div class="font-bold {{ c.estado === 'Suspendido' ? 'text-stone-500' : c.tiempoRespuesta.startsWith('~2') || c.tiempoRespuesta.startsWith('~3') ? 'text-emerald-300' : 'text-amber-300' }}">{{ c.tiempoRespuesta }}</div>
-                          <div class="text-[10px] font-bold {{ c.winRate === 'nuevo' ? 'text-cyan-300' : 'text-amber-300' }}">Win {{ c.winRate }}</div>
+                        <td class="px-2.5 py-2.5 leading-tight text-stone-500">
+                          <span>Sin métricas</span>
                         </td>
-                        <td class="px-2.5 py-2.5 text-right space-x-1 whitespace-nowrap">
-                          <button (click)="reenviarAcceso(c)" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 text-[10px]">Editar</button>
-                          <button (click)="suspender(c)" class="px-2 py-1 rounded-lg {{ c.estado === 'Suspendido' ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30' : 'bg-rose-500/20 text-rose-300 hover:bg-rose-500/30' }} text-[10px]">
-                            {{ c.estado === 'Suspendido' ? 'Reactivar' : 'Suspender' }}
-                          </button>
+                        <td class="px-2.5 py-2.5 align-top text-stone-300">
+                          {{ credencialesTemporales()[t.id]?.email || correoAdministrador() || 'Correo de Administración' }}
+                        </td>
+                        <td class="px-2.5 py-2.5 align-top">
+                          @if (credencialesTemporales()[t.id]; as credencial) {
+                            <code class="block max-w-[220px] select-all break-all text-amber-200">{{ credencial.password }}</code>
+                            <span class="mt-1 block text-[10px] text-stone-500">Vence: {{ fechaCorta(credencial.expiresAt) }}</span>
+                          } @else {
+                            <span class="text-stone-500">Emití una clave para verla</span>
+                          }
+                        </td>
+                        <td class="px-2.5 py-2.5 text-right">
+                          <div class="flex justify-end gap-1 whitespace-nowrap">
+                            <button type="button" (click)="generarClaveTemporalComercio(t)" [disabled]="accesoCargando()"
+                              class="min-h-9 px-2 rounded-lg bg-amber-400/15 text-amber-200 hover:bg-amber-400/25 disabled:opacity-50 text-[10px]">
+                              {{ accesoCargando() ? 'Procesando…' : 'Emitir clave' }}
+                            </button>
+                            @if (credencialesTemporales()[t.id]) {
+                              <button type="button" (click)="copiarClaveTemporalTienda(t.id)"
+                                class="min-h-9 px-2 rounded-lg bg-white/10 text-stone-200 hover:bg-white/15 text-[10px]">Copiar</button>
+                            }
+                            <button type="button" (click)="abrirIngresoComercio(t)"
+                              class="min-h-9 px-2 rounded-lg bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/25 text-[10px]">Ingresar</button>
+                          </div>
                         </td>
                       </tr>
                     }
                   </tbody>
                 </table>
               </div>
+              }
             </div>
+
+            @if (accesoModalAbierto()) {
+              <div class="fixed inset-0 z-[1000] flex items-center justify-center bg-black/75 p-4" (click)="cerrarModalAccesoComercio()">
+                <section class="admin-card w-full max-w-lg rounded-3xl border border-white/15 p-6 shadow-2xl space-y-5"
+                  role="dialog" aria-modal="true" aria-labelledby="acceso-comercio-titulo" (click)="$event.stopPropagation()">
+                  @if (tiendaAcceso(); as tienda) {
+                    <div class="flex items-start justify-between gap-4">
+                      <div>
+                        <p class="text-[10px] uppercase tracking-wider text-cyan-300 font-mono font-bold">Acceso seguro · Comercio</p>
+                        <h3 id="acceso-comercio-titulo" class="text-xl font-black text-white mt-1">{{ tienda.name }}</h3>
+                      </div>
+                      <button type="button" (click)="cerrarModalAccesoComercio()" aria-label="Cerrar"
+                        class="w-10 h-10 rounded-xl bg-white/10 text-stone-300 hover:bg-white/20">✕</button>
+                    </div>
+
+                    @if (accesoPaso() === 'emitir') {
+                      <div class="space-y-4">
+                        <p class="text-sm text-stone-300">Esta contraseña se muestra una sola vez. Copiala y guardala antes de cerrar.</p>
+                        <div class="rounded-xl border border-amber-300/30 bg-amber-300/10 p-4 space-y-2">
+                          <span class="block text-[10px] text-stone-400 uppercase tracking-wider">Correo autorizado</span>
+                          <span class="block text-sm text-white break-all">{{ accesoEmail }}</span>
+                          <span class="block text-[10px] text-stone-400 uppercase tracking-wider pt-2">Contraseña temporal</span>
+                          <code class="block select-all break-all text-lg font-bold text-amber-200">{{ claveTemporal() }}</code>
+                          <span class="block text-[11px] text-stone-400">Vence: {{ fechaCorta(claveTemporalVence()) }}</span>
+                        </div>
+                        <div class="flex flex-wrap justify-end gap-2">
+                          <button type="button" (click)="copiarClaveTemporal()" class="min-h-11 px-4 rounded-xl bg-white/10 text-white hover:bg-white/15 font-bold">Copiar clave</button>
+                          <button type="button" (click)="abrirIngresoComercio(tienda)" class="min-h-11 px-4 rounded-xl bg-amber-400 text-stone-950 hover:bg-amber-300 font-bold">Continuar al ingreso</button>
+                        </div>
+                      </div>
+                    } @else if (accesoPaso() === 'ingresar') {
+                      <form class="space-y-4" (ngSubmit)="enviarIngresoComercio()">
+                        <p class="text-sm text-stone-300">Ingresá el usuario (correo administrador autorizado) y la contraseña temporal de este comercio.</p>
+                        <label class="block space-y-1.5">
+                          <span class="text-xs text-stone-400">Usuario · correo administrador</span>
+                          <input name="accesoEmail" type="email" required maxlength="254" autocomplete="username" [(ngModel)]="accesoEmail"
+                            class="w-full min-h-11 rounded-xl bg-black/40 border border-white/15 px-3 text-white" />
+                        </label>
+                        <label class="block space-y-1.5">
+                          <span class="text-xs text-stone-400">Contraseña temporal o contraseña actual</span>
+                          <input name="accesoPassword" type="password" required maxlength="256" autocomplete="current-password" [(ngModel)]="accesoPassword"
+                            class="w-full min-h-11 rounded-xl bg-black/40 border border-white/15 px-3 text-white" />
+                        </label>
+                        @if (accesoError()) { <p role="alert" class="text-sm text-rose-300">{{ accesoError() }}</p> }
+                        <div class="flex justify-end gap-2">
+                          <button type="button" (click)="cerrarModalAccesoComercio()" class="min-h-11 px-4 rounded-xl bg-white/10 text-stone-200">Cancelar</button>
+                          <button type="submit" [disabled]="accesoCargando()" class="min-h-11 px-4 rounded-xl bg-emerald-400 text-stone-950 font-bold disabled:opacity-50">{{ accesoCargando() ? 'Ingresando…' : 'Ingresar' }}</button>
+                        </div>
+                      </form>
+                    } @else {
+                      <form class="space-y-4" (ngSubmit)="guardarNuevaClaveComercio()">
+                        <p class="text-sm text-stone-300">Por seguridad, definí una contraseña nueva para este comercio. Debe tener al menos 12 caracteres.</p>
+                        <label class="block space-y-1.5">
+                          <span class="text-xs text-stone-400">Nueva contraseña</span>
+                          <input name="nuevaClave" type="password" required minlength="12" maxlength="256" autocomplete="new-password" [(ngModel)]="nuevaClave"
+                            class="w-full min-h-11 rounded-xl bg-black/40 border border-white/15 px-3 text-white" />
+                        </label>
+                        <label class="block space-y-1.5">
+                          <span class="text-xs text-stone-400">Repetir contraseña</span>
+                          <input name="confirmarNuevaClave" type="password" required minlength="12" maxlength="256" autocomplete="new-password" [(ngModel)]="confirmarNuevaClave"
+                            class="w-full min-h-11 rounded-xl bg-black/40 border border-white/15 px-3 text-white" />
+                        </label>
+                        @if (accesoError()) { <p role="alert" class="text-sm text-rose-300">{{ accesoError() }}</p> }
+                        <div class="flex justify-end gap-2">
+                          <button type="button" (click)="cerrarModalAccesoComercio()" class="min-h-11 px-4 rounded-xl bg-white/10 text-stone-200">Cancelar</button>
+                          <button type="submit" [disabled]="accesoCargando()" class="min-h-11 px-4 rounded-xl bg-emerald-400 text-stone-950 font-bold disabled:opacity-50">{{ accesoCargando() ? 'Guardando…' : 'Guardar y entrar' }}</button>
+                        </div>
+                      </form>
+                    }
+                  }
+                </section>
+              </div>
+            }
           </div>
         }
 
@@ -619,7 +714,7 @@
                   <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 font-mono text-[10px] font-bold uppercase tracking-wider">Datos reales · Supabase</span>
                   <h3 class="text-base font-bold text-white mt-2">Datos de transferencia de las tiendas</h3>
                   <p class="text-xs text-stone-400 mt-0.5 max-w-2xl leading-snug">
-                    Los carga cada repuestero desde su panel (Liquidaciones). Copiá el alias/CBU para transferirle el neto y comprarle los repuestos.
+                    Gestioná los datos bancarios y habilitá la sección Mi Stock por tienda. La habilitación aparece en el panel del vendedor sin pedirle un PIN.
                   </p>
                 </div>
               </div>
@@ -638,6 +733,7 @@
                         <th class="py-2 pr-3 font-bold">Alias</th>
                         <th class="py-2 pr-3 font-bold">CBU</th>
                         <th class="py-2 pr-3 font-bold">Actualizado</th>
+                        <th class="py-2 pr-3 font-bold">Acceso a Mi Stock</th>
                         <th class="py-2 font-bold text-right">Acción</th>
                       </tr>
                     </thead>
@@ -656,6 +752,19 @@
                             {{ t.bank_cbu || '—' }}
                           </td>
                           <td class="py-3 pr-3 align-top text-stone-500">{{ fechaCorta(t.bank_updated_at) }}</td>
+                          <td class="py-3 pr-3 align-top">
+                            <span [class]="t.inventory_enabled ? 'text-emerald-300' : 'text-stone-500'">
+                              {{ t.inventory_enabled ? 'Habilitado' : 'Deshabilitado' }}
+                            </span>
+                            <button type="button" (click)="alternarMiStock(t)"
+                              [disabled]="stockHabilitando() === t.id"
+                              [attr.aria-pressed]="t.inventory_enabled"
+                              [class]="t.inventory_enabled
+                                ? 'mt-1 block min-h-9 px-3 rounded-lg bg-rose-400/15 text-rose-200 hover:bg-rose-400/25 disabled:opacity-50'
+                                : 'mt-1 block min-h-9 px-3 rounded-lg bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/25 disabled:opacity-50'">
+                              {{ stockHabilitando() === t.id ? 'Guardando…' : (t.inventory_enabled ? 'Deshabilitar sección' : 'Habilitar sección') }}
+                            </button>
+                          </td>
                           <td class="py-3 align-top text-right">
                             <button type="button" (click)="copiarTiendaReal(t)"
                               [class]="'min-h-[44px] px-4 rounded-xl font-bold transition ' + (t.bank_alias || t.bank_cbu
@@ -841,7 +950,7 @@
         <div>
           <span class="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 font-mono text-[9px] font-black uppercase">ALTA MANUAL EXCLUSIVA</span>
           <h2 class="text-xl font-bold tracking-tight text-white mt-1">Dar de Alta Local Comercial (Red Multiciudad)</h2>
-          <p class="text-xs font-mono text-stone-400">Ingresá los datos del comercio. Se generará su enlace oficial con CUIT verificado.</p>
+          <p class="text-xs font-mono text-stone-400">El comercio se guardará y aprobará en Supabase para que aparezca en la tabla real y pueda recibir una clave temporal.</p>
         </div>
         <button (click)="cerrarModalAlta()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-stone-400 hover:text-white">✕</button>
       </div>
@@ -897,12 +1006,50 @@
         </div>
 
         <div class="pt-3 border-t border-white/10 flex items-center justify-end gap-3">
+          @if (altaError()) {
+            <p role="alert" class="mr-auto text-xs text-rose-300">{{ altaError() }}</p>
+          }
           <button type="button" (click)="cerrarModalAlta()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-stone-300 font-bold transition">Cancelar</button>
-          <button type="submit" class="btn-action-primary px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 cursor-pointer shadow-lg">
+          <button type="submit" [disabled]="altaGuardando()" class="btn-action-primary px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 disabled:cursor-wait">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-            <span>Confirmar Alta y Generar Acceso</span>
+            <span>{{ altaGuardando() ? 'Guardando en Supabase…' : 'Confirmar alta real' }}</span>
           </button>
         </div>
+        @if (altaRequiereRenovarSesion()) {
+          <section class="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4 space-y-3" aria-labelledby="renovar-sesion-titulo">
+            <div>
+              <h3 id="renovar-sesion-titulo" class="text-sm font-bold text-amber-200">Renovar sesión de administrador</h3>
+              @if (altaSesionFormatoAnterior()) {
+                <p class="text-xs text-stone-400 mt-1">La sesión guardada es del formato anterior. Este PIN la actualizará una sola vez; después podrás registrar comercios sin volver a validarte mientras la sesión siga vigente.</p>
+              } @else {
+                <p class="text-xs text-stone-400 mt-1">Enviaremos un PIN de un solo uso a {{ correoAdministrador() }} para revalidar el acceso.</p>
+              }
+            </div>
+            @if (!renovacionPinEnviado()) {
+              <button type="button" (click)="solicitarRenovacionPin()" [disabled]="renovacionPinCargando()"
+                class="min-h-10 px-4 rounded-xl bg-amber-400/15 text-amber-200 font-bold text-xs hover:bg-amber-400/25 disabled:opacity-50">
+                {{ renovacionPinCargando() ? 'Enviando PIN…' : 'Enviar PIN al correo administrador' }}
+              </button>
+            } @else {
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" name="renovacionPin" [(ngModel)]="renovacionPinCodigo" inputmode="numeric" autocomplete="one-time-code"
+                  aria-label="PIN de administrador" placeholder="Ingresá el PIN" maxlength="12"
+                  class="min-h-10 flex-1 bg-black/70 border border-white/20 focus:border-amber-400 rounded-xl px-3 text-white text-sm focus:outline-none" />
+                <button type="button" (click)="verificarRenovacionPin()" [disabled]="renovacionPinCargando()"
+                  class="min-h-10 px-4 rounded-xl bg-amber-400 text-stone-950 font-bold text-xs hover:bg-amber-300 disabled:opacity-50">
+                  {{ renovacionPinCargando() ? 'Validando…' : 'Validar PIN' }}
+                </button>
+                <button type="button" (click)="solicitarRenovacionPin()" [disabled]="renovacionPinCargando()"
+                  class="min-h-10 px-3 rounded-xl bg-white/5 text-stone-300 font-bold text-xs hover:bg-white/10 disabled:opacity-50">
+                  Reenviar
+                </button>
+              </div>
+            }
+            @if (renovacionPinError()) {
+              <p role="alert" class="text-xs text-rose-300">{{ renovacionPinError() }}</p>
+            }
+          </section>
+        }
       </form>
     </div>
   </div>
