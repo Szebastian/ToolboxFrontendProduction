@@ -20,7 +20,6 @@ import { RemoteCameraService } from '../../application/services/remote-camera.se
 import { rolSesion, setRolSesion } from '../sesion';
 import { SonidoService } from '../core/sonido.service';
 import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
-import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 import { DockRepuesteroComponent } from '../shared/dock-repuestero.component';
 import { ArticuloInventario, ArticuloInventarioInput, InventarioTiendaService } from '../../application/services/inventario-tienda.service';
 import { firstValueFrom, forkJoin, map, retry, timeout } from 'rxjs';
@@ -32,7 +31,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
 @Component({
   selector: 'app-panel-repuestero',
   standalone: true,
-  imports: [CommonModule, FormsModule, BotonSonidoComponent, DockRepuesteroComponent],
+  imports: [CommonModule, FormsModule, DockRepuesteroComponent],
   styles: [`
     :host {
       display: block;

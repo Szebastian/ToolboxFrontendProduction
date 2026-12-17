@@ -11,7 +11,6 @@ import { SearchQueryService } from '../../application/services/search-query.serv
 import { CatalogoRepuestosService } from '../../application/services/catalogo-repuestos.angular.service';
 import { SupabaseService, type RolSupabase, type TiendaHabilitada } from '../../application/services/supabase.service';
 import { SonidoService } from '../core/sonido.service';
-import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 import { DemoApiService, type MecanicoBackend, setUsuarioSesion, usuarioSesion } from '../../application/services/demo-api.service';
 import { forkJoin } from 'rxjs';
 import { ARBOL_NECESIDAD, type NivelArbol, type OpcionArbol } from '../necesidad/arbol-necesidad';
@@ -54,7 +53,7 @@ interface PresupuestoResumen {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, BotonSonidoComponent],
+  imports: [FormsModule, RouterLink, DatePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })

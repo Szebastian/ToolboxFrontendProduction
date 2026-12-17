@@ -188,15 +188,21 @@ export class SonidoService {
   desbloquear(): void {
     const ctx = this.contexto();
     if (!ctx) return;
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
-    try {
-      const silencio = ctx.createBuffer(1, 1, ctx.sampleRate);
-      const fuente = ctx.createBufferSource();
-      fuente.buffer = silencio;
-      fuente.connect(ctx.destination);
-      fuente.start(0);
-    } catch {
-      // Contexto limitado: se ignora.
+    const iniciarSilencio = () => {
+      try {
+        const silencio = ctx.createBuffer(1, 1, ctx.sampleRate);
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = silencio;
+        fuente.connect(ctx.destination);
+        fuente.start(0);
+      } catch {
+        // Contexto limitado: se ignora.
+      }
+    };
+    if (ctx.state === 'suspended') {
+      void ctx.resume().then(() => iniciarSilencio()).catch(() => undefined);
+    } else {
+      iniciarSilencio();
     }
     // Los transversales son los que más se usan: quedan listos sin latencia.
     this.precargarRol('shared');
@@ -213,25 +219,47 @@ export class SonidoService {
     if (ahora - (this.ultimo.get(evento) ?? 0) < ANTI_REBOTE_MS) return;
     this.ultimo.set(evento, ahora);
 
+    const gain = Math.max(0, Math.min(1, def.volumen * this.volumen()));
     const ctx = this.contexto();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') {
+      if (ctx?.state === 'suspended') {
+        void ctx.resume().catch(() => undefined);
+      }
+      this.reproducirHtmlAudio(def.archivo, gain);
+      return;
+    }
 
-    // Asegurar que el contexto se reanude antes de intentar sonar.
-    const p = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
-
-    void p.then(() => this.buffer(evento)).then(buffer => {
-      if (!buffer || this.silenciado()) return;
+    void this.buffer(evento).then(buffer => {
+      if (this.silenciado()) return;
+      if (!buffer) {
+        this.reproducirHtmlAudio(def.archivo, gain);
+        return;
+      }
       try {
         const fuente = ctx.createBufferSource();
         fuente.buffer = buffer;
         const ganancia = ctx.createGain();
-        ganancia.gain.value = Math.max(0, Math.min(1, def.volumen * this.volumen()));
+        ganancia.gain.value = gain;
         fuente.connect(ganancia).connect(ctx.destination);
         fuente.start();
-      } catch (err) {
-        console.warn(`Error al reproducir audio [${evento}]:`, err);
+      } catch {
+        this.reproducirHtmlAudio(def.archivo, gain);
       }
     });
+  }
+
+  private reproducirHtmlAudio(archivo: string, gain: number): void {
+    if (typeof Audio === 'undefined' || this.silenciado()) return;
+    try {
+      const audio = new Audio(archivo);
+      audio.volume = gain;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => undefined);
+      }
+    } catch {
+      // Autoplay bloqueado antes del primer gesto o entorno sin Audio: se ignora sin ensuciar consola.
+    }
   }
 
   private programarRepeticion(def: DefinicionSonido): void {
@@ -303,9 +331,8 @@ export class SonidoService {
           }
         });
       })
-      .catch(err => {
-        console.error(`Error cargando audio [${evento}]:`, err);
-        // Si falló la carga, eliminamos del mapa para permitir reintento
+      .catch(() => {
+        // Si falló la carga, eliminamos del mapa para permitir reintento y usar fallback HTMLAudioElement
         this.buffers.delete(evento);
         return null;
       });
@@ -317,13 +344,25 @@ export class SonidoService {
   private escucharPrimerGesto(): void {
     if (this.escuchando) return;
     this.escuchando = true;
-    const gesto = () => {
-      this.desbloquear();
+    const quitar = () => {
       window.removeEventListener('pointerdown', gesto);
+      window.removeEventListener('click', gesto);
       window.removeEventListener('keydown', gesto);
       window.removeEventListener('touchstart', gesto);
     };
+    const gesto = () => {
+      this.desbloquear();
+      const ctx = this.contexto();
+      if (!ctx || ctx.state === 'running') {
+        quitar();
+      } else {
+        void ctx.resume().then(() => {
+          if (ctx.state === 'running') quitar();
+        }).catch(() => undefined);
+      }
+    };
     window.addEventListener('pointerdown', gesto, { passive: true });
+    window.addEventListener('click', gesto, { passive: true });
     window.addEventListener('keydown', gesto);
     window.addEventListener('touchstart', gesto, { passive: true });
   }

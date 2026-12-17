@@ -32,7 +32,6 @@ import {
 } from '../../perfil-preventivo.service';
 import { setRolSesion } from '../../sesion';
 import { SonidoService } from '../../core/sonido.service';
-import { BotonSonidoComponent } from '../../shared/boton-sonido.component';
 
 type TabComprador = 'cotizaciones' | 'pedidos' | 'transferencias' | 'garage' | 'permisos';
 type QuoteSubView = 'requests' | 'accepted';
@@ -71,7 +70,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 @Component({
   selector: 'app-comprador-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, BotonSonidoComponent],
+  imports: [CommonModule, FormsModule],
   styles: [`
     :host {
       display: block;

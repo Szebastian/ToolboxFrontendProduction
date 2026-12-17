@@ -101,11 +101,12 @@ export class PanelAdminComponent implements OnDestroy {
   private tokenCambioClave = '';
 
   constructor() {
+    const lsEmail = typeof window !== 'undefined'
+      ? (localStorage.getItem('toolbox-admin-demo-email') || sessionStorage.getItem('toolbox-admin-demo-email') || '')
+      : '';
     this.correoAdministrador.set(
       usuarioSesion()?.email
-      || localStorage.getItem('toolbox-admin-demo-email')
-      || sessionStorage.getItem('toolbox-admin-demo-email')
-      || '',
+      || lsEmail,
     );
     if (!this.correoAdministrador()) {
       void this.sb.usuarioActual().then(user => {

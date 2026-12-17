@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { SonidoService } from '../core/sonido.service';
-import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DemoApiService, type MecanicoBackend } from '../../application/services/demo-api.service';
@@ -78,7 +77,7 @@ const AUTOS_DEMO: AutoTaller[] = [
 @Component({
   selector: 'app-panel-taller',
   standalone: true,
-  imports: [FormsModule, BotonSonidoComponent],
+  imports: [FormsModule],
   templateUrl: './panel-taller.component.html',
   styleUrl: './panel-taller.component.css',
 })
