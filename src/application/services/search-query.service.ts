@@ -16,6 +16,8 @@ export class SearchQueryService {
   piezasSeleccionadas = signal<RepuestoCandidato[]>([]);
 
   private cargar(): void {
+    // En el prerender (SSG) no hay storage: el borrador se carga al hidratar.
+    if (typeof localStorage === 'undefined') return;
     try {
       const raw = localStorage.getItem('toolbox-search-draft');
       if (raw) {

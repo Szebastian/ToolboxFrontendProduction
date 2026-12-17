@@ -6,12 +6,18 @@ export type RolSesion = 'comprador' | 'repuestero' | 'repartidor' | 'admin' | 'm
 
 const CLAVE = 'toolbox-rol';
 
-const guardado = sessionStorage.getItem(CLAVE) as RolSesion | null;
+// En el servidor (prerender/SSG) no existe sessionStorage: la sesión arranca
+// vacía y el cliente la hidrata desde el storage.
+const guardado: RolSesion | null =
+  typeof sessionStorage === 'undefined'
+    ? null
+    : (sessionStorage.getItem(CLAVE) as RolSesion | null);
 
 export const rolSesion = signal<RolSesion>(guardado);
 
 export function setRolSesion(rol: RolSesion): void {
   rolSesion.set(rol);
+  if (typeof sessionStorage === 'undefined') return; // servidor (prerender)
   if (rol) sessionStorage.setItem(CLAVE, rol);
   else sessionStorage.removeItem(CLAVE);
 }

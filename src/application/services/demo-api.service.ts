@@ -504,6 +504,8 @@ export interface UsuarioSesion {
 
 /** Lee el usuario real de la sesión (o null si es una sesión demo por rol). */
 export function usuarioSesion(): UsuarioSesion | null {
+  // En el prerender (SSG) no hay storage: no hay sesión que restaurar.
+  if (typeof sessionStorage === 'undefined') return null;
   const raw = sessionStorage.getItem('toolbox-usuario');
   if (!raw) return null;
   try {
@@ -514,6 +516,7 @@ export function usuarioSesion(): UsuarioSesion | null {
 }
 
 export function setUsuarioSesion(usuario: UsuarioSesion): void {
+  if (typeof sessionStorage === 'undefined') return;
   sessionStorage.setItem('toolbox-usuario', JSON.stringify(usuario));
 }
 

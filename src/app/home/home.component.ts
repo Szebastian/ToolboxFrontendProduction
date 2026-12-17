@@ -1,5 +1,5 @@
-import { Component, computed, effect, HostListener, inject, signal, WritableSignal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, computed, effect, HostListener, inject, PLATFORM_ID, signal, WritableSignal } from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { rolSesion as rolSesionGlobal, setRolSesion } from '../sesion';
@@ -750,6 +750,8 @@ export class HomeComponent {
 
   tieneVehiculo = computed(() => !!this.svc?.vehiculo?.());
   autoActivo!: WritableSignal<VehiculoActivo>;
+  private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
+
   constructor(
     private svc: VehiculoGarajeService,
     private readonly q: SearchQueryService,
@@ -759,16 +761,20 @@ export class HomeComponent {
     readonly sonido: SonidoService,
   ) {
     this.autoActivo = activoSvc.activo;
-    this.restaurarSesionAdminCompartida();
+    // En el prerender (SSG) no hay navegador: storage, tema y sonidos se
+    // inicializan recién en el cliente, al hidratar.
+    if (this.esNavegador) this.restaurarSesionAdminCompartida();
     // Sesión persistida: si se recargó la página con sesión de comprador, se restauran sus datos
     if (rolSesionGlobal() === 'comprador') this.cargarDatosComprador();
     // El repuestero no entra al home público: ese buscador es del comprador.
     // Su "Inicio" es el resumen de SU tienda (cola, estado y transferencias).
     if (rolSesionGlobal() === 'repuestero') this.router.navigate(['/inicio-vendedor']);
-    this.precargarSonidosDelRol();
-    const saved = localStorage.getItem('theme');
-    this.dark.set(saved === 'dark' || (!saved && window.matchMedia?.('(prefers-color-scheme: dark)').matches));
-    this.aplicar();
+    if (this.esNavegador) {
+      this.precargarSonidosDelRol();
+      const saved = localStorage.getItem('theme');
+      this.dark.set(saved === 'dark' || (!saved && window.matchMedia?.('(prefers-color-scheme: dark)').matches));
+      this.aplicar();
+    }
     // La solicitud de cotización (Paso 4) abre la vista de flujo por ruta
     effect(() => {
       if (this.q.openFlow()) {
@@ -782,7 +788,7 @@ export class HomeComponent {
       if (ses) this.cargarCotizacionesReales(ses.id);
       else this.mostrarPresupuestosDemo();
     }
-    void this.verificarSesionMagicLinkAdmin();
+    if (this.esNavegador) void this.verificarSesionMagicLinkAdmin();
   }
 
   private async verificarSesionMagicLinkAdmin(): Promise<void> {
