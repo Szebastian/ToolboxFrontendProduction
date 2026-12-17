@@ -27,14 +27,14 @@
 }
 
 .btn-apple-cta {
-  background: #F59E0B;
-  color: #120F0D;
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 14px 34px -8px rgba(245, 158, 11, 0.5);
 }
 
 .btn-apple-cta:hover {
-  background: #FBBF24;
+  background: var(--m3-primary-bright);
   transform: translateY(-1px);
   box-shadow: 0 20px 42px -6px rgba(245, 158, 11, 0.65);
 }
@@ -71,7 +71,7 @@
   box-shadow: 0 34px 64px -16px rgba(24, 12, 6, 0.64), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .home-monolith-bar {
-  background: #151311;
+  background: var(--m3-surface-container-low);
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 32px 64px -20px rgba(24, 12, 5, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }

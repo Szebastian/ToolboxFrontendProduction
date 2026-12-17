@@ -21,9 +21,9 @@ import { COMPRADOR_STYLES } from './comprador/comprador-styles';
   styles: [
     `:host{display:block;min-height:100vh;font-family:'Plus Jakarta Sans',sans-serif}`,
     `:host {
-      background-color: #1C1B18;
-      background-image: radial-gradient(ellipse 90% 80% at 50% 10%, #24221E 0%, #1C1B18 55%, #151412 100%);
-      color: #F5F5F7;
+      background-color: var(--m3-surface-container-high);
+      background-image: radial-gradient(ellipse 90% 80% at 50% 10%, var(--m3-surface-container-highest) 0%, var(--m3-surface-container-high) 55%, var(--m3-surface-container) 100%);
+      color: var(--m3-on-surface);
       min-height: 100vh;
     }`,
     ...COMPRADOR_STYLES,

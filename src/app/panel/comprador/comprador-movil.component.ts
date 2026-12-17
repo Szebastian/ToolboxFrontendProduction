@@ -94,14 +94,14 @@ type Sheet =
     :host {
       display: block;
       min-height: 100vh;
-      background-color: #121212;
+      background-color: var(--m3-surface);
       /* Halo cálido decorativo al 8–12%: no compite con el texto (contraste AA) */
       background-image:
         radial-gradient(ellipse 85% 45% at 88% 4%, rgba(229, 125, 104, 0.12) 0%, transparent 72%),
         radial-gradient(ellipse 70% 50% at 6% 14%, rgba(245, 211, 179, 0.08) 0%, transparent 75%),
         radial-gradient(ellipse 90% 45% at 50% 100%, rgba(196, 114, 72, 0.10) 0%, transparent 78%);
       background-attachment: fixed;
-      color: #F5F5F7;
+      color: var(--m3-on-surface);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Plus Jakarta Sans", sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -119,7 +119,7 @@ type Sheet =
       border-radius: 1.5rem;
     }
     .jobs-dock {
-      background: #121110;
+      background: var(--m3-surface);
       border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow:
         0 25px 50px -10px rgba(50, 20, 10, 0.55),
@@ -136,13 +136,13 @@ type Sheet =
     .num { font-variant-numeric: tabular-nums; }
 
     .card-selected {
-      border: 1.5px solid #F5C342 !important;
+      border: 1.5px solid var(--m3-highlight) !important;
       background: #221E14 !important;
       box-shadow: 0 4px 20px -2px rgba(245, 195, 66, 0.22), inset 0 1px 0 rgba(245, 195, 66, 0.15) !important;
     }
     .card-unselected {
       border: 1px solid #2C2C2C !important;
-      background: #181818 !important;
+      background: var(--m3-surface-neutral) !important;
     }
     .ring-glow {
       filter: drop-shadow(0 0 6px rgba(245, 195, 66, 0.45));
@@ -163,7 +163,7 @@ type Sheet =
     .dock-wrap {
       padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
       /* Tapa el contenido que asoma por debajo del dock redondeado */
-      background: linear-gradient(to top, #14110E 0%, #14110E 72%, rgba(20, 17, 14, 0.94) 88%, rgba(20, 17, 14, 0) 100%);
+      background: linear-gradient(to top, var(--m3-surface-container-low) 0%, var(--m3-surface-container-low) 72%, rgba(20, 17, 14, 0.94) 88%, rgba(20, 17, 14, 0) 100%);
     }
     .sheet-panel {
       animation: sheet-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -175,7 +175,7 @@ type Sheet =
 
     button:focus-visible,
     [role="radio"]:focus-visible {
-      outline: 2px solid #F5C342;
+      outline: 2px solid var(--m3-highlight);
       outline-offset: 2px;
     }
     .offer-card { padding: 12px; }
@@ -271,7 +271,7 @@ type Sheet =
         </button>
 
         <!-- 2. PROGRESO DEL PEDIDO / TRACKING DE ENTREGA -->
-        <button type="button" (click)="openTasks()" class="jobs-monolith w-full text-left p-3.5 text-white cursor-pointer active:scale-[0.99] transition border border-white/10 hover:border-[#F5C342]/40 bg-[#141210] shadow-lg group flex items-center justify-between gap-3.5">
+        <button type="button" (click)="openTasks()" class="jobs-monolith w-full text-left p-3.5 text-white cursor-pointer active:scale-[0.99] transition border border-white/10 hover:border-highlight/40 bg-surface-container-low shadow-lg group flex items-center justify-between gap-3.5">
           @if (confirmado()) {
             <!-- PEDIDO CERRADO: gráfico de progreso de entrega -->
             <span class="space-y-2 min-w-0 flex-1 block">
@@ -331,7 +331,7 @@ type Sheet =
               <span class="t-body text-stone-400 block">
                 {{ comboComplete() ? '3 de 3 piezas elegidas' : comboCount() + ' de 3 piezas elegidas' }}
               </span>
-              <span class="t-body font-bold block text-[#F5C342]">{{ nextStepLabel() }}</span>
+              <span class="t-body font-bold block text-highlight">{{ nextStepLabel() }}</span>
             </span>
 
             <span class="flex items-center gap-3 shrink-0">
@@ -351,11 +351,11 @@ type Sheet =
                 <span class="absolute inset-0 flex items-center justify-center select-none">
                   <span class="flex items-baseline leading-none">
                     <span class="t-price font-bold text-white">{{ taskPercent() }}</span>
-                    <span class="text-[10px] font-bold ml-[1px] text-[#F5C342]">%</span>
+                    <span class="text-[10px] font-bold ml-[1px] text-highlight">%</span>
                   </span>
                 </span>
               </span>
-              <svg aria-hidden="true" class="w-4 h-4 text-[#C9C4BD] group-hover:text-[#F5C342] group-hover:translate-x-0.5 transition-all shrink-0 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" class="w-4 h-4 text-[#C9C4BD] group-hover:text-highlight group-hover:translate-x-0.5 transition-all shrink-0 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
               </svg>
             </span>
@@ -449,7 +449,7 @@ type Sheet =
                           <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                             @if (!item.isMadryn) {
                               <span class="px-2 py-0.5 rounded-full t-micro font-bold shrink-0"
-                                    [ngClass]="isCheapest(part, item) ? 'bg-[#F5C342]/15 text-[#F5C342] border border-[#F5C342]/30' : 'bg-white/10 text-stone-300 border border-white/15'">
+                                    [ngClass]="isCheapest(part, item) ? 'bg-highlight/15 text-highlight border border-highlight/30' : 'bg-white/10 text-stone-300 border border-white/15'">
                                 {{ isCheapest(part, item) ? '★ Más barata' : 'Intermedia' }}
                               </span>
                             }
@@ -477,15 +477,15 @@ type Sheet =
                         <div class="flex items-start justify-between gap-2.5">
                           <div class="flex items-center gap-2.5 min-w-0 flex-1">
                             @if (isSelected(part.key, item.id)) {
-                              <div class="w-5 h-5 rounded-full bg-[#F5C342] text-[#12100E] flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+                              <div class="w-5 h-5 rounded-full bg-highlight text-ink flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
                                 <svg class="w-3.5 h-3.5 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                               </div>
                             } @else {
-                              <div class="w-5 h-5 rounded-full border border-[#666666] bg-transparent shrink-0 group-hover:border-[#F5C342]/60 transition-colors" aria-hidden="true"></div>
+                              <div class="w-5 h-5 rounded-full border border-[#666666] bg-transparent shrink-0 group-hover:border-highlight/60 transition-colors" aria-hidden="true"></div>
                             }
-                            <h4 class="t-title font-bold text-white tracking-tight leading-snug group-hover:text-[#F5C342] transition-colors min-w-0">{{ item.brand }}</h4>
+                            <h4 class="t-title font-bold text-white tracking-tight leading-snug group-hover:text-highlight transition-colors min-w-0">{{ item.brand }}</h4>
                           </div>
-                          <span class="t-price font-bold shrink-0 pt-0.5" [ngClass]="isSelected(part.key, item.id) ? 'text-[#F5C342]' : 'text-white'">{{ item.price }}</span>
+                          <span class="t-price font-bold shrink-0 pt-0.5" [ngClass]="isSelected(part.key, item.id) ? 'text-highlight' : 'text-white'">{{ item.price }}</span>
                         </div>
 
                         <!-- FILA 3: condición anónima del comercio + logística -->
@@ -660,17 +660,17 @@ type Sheet =
             <div class="flex items-center rounded-2xl bg-black/60 p-1 border border-white/15" role="group" aria-label="Secciones del vehículo">
               <button type="button" (click)="garageTab.set('estado')" [attr.aria-pressed]="garageTab() === 'estado'"
                       class="flex-1 min-h-[44px] px-1 rounded-xl t-micro font-bold transition cursor-pointer"
-                      [ngClass]="garageTab() === 'estado' ? 'bg-[#F5C342] text-stone-950 shadow-sm' : 'text-stone-400 hover:text-white'">
+                      [ngClass]="garageTab() === 'estado' ? 'bg-highlight text-stone-950 shadow-sm' : 'text-stone-400 hover:text-white'">
                 Pasaporte
               </button>
               <button type="button" (click)="garageTab.set('mantenimientos')" [attr.aria-pressed]="garageTab() === 'mantenimientos'"
                       class="flex-1 min-h-[44px] px-1 rounded-xl t-micro font-bold transition cursor-pointer whitespace-nowrap tracking-tight"
-                      [ngClass]="garageTab() === 'mantenimientos' ? 'bg-[#F5C342] text-stone-950 shadow-sm' : 'text-stone-400 hover:text-white'">
+                      [ngClass]="garageTab() === 'mantenimientos' ? 'bg-highlight text-stone-950 shadow-sm' : 'text-stone-400 hover:text-white'">
                 Mantenimientos
               </button>
               <button type="button" (click)="garageTab.set('historial')" [attr.aria-pressed]="garageTab() === 'historial'"
                       class="flex-1 min-h-[44px] px-1 rounded-xl t-micro font-bold transition cursor-pointer"
-                      [ngClass]="garageTab() === 'historial' ? 'bg-[#F5C342] text-stone-950 shadow-sm' : 'text-stone-400 hover:text-white'">
+                      [ngClass]="garageTab() === 'historial' ? 'bg-highlight text-stone-950 shadow-sm' : 'text-stone-400 hover:text-white'">
                 Historial
               </button>
             </div>
@@ -678,7 +678,7 @@ type Sheet =
 
           <!-- IDENTIDAD COMPLETA: solo Pasaporte -->
           @if (garageTab() === 'estado') {
-          <div class="p-3.5 bg-gradient-to-b from-[#1C1A17] to-[#12110F]">
+          <div class="p-3.5 bg-gradient-to-b from-surface-container-high to-surface">
             <div class="flex items-start gap-3">
               <div class="min-w-0 flex-1 space-y-1.5">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -761,7 +761,7 @@ type Sheet =
 
           <!-- BARRA COMPACTA: foto + nombre + patente + KM para el resto de tabs -->
           @if (garageTab() !== 'estado') {
-            <div class="px-3 py-2.5 bg-[#1C1A17] border-b border-white/10 flex items-center gap-3">
+            <div class="px-3 py-2.5 bg-surface-container-high border-b border-white/10 flex items-center gap-3">
               <img [src]="v.img || vehicleImg" [alt]="v.titulo" class="w-11 h-11 rounded-lg object-cover border border-white/20 shrink-0">
               <span class="min-w-0 flex-1">
                 <span class="t-body font-extrabold text-white block truncate">{{ v.corto }}</span>
@@ -1118,7 +1118,7 @@ type Sheet =
             <span class="t-micro font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 rounded-full px-2 py-0.5 shrink-0">✓ Acreditado</span>
           </div>
 
-          <button type="button" (click)="openTasks()" class="w-full min-h-[48px] rounded-2xl bg-[#F5C342] text-[#12100E] font-black t-body shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <button type="button" (click)="openTasks()" class="w-full min-h-[48px] rounded-2xl bg-highlight text-ink font-black t-body shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer">
             <span class="whitespace-nowrap">Ver seguimiento del pedido</span>
             <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
           </button>
@@ -1160,7 +1160,7 @@ type Sheet =
 
               <button type="button" (click)="openComboSheet()"
                       class="flex-1 min-h-[46px] px-3.5 rounded-xl font-black t-body active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer"
-                      [ngClass]="comboComplete() ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 shadow-[0_6px_18px_rgba(245,195,66,0.3)]' : 'bg-[#F5C342]/10 border border-[#F5C342] text-[#F5C342]'">
+                      [ngClass]="comboComplete() ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 shadow-[0_6px_18px_rgba(245,195,66,0.3)]' : 'bg-highlight/10 border border-highlight text-highlight'">
                 <span class="whitespace-nowrap">{{ confirmado() ? 'Ver pedido' : comboComplete() ? 'Pedir combo' : 'Completar' }}</span>
                 <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
               </button>
@@ -1229,7 +1229,7 @@ type Sheet =
              role="dialog"
              aria-modal="true"
              aria-labelledby="sheet-title"
-             class="fixed bottom-0 inset-x-0 z-50 mx-auto max-w-md bg-[#141210] border-t border-white/15 rounded-t-3xl p-5 space-y-4 sheet-panel shadow-2xl">
+             class="fixed bottom-0 inset-x-0 z-50 mx-auto max-w-md bg-surface-container-low border-t border-white/15 rounded-t-3xl p-5 space-y-4 sheet-panel shadow-2xl">
           <div class="w-12 h-1 bg-white/20 rounded-full mx-auto" aria-hidden="true"></div>
 
           <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
@@ -1279,7 +1279,7 @@ type Sheet =
               @if (confirmado()) {
               <div class="space-y-3">
                 <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3"
-                     [ngClass]="entregaFase() === 'entregado' ? 'bg-gradient-to-r from-emerald-500/15 to-white/5 border-emerald-500/40' : 'bg-gradient-to-r from-amber-500/15 to-white/5 border-[#F5C342]/40'">
+                     [ngClass]="entregaFase() === 'entregado' ? 'bg-gradient-to-r from-emerald-500/15 to-white/5 border-emerald-500/40' : 'bg-gradient-to-r from-amber-500/15 to-white/5 border-highlight/40'">
                   <div class="space-y-1 min-w-0">
                     <span class="t-micro font-bold uppercase tracking-wider" [ngClass]="entregaFase() === 'entregado' ? 'text-emerald-300' : 'text-amber-300'">Tracking de entrega</span>
                     <h4 class="t-title font-black text-white">{{ entregaFase() === 'entregado' ? '¡Entregado con éxito!' : entregaFase() === 'enCamino' ? 'En camino al destino' : 'Cadete asignado' }}</h4>
@@ -1359,7 +1359,7 @@ type Sheet =
                   <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center t-body font-bold text-emerald-300">✓ Entrega confirmada · ¡Gracias por tu compra!</div>
                 }
 
-                <button type="button" (click)="closeSheet()" class="w-full min-h-[48px] rounded-2xl bg-[#F5C342] text-[#12100E] font-black t-body active:scale-[0.98] transition shadow-lg shadow-[#F5C342]/20 flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" (click)="closeSheet()" class="w-full min-h-[48px] rounded-2xl bg-highlight text-ink font-black t-body active:scale-[0.98] transition shadow-lg shadow-[#F5C342]/20 flex items-center justify-center gap-2 cursor-pointer">
                   <span>Volver al pedido</span>
                   <svg aria-hidden="true" class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
                 </button>
@@ -1367,14 +1367,14 @@ type Sheet =
 
               } @else {
               <div class="space-y-3">
-                <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 to-white/5 border border-[#F5C342]/40 flex items-center justify-between gap-3">
+                <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 to-white/5 border border-highlight/40 flex items-center justify-between gap-3">
                   <div class="space-y-1">
                     <span class="t-micro font-bold text-amber-300 uppercase tracking-wider">Estado actual</span>
                     <h4 class="t-title font-black text-white">{{ confirmado() ? 'Envío asignado' : '3 de 4 tareas completadas' }}</h4>
                     <p class="t-body text-stone-300">{{ confirmado() ? 'Solo falta retirar o recibir el pedido.' : 'Falta confirmar tu selección de repuestos.' }}</p>
                   </div>
                   <div class="w-12 h-12 rounded-full bg-black/80 border-2 flex items-center justify-center font-black t-body shrink-0 num"
-                       [ngClass]="confirmado() ? 'border-[#2ECC71] text-[#2ECC71]' : 'border-[#F5C342] text-amber-300'">
+                       [ngClass]="confirmado() ? 'border-[#2ECC71] text-[#2ECC71]' : 'border-highlight text-amber-300'">
                     {{ taskPercent() }}%
                   </div>
                 </div>
@@ -1405,9 +1405,9 @@ type Sheet =
                   </div>
 
                   <div class="p-3 rounded-2xl bg-black/60 border flex items-start gap-3"
-                       [ngClass]="comboComplete() ? 'border-emerald-500/40' : 'border-[#F5C342]/50 bg-amber-400/5'">
+                       [ngClass]="comboComplete() ? 'border-emerald-500/40' : 'border-highlight/50 bg-amber-400/5'">
                     <div class="w-7 h-7 rounded-xl flex items-center justify-center t-body font-black shrink-0 mt-0.5"
-                         [ngClass]="comboComplete() ? 'bg-emerald-500/20 text-emerald-400' : 'bg-[#F5C342]/20 text-[#F5C342]'"
+                         [ngClass]="comboComplete() ? 'bg-emerald-500/20 text-emerald-400' : 'bg-highlight/20 text-highlight'"
                          aria-hidden="true">
                       {{ comboComplete() ? '✓' : '·' }}
                     </div>
@@ -1415,7 +1415,7 @@ type Sheet =
                       <div class="flex items-center justify-between gap-2">
                         <span class="t-body font-bold text-white">3. Elegir las 3 piezas</span>
                         <span class="t-micro px-2 py-0.5 rounded-full font-bold border shrink-0"
-                              [ngClass]="comboComplete() ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-amber-400/20 text-[#F5C342] border-[#F5C342]/40'">
+                              [ngClass]="comboComplete() ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-amber-400/20 text-highlight border-highlight/40'">
                           {{ comboComplete() ? 'Listo' : 'En curso' }}
                         </span>
                       </div>
@@ -1441,7 +1441,7 @@ type Sheet =
                           <span class="t-body text-white font-bold block">Avisos en el panel</span>
                           <span class="t-micro text-stone-400">Notificaciones dentro de Hoy Repuestos</span>
                         </span>
-                        <input type="checkbox" checked class="w-5 h-5 accent-[#F5C342] rounded shrink-0">
+                        <input type="checkbox" checked class="w-5 h-5 accent-highlight rounded shrink-0">
                       </label>
 
                       <label class="flex items-center justify-between gap-3 p-2 min-h-[44px] rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer">
@@ -1449,13 +1449,13 @@ type Sheet =
                           <span class="t-body text-white font-bold block">Aviso de salida del cadete</span>
                           <span class="t-micro text-stone-400">Ubicación en vivo en el mapa</span>
                         </span>
-                        <input type="checkbox" checked class="w-5 h-5 accent-[#F5C342] rounded shrink-0">
+                        <input type="checkbox" checked class="w-5 h-5 accent-highlight rounded shrink-0">
                       </label>
                     </div>
                   </div>
                 </div>
 
-                <button type="button" (click)="closeSheet()" class="w-full min-h-[48px] rounded-2xl bg-[#F5C342] text-[#12100E] font-black t-body active:scale-[0.98] transition shadow-lg shadow-[#F5C342]/20 flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" (click)="closeSheet()" class="w-full min-h-[48px] rounded-2xl bg-highlight text-ink font-black t-body active:scale-[0.98] transition shadow-lg shadow-[#F5C342]/20 flex items-center justify-center gap-2 cursor-pointer">
                   <span>Continuar con mi selección</span>
                   <svg aria-hidden="true" class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
                 </button>
@@ -1557,7 +1557,7 @@ type Sheet =
 
                 <div class="space-y-2.5">
                   @if (trelewItems().length) {
-                    <div class="p-3 rounded-2xl bg-[#181818] border border-white/10 space-y-2">
+                    <div class="p-3 rounded-2xl bg-surfaceNeutral border border-white/10 space-y-2">
                       <div class="flex items-center justify-between pb-1.5 border-b border-white/10 gap-2">
                         <span class="t-micro font-bold text-white uppercase tracking-tight truncate">Retiro en mostrador · Trelew</span>
                         <span class="t-micro text-emerald-300 shrink-0">Hoy hasta 19:30</span>
@@ -1587,7 +1587,7 @@ type Sheet =
                   }
 
                   @if (madrynItems().length) {
-                    <div class="p-3 rounded-2xl bg-[#181818] border border-white/10 space-y-2">
+                    <div class="p-3 rounded-2xl bg-surfaceNeutral border border-white/10 space-y-2">
                       <div class="flex items-center justify-between pb-1.5 border-b border-white/10 gap-2">
                         <span class="t-micro font-bold text-white uppercase tracking-tight truncate">Cadete Ruta 3 · Pto. Madryn</span>
                         <span class="t-micro text-stone-300 shrink-0">~1h 15m</span>
@@ -1617,14 +1617,14 @@ type Sheet =
                     </div>
                   }
                   @if (comboCount() === 0) {
-                    <div class="p-3 rounded-2xl bg-[#181818] border border-dashed border-amber-400/40 space-y-1">
+                    <div class="p-3 rounded-2xl bg-surfaceNeutral border border-dashed border-amber-400/40 space-y-1">
                       <p class="t-body font-bold text-white">Todavía no hay piezas en el pedido</p>
                       <p class="t-micro text-stone-400 leading-snug">Cerrá este resumen y tocá una oferta para volver a sumarla. El total se actualiza al instante.</p>
                     </div>
                   }
                 </div>
 
-                <div class="p-3.5 rounded-2xl bg-[#181818] border border-white/10 space-y-2">
+                <div class="p-3.5 rounded-2xl bg-surfaceNeutral border border-white/10 space-y-2">
                   <div class="flex justify-between items-center t-body text-stone-300 gap-2">
                     <span>Subtotal repuestos ({{ comboCount() }})</span>
                     <span class="text-white font-bold shrink-0">{{ money(comboSubtotal()) }}</span>
@@ -1638,7 +1638,7 @@ type Sheet =
                       <span class="t-micro uppercase tracking-wider text-stone-400 block">Total a transferir</span>
                       <span class="t-micro text-stone-500">Precios finales con IVA</span>
                     </div>
-                    <span class="t-total font-black text-[#F5C342] shrink-0">{{ totalFmt() }}</span>
+                    <span class="t-total font-black text-highlight shrink-0">{{ totalFmt() }}</span>
                   </div>
                 </div>
 
@@ -1651,7 +1651,7 @@ type Sheet =
 
                   <button type="button" (click)="irAlEnvio()"
                           [disabled]="comboCount() === 0"
-                          [ngClass]="comboCount() === 0 ? 'bg-white/10 text-stone-400 cursor-not-allowed' : 'bg-[#F5C342] text-[#12100E] shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] cursor-pointer'"
+                          [ngClass]="comboCount() === 0 ? 'bg-white/10 text-stone-400 cursor-not-allowed' : 'bg-highlight text-ink shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] cursor-pointer'"
                           class="w-full min-h-[48px] rounded-2xl font-black t-body transition flex items-center justify-center gap-1.5">
                     <span class="whitespace-nowrap">{{ comboCount() === 0 ? 'Elegí al menos una pieza' : (congelarSeg() > 0 ? 'Precios congelados · ' + congelarTexto() : 'Continuar al envío') }}</span>
                     <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
@@ -1766,7 +1766,7 @@ type Sheet =
                     <button type="button" (click)="irAResumen()" class="min-h-[48px] px-4 rounded-xl border border-white/15 text-stone-200 font-bold t-body hover:bg-white/5 cursor-pointer shrink-0">‹ Volver</button>
                     <button type="button" (click)="irAVelocidad()" [disabled]="!destinoListo()"
                             class="flex-1 min-h-[48px] rounded-2xl font-black t-body px-4 flex items-center justify-center gap-1.5 transition"
-                            [ngClass]="destinoListo() ? 'bg-[#F5C342] text-[#12100E] shadow-lg shadow-[#F5C342]/25 cursor-pointer' : 'bg-white/10 text-stone-500 cursor-not-allowed'">
+                            [ngClass]="destinoListo() ? 'bg-highlight text-ink shadow-lg shadow-[#F5C342]/25 cursor-pointer' : 'bg-white/10 text-stone-500 cursor-not-allowed'">
                       <span class="whitespace-nowrap">Continuar</span>
                       <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
                     </button>
@@ -1835,7 +1835,7 @@ type Sheet =
                   <div class="flex items-center gap-2 pt-1">
                     <button type="button" (click)="volverADestino()" class="min-h-[48px] px-4 rounded-xl border border-white/15 text-stone-200 font-bold t-body hover:bg-white/5 cursor-pointer shrink-0">‹ Volver</button>
                     <button type="button" (click)="irATransferencia()"
-                            class="flex-1 min-h-[48px] rounded-2xl font-black t-body px-4 flex items-center justify-center gap-1.5 bg-[#F5C342] text-[#12100E] shadow-lg shadow-[#F5C342]/25 cursor-pointer">
+                            class="flex-1 min-h-[48px] rounded-2xl font-black t-body px-4 flex items-center justify-center gap-1.5 bg-highlight text-ink shadow-lg shadow-[#F5C342]/25 cursor-pointer">
                       <span class="whitespace-nowrap">Continuar a la transferencia</span>
                       <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
                     </button>
@@ -1846,12 +1846,12 @@ type Sheet =
                 <!-- PASO 4: TRANSFERENCIA Y COMPROBANTE -->
                 @else if (envioFase() === 'transferencia') {
                 <div class="space-y-3">
-                  <div class="p-3.5 rounded-2xl bg-[#181818] border border-white/10 space-y-1.5">
+                  <div class="p-3.5 rounded-2xl bg-surfaceNeutral border border-white/10 space-y-1.5">
                     <div class="flex justify-between gap-2 t-body text-stone-300"><span>Repuestos ({{ comboCount() }})</span><span class="text-white font-bold shrink-0">{{ money(comboSubtotal()) }}</span></div>
                     <div class="flex justify-between gap-2 t-body text-stone-300"><span>Flete {{ velocidad() === 'urgente' ? '· urgente 2x' : '· programado 1x' }}</span><span class="shrink-0" [ngClass]="comboShipping() > 0 ? 'text-stone-100 font-bold' : 'text-stone-400'">{{ comboShipping() > 0 ? shippingFmt() : '$0' }}</span></div>
                     <div class="flex justify-between items-end border-t border-white/10 pt-2 gap-2">
                       <span class="t-micro uppercase tracking-wider text-stone-400">Total exacto</span>
-                      <span class="t-total font-black text-[#F5C342] shrink-0">{{ totalFmt() }}</span>
+                      <span class="t-total font-black text-highlight shrink-0">{{ totalFmt() }}</span>
                     </div>
                   </div>
 
@@ -1918,7 +1918,7 @@ type Sheet =
                     <button type="button" (click)="irAVelocidad()" class="min-h-[48px] px-4 rounded-xl border border-white/15 text-stone-200 font-bold t-body hover:bg-white/5 cursor-pointer shrink-0">‹ Volver</button>
                     <button type="button" (click)="enviarComprobante()" [disabled]="!comprobanteNombre()"
                             class="flex-1 min-h-[48px] rounded-2xl font-black t-body px-4 flex items-center justify-center gap-1.5 transition"
-                            [ngClass]="comprobanteNombre() ? 'bg-[#F5C342] text-[#12100E] shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] cursor-pointer' : 'bg-white/10 text-stone-500 cursor-not-allowed'">
+                            [ngClass]="comprobanteNombre() ? 'bg-highlight text-ink shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] cursor-pointer' : 'bg-white/10 text-stone-500 cursor-not-allowed'">
                       <span class="whitespace-nowrap">{{ comprobanteNombre() ? 'Enviar comprobante' : 'Adjuntá el comprobante' }}</span>
                       <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
                     </button>
@@ -1974,7 +1974,7 @@ type Sheet =
                     <span class="t-micro text-stone-400 block">{{ copiado() === 'pin' ? '¡PIN copiado!' : 'Entregale este código al cadete junto con la bolsa' }}</span>
                   </div>
 
-                  <button type="button" (click)="verSeguimiento()" class="w-full min-h-[48px] rounded-2xl bg-[#F5C342] text-[#12100E] font-black t-body shadow-lg shadow-[#F5C342]/25 flex items-center justify-center gap-1.5 cursor-pointer">
+                  <button type="button" (click)="verSeguimiento()" class="w-full min-h-[48px] rounded-2xl bg-highlight text-ink font-black t-body shadow-lg shadow-[#F5C342]/25 flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="whitespace-nowrap">Ver seguimiento del pedido</span>
                     <svg aria-hidden="true" class="w-4 h-4 stroke-[2.5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
                   </button>
@@ -2002,7 +2002,7 @@ type Sheet =
                   <div class="p-3 rounded-xl bg-black/50 border border-white/10 t-micro text-stone-300">
                     Destino: {{ destinoTexto() }} · Te avisamos en tu panel apenas llegue la primera cotización.
                   </div>
-                  <button type="button" (click)="irASolicitudes(); closeSheet()" class="w-full min-h-[48px] rounded-xl bg-[#F5C342] text-[#12100E] font-black t-body shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] transition cursor-pointer">
+                  <button type="button" (click)="irASolicitudes(); closeSheet()" class="w-full min-h-[48px] rounded-xl bg-highlight text-ink font-black t-body shadow-lg shadow-[#F5C342]/25 active:scale-[0.98] transition cursor-pointer">
                     Ver cotizaciones ›
                   </button>
                 </div>
@@ -3027,7 +3027,7 @@ export class CompradorMovilComponent {
 
   tonoTarjeta(t: Tono): string {
     return t === 'rose'
-      ? 'from-[#2A181C] to-[#171114] border-rose-500/40'
+      ? 'from-[#2A181C] to-surface-container border-rose-500/40'
       : 'from-[#18202A] to-[#12161D] border-white/10';
   }
 

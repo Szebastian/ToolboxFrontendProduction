@@ -20,23 +20,23 @@ import { COMPRADOR_STYLES } from './comprador-styles';
 
             <!-- LOGO HOY REPUESTOS (clic = estado.volver al panel) -->
             <a href="#" (click)="estado.cerrarPasarela(); $event.preventDefault()" class="flex items-center gap-3 group">
-              <div class="w-9 h-9 rounded-2xl bg-[#171412] p-1 border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center overflow-hidden group-hover:scale-105 transition-all">
+              <div class="w-9 h-9 rounded-2xl bg-surface-container p-1 border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center overflow-hidden group-hover:scale-105 transition-all">
                 <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-xl">
               </div>
-              <span class="text-base font-extrabold tracking-tight text-[#171412] group-hover:text-black transition">
+              <span class="text-base font-extrabold tracking-tight text-ink group-hover:text-black transition">
                 Hoy Repuestos
               </span>
             </a>
 
             <!-- PASO DEL FLUJO Y VEHÍCULO VINCULADO -->
             <div class="flex items-center gap-3 text-xs font-mono">
-              <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#181412]/80 border border-white/10 text-stone-200 shadow-md">
+              <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container/80 border border-white/10 text-stone-200 shadow-md">
                 <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22D3EE]"></span>
                 <span class="text-stone-400">Paso 4 de 7:</span>
                 <span class="font-bold text-white">Pago Seguro &amp; Despacho</span>
               </div>
 
-              <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181412] border border-amber-400/40 text-amber-300 font-bold shadow-lg">
+              <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container border border-amber-400/40 text-amber-300 font-bold shadow-lg">
                 <span class="text-xs">🚗</span>
                 <span class="truncate max-w-[130px] sm:max-w-none">VW Passat 2.0 TDI</span>
               </div>
@@ -91,12 +91,12 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         <!-- Central Arena -->
         <main class="flex-1 flex flex-col justify-center items-center px-4 sm:px-6 py-8 max-w-4xl mx-auto w-full">
 
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181412]/75 border border-white/10 text-stone-300 text-xs font-mono tracking-wide mb-3 shadow-md">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container/75 border border-white/10 text-stone-300 text-xs font-mono tracking-wide mb-3 shadow-md">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399] animate-pulse"></span>
             <span>ACREDITACIÓN DIRECTA A REPUESTOS CENTRO TRELEW</span>
           </div>
 
-          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-center text-[#171412] mb-2">
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-center text-ink mb-2">
             Transferí &#36;{{ estado.totalPasarela() }} y sale la moto
           </h1>
 

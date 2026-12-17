@@ -42,10 +42,10 @@ interface SeccionDock {
                   <path [attr.d]="seccion.d"></path>
                 </svg>
                 @if (seccion.tab === 'cotizar' && pendientes() > 0) {
-                  <span class="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-400 text-[#171412] text-[9px] font-black leading-[15px] text-center ring-2 ring-[#121110]">{{ pendientes() > 99 ? '99+' : pendientes() }}</span>
+                  <span class="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-400 text-ink text-[9px] font-black leading-[15px] text-center ring-2 ring-surface">{{ pendientes() > 99 ? '99+' : pendientes() }}</span>
                 }
                 @if (seccion.tab === 'retirados' && retiros()) {
-                  <span class="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-emerald-400 text-[#171412] text-[9px] font-black leading-[15px] text-center ring-2 ring-[#121110]"
+                  <span class="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-emerald-400 text-ink text-[9px] font-black leading-[15px] text-center ring-2 ring-surface"
                         [title]="retirosTitulo()">{{ retiros() }}</span>
                 }
               </span>
@@ -65,11 +65,11 @@ interface SeccionDock {
               <path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.7V5a2 2 0 10-4 0v.3A6 6 0 006 11v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1"></path>
             </svg>
             @if (hayAlertas()) {
-              <span class="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[#121110] absolute top-1 right-1"></span>
+              <span class="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-surface absolute top-1 right-1"></span>
             }
           </button>
           <button type="button" (click)="avatar.emit()"
-                  class="w-11 h-11 rounded-full bg-amber-400 text-[#171412] font-extrabold text-[13px] flex items-center justify-center shadow-sm cursor-pointer transition active:scale-90"
+                  class="w-11 h-11 rounded-full bg-amber-400 text-ink font-extrabold text-[13px] flex items-center justify-center shadow-sm cursor-pointer transition active:scale-90"
                   [title]="avatarTitulo()"
                   [attr.aria-label]="avatarEtiqueta()">
             {{ iniciales() }}
@@ -101,11 +101,11 @@ interface SeccionDock {
             <path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.7V5a2 2 0 10-4 0v.3A6 6 0 006 11v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1"></path>
           </svg>
           @if (hayAlertas()) {
-            <span class="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[#121110] absolute top-1 right-1"></span>
+            <span class="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-surface absolute top-1 right-1"></span>
           }
         </button>
         <button type="button" (click)="avatar.emit()"
-                class="w-11 h-11 rounded-full bg-amber-400 text-[#171412] font-extrabold text-[13px] flex items-center justify-center shadow-sm cursor-pointer transition active:scale-90"
+                class="w-11 h-11 rounded-full bg-amber-400 text-ink font-extrabold text-[13px] flex items-center justify-center shadow-sm cursor-pointer transition active:scale-90"
                 [title]="avatarTitulo()"
                 [attr.aria-label]="avatarEtiqueta()">
           {{ iniciales() }}
@@ -115,7 +115,7 @@ interface SeccionDock {
   `,
   styles: [`
     .jobs-dock {
-      background: var(--surface-base, #121110);
+      background: var(--surface-base, var(--m3-surface));
       border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow:
         0 25px 50px -10px rgba(50, 20, 10, 0.55),
@@ -125,7 +125,7 @@ interface SeccionDock {
     .dock-wrap {
       padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
       /* Tapa el contenido que asoma por debajo del dock redondeado */
-      background: linear-gradient(to top, var(--surface-base, #121110) 0%, var(--surface-base, #121110) 72%, rgba(18, 17, 16, 0.94) 88%, rgba(18, 17, 16, 0) 100%);
+      background: linear-gradient(to top, var(--surface-base, var(--m3-surface)) 0%, var(--surface-base, var(--m3-surface)) 72%, rgba(18, 17, 16, 0.94) 88%, rgba(18, 17, 16, 0) 100%);
     }
     .dock-actions-top {
       top: max(0.75rem, env(safe-area-inset-top));

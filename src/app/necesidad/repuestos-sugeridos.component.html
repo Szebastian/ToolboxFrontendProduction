@@ -10,8 +10,8 @@
     <div class="flex items-center gap-2.5 sm:gap-3">
       <a routerLink="/cliente" class="vehicle-pill camino-user-pill min-h-11 flex items-center gap-2.5 pl-2 pr-3.5 rounded-full cursor-pointer">
         <span class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-amber-600 via-orange-500 to-amber-300 p-0.5 flex items-center justify-center shrink-0">
-          <span class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-amber-300 font-bold text-xs font-mono">{{ iniciales }}</span>
-          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#14110F]" aria-hidden="true"></span>
+          <span class="w-full h-full rounded-full bg-surface-container flex items-center justify-center text-amber-300 font-bold text-xs font-mono">{{ iniciales }}</span>
+          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-surface-container-low" aria-hidden="true"></span>
         </span>
         <span class="flex flex-col text-left min-w-0">
           <span class="text-white text-xs font-bold leading-none truncate max-w-32">{{ nombreUsuario }}</span>
@@ -26,7 +26,7 @@
 <main class="sug-main flex-1 flex flex-col justify-center items-center px-4 sm:px-6 pt-5 pb-24 max-w-4xl mx-auto w-full space-y-5">
   @if (buscado()) {
     <button type="button" (click)="volverAlBuscador()"
-            class="sug-link min-h-11 self-start inline-flex items-center px-1 text-[13px] font-bold text-[#3F2E24] hover:text-[#171412] cursor-pointer">
+            class="sug-link min-h-11 self-start inline-flex items-center px-1 text-[13px] font-bold text-[#3F2E24] hover:text-ink cursor-pointer">
       ← Volver al buscador
     </button>
   }
@@ -45,10 +45,10 @@
   @if (!buscado()) {
     <!-- TÍTULO PROTAGÓNICO -->
     <div class="text-center max-w-2xl space-y-2">
-      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#171412] leading-[1.08]">
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-ink leading-[1.08]">
         ¿Qué repuesto necesitás?
       </h1>
-      <p class="text-sm sm:text-base font-semibold text-[#171412]/80 leading-relaxed">
+      <p class="text-sm sm:text-base font-semibold text-ink/80 leading-relaxed">
         Encontralo para tu {{ auto().nombre }}, sin complicaciones.
       </p>
     </div>
@@ -71,7 +71,7 @@
               autocomplete="off"
             />
           </div>
-          <button type="submit" class="sug-primary min-h-12 px-6 rounded-2xl text-[#171412] font-extrabold text-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+          <button type="submit" class="sug-primary min-h-12 px-6 rounded-2xl text-ink font-extrabold text-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"></path>
             </svg>
@@ -301,17 +301,17 @@
     <!-- TÍTULO PROTAGÓNICO DE RESULTADOS -->
     <div class="text-center max-w-2xl space-y-2">
       @if (!cargando() && !resultados().length) {
-        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#171412] leading-[1.05]">
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-ink leading-[1.05]">
           Tu consulta para el mostrador.
         </h1>
-        <p class="text-sm sm:text-base font-semibold text-[#171412]/80 leading-relaxed">
+        <p class="text-sm sm:text-base font-semibold text-ink/80 leading-relaxed">
           Describí la pieza o el síntoma. No hace falta un código.
         </p>
       } @else {
-        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#171412] leading-[1.05]">
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-ink leading-[1.05]">
           Piezas compatibles con tu búsqueda.
         </h1>
-        <p class="text-sm sm:text-base font-semibold text-[#171412]/80 leading-relaxed">
+        <p class="text-sm sm:text-base font-semibold text-ink/80 leading-relaxed">
           Para «{{ descripcion() }}», elegí cuáles sumar a tu lista.
         </p>
       }
@@ -394,7 +394,7 @@
           <button
             type="button"
             (click)="pedirConDescripcion()"
-            class="sug-primary min-h-11 w-full sm:w-auto px-6 py-2.5 rounded-full text-[#171412] text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
+            class="sug-primary min-h-11 w-full sm:w-auto px-6 py-2.5 rounded-full text-ink text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
             <span>Pedir cotización con esta descripción</span>
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"></path>
@@ -405,7 +405,7 @@
             type="button"
             (click)="verLista()"
             [disabled]="seleccionadas().length === 0"
-            class="sug-primary min-h-11 w-full sm:w-auto px-6 py-2.5 rounded-full text-[#171412] text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            class="sug-primary min-h-11 w-full sm:w-auto px-6 py-2.5 rounded-full text-ink text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             <span>{{ seleccionadas().length ? 'Ver lista (' + seleccionadas().length + ')' : 'Elegí al menos 1 repuesto' }}</span>
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"></path>

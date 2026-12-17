@@ -11,13 +11,13 @@ import { SonidoService } from '../../core/sonido.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="min-h-screen antialiased selection:bg-amber-400 selection:text-black flex flex-col max-w-[390px] mx-auto overflow-x-hidden" style="background-color: #14110F;">
+    <div class="min-h-screen antialiased selection:bg-amber-400 selection:text-black flex flex-col max-w-[390px] mx-auto overflow-x-hidden" style="background-color: var(--m3-surface-container-low);">
       
       <!-- CABECERA POST-QR: CONFIRMACIÓN DE VÍNCULO INMEDIATA -->
-      <header class="px-4 pt-4 pb-3.5 border-b border-white/10 space-y-3 bg-[#14110F]/95 sticky top-0 z-20">
+      <header class="px-4 pt-4 pb-3.5 border-b border-white/10 space-y-3 bg-surface-container-low/95 sticky top-0 z-20">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-9 h-9 rounded-xl bg-[#241F1B] p-1 border border-white/15 flex items-center justify-center shrink-0">
+            <div class="w-9 h-9 rounded-xl bg-surface-container-highest p-1 border border-white/15 flex items-center justify-center shrink-0">
               <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-md">
             </div>
             <div class="min-w-0">
@@ -60,7 +60,7 @@ import { SonidoService } from '../../core/sonido.service';
               </div>
 
               <button type="button" (click)="openCameraOverlay(solicitudElegida()!)" 
-                      class="w-full py-4 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-[#171412] font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg shadow-amber-500/15 transition">
+                      class="w-full py-4 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-ink font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg shadow-amber-500/15 transition">
                 <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                 <span class="status-pill">Abrir cámara directa</span>
               </button>
@@ -105,7 +105,7 @@ import { SonidoService } from '../../core/sonido.service';
 
       <!-- VISOR DE CÁMARA DIRECTA (VIDEO EN VIVO) -->
       @if (overlayVisible()) {
-        <div class="fixed inset-0 z-50 bg-[#0A0908] flex flex-col justify-between max-w-[390px] mx-auto p-4">
+        <div class="fixed inset-0 z-50 bg-surface-dim flex flex-col justify-between max-w-[390px] mx-auto p-4">
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300 font-bold">Visor en vivo · Realtime</div>
@@ -144,7 +144,7 @@ import { SonidoService } from '../../core/sonido.service';
 
             <!-- Lista de previsualizaciones (Miniaturas) -->
             @if (fotosCapturadas().length > 0) {
-              <div class="bg-[#14110F] border-t border-white/10 p-3 flex gap-3 overflow-x-auto min-h-[90px] items-center">
+              <div class="bg-surface-container-low border-t border-white/10 p-3 flex gap-3 overflow-x-auto min-h-[90px] items-center">
                 @for (foto of fotosCapturadas(); track foto; let i = $index) {
                   <div class="relative shrink-0 group">
                     <img [src]="foto" alt="Captura" class="w-16 h-16 rounded-xl object-cover border border-white/20 shadow-lg">
@@ -173,7 +173,7 @@ import { SonidoService } from '../../core/sonido.service';
                   ↺ Repetir
                 </button>
                 <button type="button" (click)="enviarPreview()" [disabled]="subiendo()"
-                  class="min-h-12 px-4 rounded-2xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 text-[#171412] font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+                  class="min-h-12 px-4 rounded-2xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 text-ink font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
                   @if (subiendo()) {
                     <span class="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></span>
                     <span>Enviando...</span>
@@ -197,12 +197,12 @@ import { SonidoService } from '../../core/sonido.service';
               </div>
 
               <button type="button" (click)="captureSnapshot()" [disabled]="subiendo()"
-                      class="w-full min-h-12 py-4 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 disabled:bg-stone-700 disabled:text-stone-400 text-[#171412] font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
+                      class="w-full min-h-12 py-4 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 disabled:bg-stone-700 disabled:text-stone-400 text-ink font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
                 @if (subiendo()) {
                   <span class="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></span>
                   <span>Preparando foto...</span>
                 } @else {
-                  <span class="w-3.5 h-3.5 rounded-full bg-[#171412]"></span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-surface-container"></span>
                   <span>Sacar foto</span>
                 }
               </button>
@@ -215,7 +215,7 @@ import { SonidoService } from '../../core/sonido.service';
       }
 
       <!-- PIE CON ESTADO DE CONEXIÓN -->
-      <footer class="px-4 py-3 border-t border-white/10 bg-[#14110F] flex items-center justify-between text-[11px] font-mono text-stone-400">
+      <footer class="px-4 py-3 border-t border-white/10 bg-surface-container-low flex items-center justify-between text-[11px] font-mono text-stone-400">
         <span>QR vinculado · Realtime</span>
         <span>Sello automático activo</span>
       </footer>
@@ -224,7 +224,7 @@ import { SonidoService } from '../../core/sonido.service';
   styles: [`
     :host { display: block; }
     .trigger-card {
-      background: linear-gradient(180deg, #211C18 0%, #171412 100%);
+      background: linear-gradient(180deg, var(--m3-surface-container-high) 0%, var(--m3-surface-container) 100%);
       border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
     }

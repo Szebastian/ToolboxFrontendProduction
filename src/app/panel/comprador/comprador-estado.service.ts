@@ -322,7 +322,7 @@ export class CompradorEstadoService implements OnDestroy {
     if (!document.getElementById('leaflet-tema-tbx')) {
       const est = document.createElement('style');
       est.id = 'leaflet-tema-tbx';
-      est.textContent = '.leaflet-tooltip.tbx-tip{background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.15);color:#E7E5E4;font-family:JetBrains Mono,monospace;font-size:10px;padding:2px 8px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.5)}.leaflet-tooltip.tbx-tip::before{display:none}';
+      est.textContent = '.leaflet-tooltip.tbx-tip{background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.15);color:var(--text-light);font-family:JetBrains Mono,monospace;font-size:10px;padding:2px 8px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.5)}.leaflet-tooltip.tbx-tip::before{display:none}';
       document.head.appendChild(est);
     }
 
@@ -337,11 +337,11 @@ export class CompradorEstadoService implements OnDestroy {
     L.polyline(paso, { color: '#22D3EE', weight: 4, opacity: 0.9, lineCap: 'round' }).addTo(this.mapa);
 
     // Origen: Repuestos Centro Trelew
-    const divOrigen = L.divIcon({ className: '', html: '<div style="width:32px;height:32px;border-radius:9999px;background:#17151A;border:2px solid #FBBF24;color:#FCD34D;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;font-family:JetBrains Mono,monospace">M1</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+    const divOrigen = L.divIcon({ className: '', html: '<div style="width:32px;height:32px;border-radius:9999px;background:var(--m3-surface-neutral);border:2px solid var(--m3-primary-bright);color:var(--m3-emphasis);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;font-family:JetBrains Mono,monospace">M1</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
     L.marker(paso[0], { icon: divOrigen }).addTo(this.mapa).bindTooltip('Origen: San Martín 450', { permanent: true, direction: 'bottom', className: 'tbx-tip' });
 
     // Destino: Taller Don Bosco
-    const divDest = L.divIcon({ className: '', html: '<div style="width:36px;height:36px;border-radius:9999px;background:#34D399;color:#111;display:flex;align-items:center;justify-content:center;font-size:16px">📍</div>', iconSize: [36, 36], iconAnchor: [18, 18] });
+    const divDest = L.divIcon({ className: '', html: '<div style="width:36px;height:36px;border-radius:9999px;background:var(--m3-secondary);color:#111;display:flex;align-items:center;justify-content:center;font-size:16px">📍</div>', iconSize: [36, 36], iconAnchor: [18, 18] });
     L.marker(paso[paso.length - 1], { icon: divDest }).addTo(this.mapa).bindTooltip('Destino: Pellegrini 1240 · Trelew', { permanent: true, direction: 'bottom', className: 'tbx-tip' });
 
     // Marcador de ciudad: rótulo Trelew al oeste del trayecto

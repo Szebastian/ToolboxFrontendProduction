@@ -50,3 +50,26 @@ base, repetición y cada cuántos segundos insiste cada aviso.
 4. Los avisos repetitivos (mostrador y calle) insisten con un tope hasta que se
    atienden; el cartel visual permite **Silenciar aviso** sin apagar el resto.
 5. Un fallo de audio nunca rompe la acción del usuario.
+
+## Estado del cableado
+
+Todos los eventos suenan en alguna pantalla salvo los dos del rol **taller**:
+
+- `workshop/task-assigned` — sin disparador todavía. Debería sonar en
+  `panel-taller` cuando el comprador delega la carga de repuestos.
+- `workshop/part-arriving` — sin disparador todavía. Debería sonar en
+  `panel-taller` cuando llega un repuesto pedido.
+
+Están en el catálogo y se precargan con `precargarRol('workshop')`; agregar el
+disparador es sólo llamar a `sonido.reproducir(...)` / `iniciarAlerta(...)` desde
+el evento correspondiente. Los otros 10 eventos están cableados y verificados
+end-to-end (incluido `seller/new-quote-request`, probado contra la tienda
+Trelew: solicitud → cola en ~9,4 s con el poll de 12 s).
+
+## Limitación de onda por ciudad
+
+La broadcast por olas (`current_broadcast_wave`) sólo alcanza las ciudades con
+tiendas activas en la base (**Trelew** y **Rawson**): no hay job de expansión
+que agregue ciudades nuevas, así que un pedido originado en otra ciudad sólo
+llega a los mostradores de esas dos. Es una limitación conocida del modelo
+actual, no un defecto de los sonidos.

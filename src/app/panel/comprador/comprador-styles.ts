@@ -3,11 +3,11 @@
 export const COMPRADOR_STYLES = [`
     .font-mono, .font-mono *{font-family:'JetBrains Mono',monospace}
     .sidebar-panel {
-      background: linear-gradient(180deg, #110F0D 0%, #0A0908 100%);
+      background: linear-gradient(180deg, var(--m3-surface-deep) 0%, var(--m3-surface-dim) 100%);
       border-right: 1px solid rgba(255, 255, 255, 0.08);
     }
     .appliance-card {
-      background: linear-gradient(180deg, #171411 0%, #100E0C 100%);
+      background: linear-gradient(180deg, var(--m3-surface-container) 0%, var(--m3-surface-deep) 100%);
       border: 1px solid rgba(255, 255, 255, 0.10);
       box-shadow: 0 24px 55px -16px rgba(24, 14, 6, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
@@ -25,8 +25,8 @@ export const COMPRADOR_STYLES = [`
       transform: scale(1.01);
     }
     .dark-console{background:rgba(14,15,18,.94);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px -15px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.4)}
-    .card-technical{background:linear-gradient(180deg,#171411 0%,#100E0C 100%);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.10);transition:all .3s cubic-bezier(.16,1,.3,1);border-radius:24px}
-    .card-technical:hover{border-color:rgba(245,197,66,.45);background:linear-gradient(180deg,#1D1915 0%,#14110E 100%);transform:translateY(-2px);box-shadow:0 12px 40px -10px rgba(0,0,0,.6)}
+    .card-technical{background:linear-gradient(180deg,var(--m3-surface-container) 0%,var(--m3-surface-deep) 100%);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.10);transition:all .3s cubic-bezier(.16,1,.3,1);border-radius:24px}
+    .card-technical:hover{border-color:rgba(245,197,66,.45);background:linear-gradient(180deg,var(--m3-surface-container-high) 0%,var(--m3-surface-container-low) 100%);transform:translateY(-2px);box-shadow:0 12px 40px -10px rgba(0,0,0,.6)}
     .card-best{background:linear-gradient(180deg,rgba(6,182,212,.15) 0%,rgba(24,26,31,.95) 100%);border:2px solid #06B6D4;box-shadow:0 0 35px rgba(6,182,212,.25);border-radius:24px}
     .nav-link.active{background:linear-gradient(90deg,rgba(6,182,212,.18) 0%,rgba(6,182,212,.02) 100%);border-left:3px solid #06B6D4;color:#38BDF8}
     .vin-badge{font-family:'JetBrains Mono',monospace;letter-spacing:.08em;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:2px 6px}

@@ -16,7 +16,7 @@ import { SonidoService } from '../core/sonido.service';
         <div
           role="status"
           aria-live="polite"
-          class="pointer-events-auto w-full sm:w-auto sm:max-w-md flex items-center gap-3 rounded-2xl border border-amber-400/40 bg-[#171412]/95 px-3 py-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] backdrop-blur"
+          class="pointer-events-auto w-full sm:w-auto sm:max-w-md flex items-center gap-3 rounded-2xl border border-amber-400/40 bg-surface-container/95 px-3 py-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] backdrop-blur"
           [class.animate-in]="true"
           [class.fade-in]="true"
           [class.slide-in-from-top-2]="true"

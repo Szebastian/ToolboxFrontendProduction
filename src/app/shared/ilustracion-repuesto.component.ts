@@ -74,7 +74,7 @@ import { tipoIlustracion } from './ilustracion-view';
     </svg>
   `,
   styles: [`
-    :host { display: inline-flex; width: 56px; height: 56px; color: #FCD34D; }
+    :host { display: inline-flex; width: 56px; height: 56px; color: var(--m3-emphasis); }
     svg { width: 100%; height: 100%; overflow: visible; }
     .trazo { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     .relleno { fill: rgba(251,191,36,.12); stroke: currentColor; stroke-width: 3; stroke-linejoin: round; }

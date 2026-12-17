@@ -22,7 +22,7 @@ import { SearchQueryService } from '../../services/search-query.service.js';
       <div class="space-y-3">
         <div class="flex items-center justify-between text-xs px-1 font-medium">
           <span class="flex items-center gap-1.5 text-white"><span class="material-symbols-outlined text-sm" style="color:#30D158">visibility</span> Identificación visual por autoparte:</span>
-          <span style="color:#6E6E73">Seleccioná la imagen para autocompletar</span>
+          <span style="color:var(--m3-outline)">Seleccioná la imagen para autocompletar</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
           <button type="button" (click)="elegir('Pastillas de freno delanteras')" [class.active-part]="tagActivo==='Pastillas de freno delanteras'" class="glass-card-interactive p-3 rounded-xl flex flex-col items-center text-center cursor-pointer group">
@@ -62,7 +62,7 @@ import { SearchQueryService } from '../../services/search-query.service.js';
           </label>
           <label class="flex items-center gap-3 p-3.5 rounded-lg cursor-pointer select-none" [style.border]="modalidad==='ECONOMICO_24HS' ? '1px solid rgba(255,255,255,.25)' : '1px solid transparent'" [style.background]="modalidad==='ECONOMICO_24HS' ? 'rgba(255,255,255,.1)' : 'transparent'">
             <input type="radio" name="deliverySpeed" value="ECONOMICO_24HS" [(ngModel)]="modalidad" class="sr-only">
-            <div class="w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.05);color:#6E6E73"><span class="material-symbols-outlined text-lg">schedule</span></div>
+            <div class="w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.05);color:var(--m3-outline)"><span class="material-symbols-outlined text-lg">schedule</span></div>
             <div class="flex-1"><div class="flex items-center justify-between"><span class="font-medium text-sm text-white">Económico 24hs</span><span class="text-[10px] text-outline">Mañana</span></div><p class="text-xs text-outline mt-0.5">Consolidado con flete local</p></div>
           </label>
         </div>

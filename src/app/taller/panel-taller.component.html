@@ -35,8 +35,8 @@
       <!-- Sesión del mecánico (demo) -->
       <div class="flex items-center gap-2.5 pl-2 pr-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-amber-400/50 shadow-md transition shrink-0" title="Sesión del Mecánico">
         <div class="relative w-8 h-8 rounded-full bg-gradient-to-tr from-lime-600 via-emerald-500 to-lime-300 p-0.5 shrink-0">
-          <div class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-lime-300 font-bold text-[10px] font-mono">{{ mecanicoIniciales() }}</div>
-          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#151210] shadow-[0_0_6px_#34D399]"></span>
+          <div class="w-full h-full rounded-full bg-surface-container flex items-center justify-center text-lime-300 font-bold text-[10px] font-mono">{{ mecanicoIniciales() }}</div>
+          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-surface-container-low shadow-[0_0_6px_#34D399]"></span>
         </div>
         <div class="flex flex-col text-left mr-2">
           <div class="flex items-center gap-1.5">
@@ -468,7 +468,7 @@
 
       <div class="p-4 sm:p-5 border-b border-white/10 bg-black/20">
         <div class="relative">
-          <input type="text" [ngModel]="queryPieza()" (ngModelChange)="queryPieza.set($event)" placeholder="Escribí el repuesto (ej: pastillas, amortiguador, termostato, filtro, embrague)..." class="w-full bg-[#100D0B] border border-amber-400/60 focus:border-amber-400 rounded-2xl pl-11 pr-4 py-3.5 text-sm sm:text-base text-white placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400/20 font-medium" />
+          <input type="text" [ngModel]="queryPieza()" (ngModelChange)="queryPieza.set($event)" placeholder="Escribí el repuesto (ej: pastillas, amortiguador, termostato, filtro, embrague)..." class="w-full bg-surfaceDeep border border-amber-400/60 focus:border-amber-400 rounded-2xl pl-11 pr-4 py-3.5 text-sm sm:text-base text-white placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400/20 font-medium" />
           <svg class="w-5 h-5 text-amber-400 absolute left-3.5 top-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
         </div>
       </div>
@@ -590,22 +590,22 @@
         <div>
           <label class="text-[10px] font-mono text-stone-400 uppercase tracking-wider">Patente *</label>
           <input type="text" [ngModel]="agPatente()" (ngModelChange)="agPatente.set($event)" placeholder="ej: PM 552 ZK"
-            class="mt-1 w-full bg-[#100D0B] border border-white/20 focus:border-amber-400 rounded-xl px-3.5 py-3 text-sm text-white placeholder-stone-500 focus:outline-none uppercase" />
+            class="mt-1 w-full bg-surfaceDeep border border-white/20 focus:border-amber-400 rounded-xl px-3.5 py-3 text-sm text-white placeholder-stone-500 focus:outline-none uppercase" />
         </div>
         <div>
           <label class="text-[10px] font-mono text-stone-400 uppercase tracking-wider">Dueño del vehículo *</label>
           <input type="text" [ngModel]="agDuenio()" (ngModelChange)="agDuenio.set($event)" placeholder="ej: Santiago M."
-            class="mt-1 w-full bg-[#100D0B] border border-white/20 focus:border-amber-400 rounded-xl px-3.5 py-3 text-sm text-white placeholder-stone-500 focus:outline-none" />
+            class="mt-1 w-full bg-surfaceDeep border border-white/20 focus:border-amber-400 rounded-xl px-3.5 py-3 text-sm text-white placeholder-stone-500 focus:outline-none" />
         </div>
         <div>
           <label class="text-[10px] font-mono text-stone-400 uppercase tracking-wider">Marca y modelo (opcional)</label>
           <input type="text" [ngModel]="agModelo()" (ngModelChange)="agModelo.set($event)" placeholder="ej: Ford Ranger 3.2 TDCi"
-            class="mt-1 w-full bg-[#100D0B] border border-white/20 focus:border-amber-400 rounded-xl px-3.5 py-3 text-sm text-white placeholder-stone-500 focus:outline-none" />
+            class="mt-1 w-full bg-surfaceDeep border border-white/20 focus:border-amber-400 rounded-xl px-3.5 py-3 text-sm text-white placeholder-stone-500 focus:outline-none" />
         </div>
         <div>
           <label class="text-[10px] font-mono text-stone-400 uppercase tracking-wider">Ubicación en el taller</label>
           <select [ngModel]="agUbicacion()" (ngModelChange)="agUbicacion.set($event)"
-            class="mt-1 w-full bg-[#100D0B] border border-white/20 focus:border-amber-400 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none">
+            class="mt-1 w-full bg-surfaceDeep border border-white/20 focus:border-amber-400 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none">
             @for (b of boxes; track b) {
               <option [value]="b">{{ b }}</option>
             }

@@ -810,7 +810,7 @@ export class HomeComponent {
   rolSesion = rolSesionGlobal; // señal global: sobrevive la navegación (ver src/app/sesion.ts)
 
   rolesSesion = [
-    { id: 'comprador' as const, nombre: 'Comprador de Repuestos', detalle: 'Lucas R. · Cliente particular · Trelew', desc: 'Presupuestos y compras de repuestos', inicial: 'LR', destino: '/cliente', color: 'text-amber-300', chip: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+    { id: 'comprador' as const, nombre: 'Comprador de Repuestos', detalle: 'Lucas R. · Cliente particular · Trelew', desc: 'Presupuestos y compras de repuestos', inicial: 'LR', destino: '/', color: 'text-amber-300', chip: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
     { id: 'repuestero' as const, nombre: 'Vendedor de repuestos', detalle: 'Tienda habilitada · elegís al entrar', desc: 'Cotizaciones en 3 clicks', inicial: 'RC', destino: '/mostrador', color: 'text-emerald-300', chip: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
     { id: 'repartidor' as const, nombre: 'Repartidor', detalle: 'Flota Hoy Repuestos · Cadete en 30 min', desc: 'Rutas, entregas y cobros en viaje', inicial: 'RP', destino: '/repartidor', color: 'text-cyan-300', chip: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
     { id: 'mecanico' as const, nombre: 'Mecánico / Taller', detalle: 'Taller habilitado · elegís al entrar', desc: 'Fichas técnicas y listas de repuestos', inicial: 'MEC', destino: '/taller', color: 'text-lime-300', chip: 'bg-lime-500/20 text-lime-300 border-lime-500/30' },
@@ -1239,7 +1239,9 @@ export class HomeComponent {
       setRolSesion('comprador');
       this.cargarDatosComprador();
       this.cerrarRegistro();
-      this.router.navigate(['/cliente']);
+      // El comprador SIEMPRE arranca en la home: ahí está el buscador y el
+      // acceso al panel (el botón «PANEL CLIENTE» lo lleva a /cliente).
+      this.router.navigate(['/']);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Error de conexión';
       alert(

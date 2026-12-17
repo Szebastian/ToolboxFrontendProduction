@@ -20,10 +20,10 @@ import { COMPRADOR_STYLES } from './comprador-styles';
 
             <!-- LOGO HOY REPUESTOS -->
             <a href="#" (click)="estado.irAlPanel(); $event.preventDefault()" class="flex items-center gap-3 group">
-              <div class="w-9 h-9 rounded-2xl bg-[#171412] p-1 border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center overflow-hidden group-hover:scale-105 transition-all">
+              <div class="w-9 h-9 rounded-2xl bg-surface-container p-1 border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center overflow-hidden group-hover:scale-105 transition-all">
                 <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-xl">
               </div>
-              <span class="text-base font-extrabold tracking-tight text-[#171412] group-hover:text-black transition">
+              <span class="text-base font-extrabold tracking-tight text-ink group-hover:text-black transition">
                 Hoy Repuestos
               </span>
             </a>
@@ -34,7 +34,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                 <span>Volver al Pago</span>
               </button>
-              <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181412] border border-amber-400/40 text-amber-300 font-bold text-xs shadow-lg">
+              <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container border border-amber-400/40 text-amber-300 font-bold text-xs shadow-lg">
                 <span>🚗</span>
                 <span class="truncate max-w-[120px] sm:max-w-none">VW Passat 2.0 TDI</span>
               </div>
@@ -87,11 +87,11 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full">
 
           <div class="text-center max-w-2xl mx-auto mb-6">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181412]/80 border border-white/10 text-emerald-400 text-xs font-mono mb-2 shadow-md">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container/80 border border-white/10 text-emerald-400 text-xs font-mono mb-2 shadow-md">
               <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399] animate-pulse"></span>
               <span>PASO 5: MOTO EN RUTA · MONITOREO GPS ACTIVO</span>
             </div>
-            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#171412] mb-2">
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-ink mb-2">
               El cadete está en viaje al taller
             </h1>
             <p class="text-stone-900/80 text-sm sm:text-base font-medium">
@@ -172,7 +172,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
                   <div class="flex items-center gap-4">
                     <div class="relative">
                       <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-600 via-orange-500 to-amber-300 p-0.5 shadow-lg">
-                        <div class="w-full h-full rounded-[14px] bg-[#181412] flex items-center justify-center text-amber-300 font-bold font-mono text-base">MV</div>
+                        <div class="w-full h-full rounded-[14px] bg-surface-container flex items-center justify-center text-amber-300 font-bold font-mono text-base">MV</div>
                       </div>
                       <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-cyan-400 border-2 border-black"></span>
                     </div>
@@ -330,7 +330,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         </main>
 
         <!-- TOAST NOTIFICATION -->
-        <div class="fixed bottom-6 right-6 z-50 transition-all duration-300 pointer-events-none bg-[#181412] border border-cyan-400/40 text-white text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2" [class]="estado.notaRuta() ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'">
+        <div class="fixed bottom-6 right-6 z-50 transition-all duration-300 pointer-events-none bg-surface-container border border-cyan-400/40 text-white text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2" [class]="estado.notaRuta() ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'">
           <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
           <span>{{ estado.notaRuta() || 'Enlace de rastreo copiado.' }}</span>
         </div>

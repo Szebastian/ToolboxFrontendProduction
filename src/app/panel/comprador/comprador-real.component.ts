@@ -27,7 +27,7 @@ import { Router } from '@angular/router';
   imports: [CommonModule],
   styles: [`
     .console-real{background:rgba(18,17,16,.94);border:1px solid rgba(255,255,255,.14);border-radius:1.5rem;box-shadow:0 20px 40px -10px rgba(50,20,10,.45),0 10px 25px -5px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08),inset 0 1px 1px rgba(255,255,255,.22)}
-    .campo-pago{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);border-radius:.75rem;padding:.6rem .75rem;color:#E7E5E4;font-size:13px;outline:none}
+    .campo-pago{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);border-radius:.75rem;padding:.6rem .75rem;color:var(--text-light);font-size:13px;outline:none}
     .campo-pago:focus{border-color:rgba(245,195,66,.6)}
   `],
   template: `

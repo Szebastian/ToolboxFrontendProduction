@@ -8,15 +8,15 @@
     </a>
 
     <div class="flex items-center gap-2.5 sm:gap-3">
-      <button type="button" (click)="volver()" class="hidden sm:inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-full bg-black/10 hover:bg-black/15 text-xs font-bold text-[#171412] transition cursor-pointer">
+      <button type="button" (click)="volver()" class="hidden sm:inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-full bg-black/10 hover:bg-black/15 text-xs font-bold text-ink transition cursor-pointer">
         <span aria-hidden="true">←</span>
         <span>Cambiar modo</span>
       </button>
 
       <a routerLink="/cliente" class="camino-user-pill min-h-11 flex items-center gap-2.5 pl-2 pr-3.5 rounded-full cursor-pointer">
         <span class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-amber-600 via-orange-500 to-amber-300 p-0.5 flex items-center justify-center shrink-0">
-          <span class="w-full h-full rounded-full bg-[#181412] flex items-center justify-center text-amber-300 font-bold text-xs font-mono">{{ iniciales }}</span>
-          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#14110F]"></span>
+          <span class="w-full h-full rounded-full bg-surface-container flex items-center justify-center text-amber-300 font-bold text-xs font-mono">{{ iniciales }}</span>
+          <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-surface-container-low"></span>
         </span>
         <span class="flex flex-col text-left min-w-0">
           <span class="text-white text-xs font-bold leading-none truncate max-w-32">{{ nombreUsuario }}</span>
@@ -30,7 +30,7 @@
 <!-- CONTENIDO PRINCIPAL CENTRADO: SELECCIONAR AUTO PRIMERO -->
 <main class="camino-main flex-1 flex flex-col justify-center items-center px-4 sm:px-6 pt-6 pb-24 max-w-4xl mx-auto w-full space-y-7">
   <div class="text-center max-w-2xl space-y-2.5">
-    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#171412]">
+    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-ink">
       Confirmá tu vehículo
     </h1>
     <p class="text-sm sm:text-base font-semibold text-stone-900 leading-relaxed">
@@ -44,7 +44,7 @@
     <p class="w-full max-w-xl p-4 rounded-2xl bg-rose-950/80 text-xs font-mono text-rose-200 text-center">{{ error() }}</p>
   } @else if (autos().length) {
     <!-- SELECTOR RÁPIDO EN 1 TOQUE: autos reales del garaje -->
-    <div class="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full bg-[#14110F] border border-white/15 shadow-[0_12px_30px_rgba(0,0,0,0.45)]" role="group" aria-label="Elegí el vehículo activo">
+    <div class="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full bg-surface-container-low border border-white/15 shadow-[0_12px_30px_rgba(0,0,0,0.45)]" role="group" aria-label="Elegí el vehículo activo">
       @for (a of autos(); track a.id; let i = $index) {
         <button type="button" (click)="seleccionar(i)" [attr.aria-pressed]="indice() === i"
           class="camino-pill min-h-11 px-4 py-1.5 rounded-full text-xs transition cursor-pointer"
@@ -88,7 +88,7 @@
 
           <!-- ACCIÓN ÚNICA PROTAGÓNICA -->
           <button type="button" (click)="continuar()"
-            class="w-full min-h-12 py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#171412] font-extrabold text-sm flex items-center justify-between shadow-[0_12px_32px_rgba(251,191,36,0.32)] transition-colors cursor-pointer">
+            class="w-full min-h-12 py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-ink font-extrabold text-sm flex items-center justify-between shadow-[0_12px_32px_rgba(251,191,36,0.32)] transition-colors cursor-pointer">
             <span>Continuar con mi {{ a.corto }}</span>
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"></path>
@@ -98,9 +98,9 @@
       </div>
     }
   } @else {
-    <div class="w-full max-w-xl p-7 rounded-[2rem] bg-[#14110F] border border-white/15 text-center space-y-4">
+    <div class="w-full max-w-xl p-7 rounded-[2rem] bg-surface-container-low border border-white/15 text-center space-y-4">
       <p class="text-sm text-stone-300">Todavía no hay vehículos en tu garaje.</p>
-      <a routerLink="/registro" class="min-h-11 inline-flex items-center justify-center px-5 rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer">Cargar mi auto</a>
+      <a routerLink="/registro" class="min-h-11 inline-flex items-center justify-center px-5 rounded-xl bg-amber-400 text-ink text-xs font-extrabold cursor-pointer">Cargar mi auto</a>
     </div>
   }
 </main>

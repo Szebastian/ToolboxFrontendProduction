@@ -15,7 +15,7 @@ import {
   imports: [CommonModule, FormsModule],
   styles: [`
     .gov-card{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);border-radius:1rem}
-    .gov-input{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);border-radius:.75rem;padding:.45rem .7rem;color:#E7E5E4;font-size:11px;outline:none}
+    .gov-input{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);border-radius:.75rem;padding:.45rem .7rem;color:var(--text-light);font-size:11px;outline:none}
   `],
   template: `
   <div class="space-y-5 pt-4 border-t border-white/10">

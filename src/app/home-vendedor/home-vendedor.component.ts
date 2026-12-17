@@ -32,7 +32,7 @@ import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
       <header class="border-b border-white/[0.08] bg-[var(--surface-base,#121110)]/95 backdrop-blur">
         <div class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-9 h-9 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+            <div class="w-9 h-9 rounded-xl bg-surface-container-high p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
               <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
             </div>
             <div class="min-w-0">
@@ -71,7 +71,7 @@ import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
 
         <!-- ESTADO + PRÓXIMO RETIRO -->
         <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="rounded-2xl border border-white/[0.1] bg-[#1F1B18] p-4">
+          <div class="rounded-2xl border border-white/[0.1] bg-surface-container-high p-4">
             <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Estado de la tienda</div>
             <div class="flex items-center gap-2 mt-2">
               <span class="w-2.5 h-2.5 rounded-full" [class.bg-emerald-400]="habilitada()" [class.bg-stone-500]="!habilitada()"></span>
@@ -86,7 +86,7 @@ import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
             <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300/80">Próximo retiro en mostrador</div>
             <div class="text-[28px] font-black font-mono text-amber-300 leading-none mt-2">{{ horaProximoRetiro() }}</div>
             <button type="button" (click)="irA('retiros')"
-              class="min-h-[44px] mt-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#171412] text-[13px] font-extrabold cursor-pointer transition self-start">
+              class="min-h-[44px] mt-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-ink text-[13px] font-extrabold cursor-pointer transition self-start">
               Ver horarios de retiro
             </button>
           </div>
@@ -94,17 +94,17 @@ import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
 
         <!-- RESUMEN -->
         <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="rounded-2xl border border-white/[0.1] bg-[#1F1B18] p-4">
+          <div class="rounded-2xl border border-white/[0.1] bg-surface-container-high p-4">
             <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Para cotizar</div>
             <div class="text-[28px] font-black font-mono text-amber-300 leading-none mt-1.5">{{ paraCotizar() }}</div>
             <div class="text-[11px] text-stone-500 mt-1">solicitudes en tu cola</div>
           </div>
-          <div class="rounded-2xl border border-white/[0.1] bg-[#1F1B18] p-4">
+          <div class="rounded-2xl border border-white/[0.1] bg-surface-container-high p-4">
             <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Cotizaciones aceptadas</div>
             <div class="text-[28px] font-black font-mono text-emerald-300 leading-none mt-1.5">{{ aceptadas() }}</div>
             <div class="text-[11px] text-stone-500 mt-1">pedidos confirmados</div>
           </div>
-          <div class="rounded-2xl border border-white/[0.1] bg-[#1F1B18] p-4">
+          <div class="rounded-2xl border border-white/[0.1] bg-surface-container-high p-4">
             <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Neto a cobrar</div>
             <div class="text-[28px] font-black font-mono text-white leading-none mt-1.5">$&nbsp;{{ neto().toLocaleString('es-AR') }}</div>
             <div class="text-[11px] text-stone-500 mt-1">después de comisión 3%</div>
@@ -114,26 +114,26 @@ import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
         <!-- ACCESOS DIRECTOS -->
         <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button type="button" (click)="irA('cotizar')"
-            class="min-h-[44px] rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#171412] px-4 py-3.5 text-left cursor-pointer transition">
+            class="min-h-[44px] rounded-2xl bg-amber-400 hover:bg-amber-300 text-ink px-4 py-3.5 text-left cursor-pointer transition">
             <span class="block text-[15px] font-extrabold">Atender la cola</span>
             <span class="block text-[11px] font-bold opacity-80 mt-0.5">{{ paraCotizar() }} esperando respuesta</span>
           </button>
           <button type="button" (click)="irA('liquidaciones')"
-            class="min-h-[44px] rounded-2xl border border-white/[0.12] bg-[#1F1B18] hover:bg-[#241F1C] text-white px-4 py-3.5 text-left cursor-pointer transition">
+            class="min-h-[44px] rounded-2xl border border-white/[0.12] bg-surface-container-high hover:bg-surface-container-highest text-white px-4 py-3.5 text-left cursor-pointer transition">
             <span class="block text-[15px] font-extrabold">Liquidaciones y transferencia</span>
             <span class="block text-[11px] font-bold text-stone-400 mt-0.5">
               {{ tieneDatos() ? 'Datos bancarios cargados ✓' : 'Cargá tu alias y CBU' }}
             </span>
           </button>
           <button type="button" (click)="irA('retirados')"
-            class="min-h-[44px] rounded-2xl border border-white/[0.12] bg-[#1F1B18] hover:bg-[#241F1C] text-white px-4 py-3.5 text-left cursor-pointer transition">
+            class="min-h-[44px] rounded-2xl border border-white/[0.12] bg-surface-container-high hover:bg-surface-container-highest text-white px-4 py-3.5 text-left cursor-pointer transition">
             <span class="block text-[15px] font-extrabold">Retirados</span>
             <span class="block text-[11px] font-bold text-stone-400 mt-0.5">{{ aceptadas() }} pedidos listos</span>
           </button>
         </section>
 
         <!-- COLA RECIENTE -->
-        <section class="rounded-3xl border border-white/[0.1] bg-[#1F1B18] overflow-hidden">
+        <section class="rounded-3xl border border-white/[0.1] bg-surface-container-high overflow-hidden">
           <div class="px-4 sm:px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
             <h2 class="text-[15px] font-extrabold text-white">Esperando tu precio</h2>
             <button type="button" (click)="irA('cotizar')"
@@ -192,7 +192,7 @@ import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
             </div>
             <div class="flex flex-col gap-2 shrink-0">
               <button type="button" (click)="irA('liquidaciones')"
-                class="min-h-[44px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#171412] text-[13px] font-extrabold cursor-pointer transition">
+                class="min-h-[44px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-ink text-[13px] font-extrabold cursor-pointer transition">
                 {{ tieneDatos() ? 'Editar datos' : 'Cargar datos' }}
               </button>
               @if (tieneDatos()) {
@@ -228,8 +228,8 @@ import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
     </div>
   `,
   styles: [`
-    :host { display: block; width: 100%; min-height: 100vh; background-color: var(--bg-canvas-dark, #121110); }
-    button:focus-visible { outline: 2px solid var(--accent-focus, #F5C342); outline-offset: 2px; }
+    :host { display: block; width: 100%; min-height: 100vh; background-color: var(--bg-canvas-dark, var(--m3-surface)); }
+    button:focus-visible { outline: 2px solid var(--accent-focus, var(--m3-highlight)); outline-offset: 2px; }
   `],
 })
 export class HomeVendedorComponent implements OnInit, OnDestroy {

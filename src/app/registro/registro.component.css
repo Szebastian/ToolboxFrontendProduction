@@ -7,9 +7,9 @@
   background-image:
     radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.15) 0%, transparent 40%),
     radial-gradient(circle at 10% 20%, rgba(200, 142, 98, 0.08) 0%, transparent 35%),
-    linear-gradient(180deg, #0A0908 0%, #050505 100%);
+    linear-gradient(180deg, var(--m3-surface-dim) 0%, #050505 100%);
   background-attachment: fixed;
-  color: #F5F5F7;
+  color: var(--m3-on-surface);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

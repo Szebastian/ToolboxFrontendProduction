@@ -18,12 +18,12 @@ import { COMPRADOR_STYLES } from './comprador-styles';
 
           <!-- Logo Oficial Hoy Repuestos (clic = estado.volver al panel) -->
           <a href="#" (click)="estado.cerrarPasarela(); estado.destinoAbierto.set(false); $event.preventDefault()" class="flex items-center gap-3.5 group">
-            <div class="w-10 h-10 rounded-2xl bg-[#171412] p-1 border border-white/15 shadow-lg flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105">
+            <div class="w-10 h-10 rounded-2xl bg-surface-container p-1 border border-white/15 shadow-lg flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105">
               <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-xl">
             </div>
             <div>
               <div class="flex items-center gap-1.5">
-                <span class="font-extrabold text-base tracking-tight text-[#171412]">Hoy Repuestos</span>
+                <span class="font-extrabold text-base tracking-tight text-ink">Hoy Repuestos</span>
               </div>
               <p class="text-[10px] font-mono text-stone-800 tracking-wider">Trelew · Rawson · Madryn</p>
             </div>
@@ -31,7 +31,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
 
           <!-- Píldora Chasis y Avatar Cliente -->
           <div class="flex items-center gap-3">
-            <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181412] border border-amber-400/40 text-xs shadow-lg">
+            <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container border border-amber-400/40 text-xs shadow-lg">
               <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]"></span>
               <span class="font-mono text-amber-300 font-bold">Passat 2.0 TDI</span>
               <span class="text-stone-400 text-[10px] font-mono hidden sm:inline">2006</span>
@@ -89,11 +89,11 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         <main class="flex-1 my-auto flex flex-col justify-center items-center px-4 sm:px-6 py-6 w-full max-w-5xl mx-auto z-20">
 
           <div class="text-center mb-6 max-w-2xl">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#181412]/80 text-amber-300 text-xs font-mono mb-2 border border-amber-500/20 shadow">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface-container/80 text-amber-300 text-xs font-mono mb-2 border border-amber-500/20 shadow">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>Despacho Inmediato en Trelew · Moto Lista</span>
             </div>
-            <h1 class="text-3xl sm:text-5xl font-extrabold text-[#171412] tracking-tight leading-tight">
+            <h1 class="text-3xl sm:text-5xl font-extrabold text-ink tracking-tight leading-tight">
               ¿A dónde despachamos la moto?
             </h1>
             <p class="text-sm sm:text-base text-stone-900/80 font-medium mt-1.5 max-w-xl mx-auto leading-relaxed">
@@ -130,7 +130,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
               <!-- MAPA DE TRAYECTO (5 COLS) -->
               <div class="lg:col-span-5 rounded-3xl bg-black/70 border border-white/10 p-4 relative overflow-hidden flex flex-col justify-between min-h-[230px]">
                 <!-- Fondo neutro (costo fijo por destino: sin estado.mapa) -->
-                <div class="absolute inset-0 opacity-60" style="background:radial-gradient(90% 120% at 20% 0%, rgba(24,20,16,0) 0%, rgba(10,8,6,0.9) 100%);background-color:#141210"></div>
+                <div class="absolute inset-0 opacity-60" style="background:radial-gradient(90% 120% at 20% 0%, rgba(24,20,16,0) 0%, rgba(10,8,6,0.9) 100%);background-color:var(--m3-surface-container-low)"></div>
 
                 <div class="relative z-10 flex items-center justify-between">
                   <span class="px-2.5 py-1 rounded-full bg-black/85 backdrop-blur text-[10px] font-mono text-amber-300 border border-white/10 font-bold">
@@ -261,7 +261,7 @@ import { COMPRADOR_STYLES } from './comprador-styles';
         <!-- FOOTER -->
         <footer class="w-full max-w-6xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-900 font-mono font-medium z-20 border-t border-stone-900/10 mt-4">
           <div class="flex items-center gap-2">
-            <span class="font-bold text-[#171412]">Hoy Repuestos</span>
+            <span class="font-bold text-ink">Hoy Repuestos</span>
             <span>·</span>
             <span>Logística Motorizada Trelew &amp; Valle</span>
           </div>

@@ -6,22 +6,39 @@ module.exports = {
     extend: {
       // ── Tema del proyecto (previamente cargado por el CDN de Tailwind) ──
       colors: {
-        primary: '#2997FF',
-        'on-primary': '#2E2E2E',
-        'primary-container': '#003366',
-        'on-primary-container': '#99CCFF',
-        secondary: '#30D158',
-        'on-secondary': '#003311',
-        surface: '#000000',
-        'on-surface': '#F5F5F7',
-        'surface-container': '#0D0D0E',
-        'surface-container-high': '#161617',
-        'surface-container-highest': '#242426',
+        // ── Roles M3 (Material 3) mapeados a la marca ──
+        // Espejo de src/styles.css → :root «Roles M3». Las pantallas usan
+        // estas utilidades (bg-surface-container, text-ink, ring-highlight…)
+        // en lugar de hex sueltos: un valor, un nombre, un rol.
+        primary: '#F59E0B',                    // ámbar marca (--accent-primary)
+        'on-primary': '#171412',
+        'primary-container': '#92400E',
+        'on-primary-container': '#FDE68A',
+        secondary: '#34D399',                  // verde de éxito
+        'on-secondary': '#064E3B',
+        surface: '#121110',                    // base oscura (docks, barras)
+        'surface-dim': '#0C0A09',
+        'on-surface': '#F5F5F4',               // texto principal sobre oscuro
+        'on-surface-variant': '#A8A29E',       // texto secundario sobre oscuro
+        'surface-container-low': '#14110F',
+        'surface-container': '#171412',        // paneles y tarjetas
+        'surface-container-high': '#1F1B18',   // inputs y estados hover
+        'surface-container-highest': '#241F1C',
         outline: '#6E6E73',
-        'outline-variant': '#1D1D1F',
-        success: '#30D158',
-        error: '#FF453A',
-        // Tokens propios del proyecto
+        'outline-variant': '#1D1916',
+        success: '#34D399',
+        error: '#FB7185',
+        ink: '#171412',                        // texto oscuro sobre claro/cálido
+        highlight: '#F5C542',                  // acento y foco sobre oscuro
+        highlightHover: '#FFD35C',
+        emphasis: '#FCD34D',                   // texto y bordes de énfasis sobre oscuro
+        primaryBright: '#FBBF24',              // ámbar brillante: hover del CTA y estados activos
+        highlightDark: '#1C1917',
+        highlightDim: '#E5B842',               // ámbar apagado: hover de botones y bordes suaves
+        surfaceNeutral: '#181818',             // gris neutro (panel móvil del comprador)
+        surfaceDeep: '#100D0B',                // superficie más profunda (panel del taller)
+        textMuted: '#9CA3AF',                  // texto atenuado frío (flujo de cotización)
+        // ── Paleta de marca (fondos cálidos, glass, toasts) ──
         primaryBg: '#E2A774',
         accent1: '#E57D68',
         accent2: '#D96552',
@@ -33,13 +50,8 @@ module.exports = {
         glassDark: 'rgba(18,15,13,0.7)',
         glassLight: 'rgba(255,255,255,0.03)',
         glassLightHover: 'rgba(255,255,255,0.08)',
-        highlight: '#FBBF24',
-        highlightDark: '#1C1917',
-        highlightBorder: '#FCD34D',
         toastBg: 'rgba(22,19,17,0.88)',
         toastBorder: 'rgba(255,255,255,0.18)',
-        modalBg: '#171412',
-        textPrimary: '#171412',
         textLight: '#E7E5E4',
       },
       borderRadius: {

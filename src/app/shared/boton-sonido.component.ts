@@ -44,7 +44,7 @@ export class BotonSonidoComponent {
 
   get clases(): string {
     if (this.variante() === 'claro') return 'border-stone-900/15 bg-white/70 text-stone-700 hover:bg-white';
-    if (this.variante() === 'solido') return 'border-white/15 bg-[#171412] text-amber-300 hover:bg-[#241F1C]';
+    if (this.variante() === 'solido') return 'border-white/15 bg-surface-container text-amber-300 hover:bg-surface-container-highest';
     return 'border-white/20 bg-white/10 text-amber-300 hover:bg-white/20';
   }
 }

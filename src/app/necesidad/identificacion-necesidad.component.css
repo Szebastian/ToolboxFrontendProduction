@@ -7,7 +7,7 @@
   background-color: #C88E62;
   background-image: radial-gradient(ellipse 95% 85% at 50% 25%, #DDA072 0%, #CE8E5E 50%, #BD7C4D 100%);
   background-attachment: fixed;
-  color: #171412;
+  color: var(--m3-ink);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -16,7 +16,7 @@
 }
 
 .camino-user-pill {
-  background: #14110F;
+  background: var(--m3-surface-container-low);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.2);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -24,7 +24,7 @@
 .camino-user-pill:hover { border-color: rgba(251, 191, 36, 0.5); }
 
 .nec-context-pill {
-  background: #14110F;
+  background: var(--m3-surface-container-low);
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
@@ -32,7 +32,7 @@
 
 /* Barra única: texto + foto + buscar */
 .spotlight-bar {
-  background: #171412;
+  background: var(--m3-surface-container);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 28px 65px -15px rgba(70, 32, 16, 0.48), 0 12px 28px rgba(0, 0, 0, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.14);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
@@ -45,7 +45,7 @@
 /* Atajos de síntomas */
 .ident-chip {
   background: rgba(23, 20, 18, 0.12);
-  color: #171412;
+  color: var(--m3-ink);
 }
 .ident-chip:hover {
   background: rgba(23, 20, 18, 0.22);
@@ -53,7 +53,7 @@
 
 /* Tarjetas de sistema del mockup */
 .sys-card {
-  background: #171412;
+  background: var(--m3-surface-container);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 14px 34px -10px rgba(70, 32, 16, 0.35);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
@@ -61,16 +61,16 @@
 .sys-card:hover {
   transform: translateY(-2px);
   border-color: rgba(251, 191, 36, 0.65);
-  background: #1F1B18;
+  background: var(--m3-surface-container-high);
 }
 .sys-card-on {
   border-color: rgba(251, 191, 36, 0.75);
-  background: #1F1B18;
+  background: var(--m3-surface-container-high);
   box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.16), 0 14px 34px -10px rgba(70, 32, 16, 0.35);
 }
 
 .jobs-monolith {
-  background: linear-gradient(180deg, #1F1B18 0%, #120F0D 100%);
+  background: linear-gradient(180deg, var(--m3-surface-container-high) 0%, var(--m3-surface-container-low) 100%);
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.7), inset 0 1px 1.5px rgba(255, 255, 255, 0.25);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -94,8 +94,8 @@
 }
 .ident-btn-ghost:hover { background: rgba(52, 211, 153, 0.15); color: #6EE7B7; }
 
-.ident-btn-primary { background: #FBBF24; }
-.ident-btn-primary:hover { background: #FCD34D; }
+.ident-btn-primary { background: var(--m3-primary-bright); }
+.ident-btn-primary:hover { background: var(--m3-emphasis); }
 
 .ident-photo-pill {
   background: rgba(52, 211, 153, 0.1);

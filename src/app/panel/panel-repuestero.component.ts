@@ -23,7 +23,7 @@ import { DeteccionSolicitudes } from '../core/deteccion-solicitudes';
 import { BotonSonidoComponent } from '../shared/boton-sonido.component';
 import { DockRepuesteroComponent } from '../shared/dock-repuestero.component';
 import { ArticuloInventario, ArticuloInventarioInput, InventarioTiendaService } from '../../application/services/inventario-tienda.service';
-import { firstValueFrom, forkJoin, map, timeout } from 'rxjs';
+import { firstValueFrom, forkJoin, map, retry, timeout } from 'rxjs';
 
 type TabId = 'cotizar' | 'stock' | 'retirados' | 'retiros' | 'historial' | 'liquidaciones';
 type FiltroCola = 'todas' | 'urgentes' | 'con_foto' | 'con_oem';
@@ -38,11 +38,11 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
       display: block;
       width: 100%;
       min-height: 100vh;
-      background-color: var(--bg-canvas-warm, #A67652);
+      background-color: var(--bg-canvas-warm, var(--bg-canvas-warm));
       background-image:
         radial-gradient(ellipse 95% 85% at 50% 18%, #E1A679 0%, #CE8E5E 52%, #B87647 100%);
       background-attachment: fixed;
-      color: var(--text-on-warm, #171412);
+      color: var(--text-on-warm, var(--m3-ink));
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
       -webkit-font-smoothing: antialiased;
       /* clip en vez de hidden: recorta el desborde horizontal SIN crear un
@@ -50,7 +50,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
       overflow-x: clip;
     }
     .counter-card {
-      background: var(--surface-card, #171412);
+      background: var(--surface-card, var(--m3-surface-container));
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow:
         0 24px 60px -15px rgba(92, 45, 25, 0.38),
@@ -82,18 +82,18 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
       animation: tfvOut 0.2s ease-in forwards;
     }
     button:focus-visible {
-      outline: 2px solid #F5C342;
+      outline: 2px solid var(--m3-highlight);
       outline-offset: 2px;
     }
   `],
   template: `
-  <div class="min-h-screen w-full flex text-[#171412]">
+  <div class="min-h-screen w-full flex text-ink">
   <!-- SIDEBAR DEL MOSTRADOR -->
-  <aside class="hidden md:flex md:sticky md:top-0 md:h-screen md:w-[272px] shrink-0 bg-[#151311]/95 backdrop-blur-2xl border-r border-white/10 flex-col justify-between gap-3 overflow-y-auto overscroll-contain p-4 text-stone-100">
+  <aside class="hidden md:flex md:sticky md:top-0 md:h-screen md:w-[272px] shrink-0 bg-surface-container-low/95 backdrop-blur-2xl border-r border-white/10 flex-col justify-between gap-3 overflow-y-auto overscroll-contain p-4 text-stone-100">
     <div class="space-y-3 lg:space-y-4">
       <!-- BRAND -->
       <div class="flex items-center gap-3 min-h-10 px-1 group">
-        <div class="w-11 h-11 rounded-xl bg-[#1F1B18] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+        <div class="w-11 h-11 rounded-xl bg-surface-container-high p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
           <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
         </div>
         <div class="min-w-0">
@@ -102,7 +102,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
         </div>
       </div>
 
-        <div class="rounded-xl bg-[#1D1916] border border-white/10 px-3 py-2.5 flex items-center justify-between gap-2">
+        <div class="rounded-xl bg-surface-container-high border border-white/10 px-3 py-2.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="online() ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)]' : 'bg-amber-400'"></span>
             <span class="text-[13px] font-semibold text-white truncate">{{ online() ? 'En línea' : 'Pausado' }}</span>
@@ -116,42 +116,42 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
         <!-- NAVEGACIÓN: módulos disponibles del panel -->
       <nav class="space-y-1 text-[13px] font-medium" aria-label="Secciones del mostrador">
         <button type="button" (click)="tab.set('cotizar')" [attr.aria-current]="tab() === 'cotizar' ? 'page' : null"
-          [class]="tab() === 'cotizar' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          [class]="tab() === 'cotizar' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-ink font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
           <span class="flex items-center gap-2.5 min-w-0">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
             <span class="truncate">Mostrador</span>
           </span>
-          <span [class]="tab() === 'cotizar' ? 'min-w-5 h-5 px-1.5 rounded-full bg-[#171412]/15 text-[#171412] text-[11px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-mono font-bold flex items-center justify-center'">
+          <span [class]="tab() === 'cotizar' ? 'min-w-5 h-5 px-1.5 rounded-full bg-surface-container/15 text-ink text-[11px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-mono font-bold flex items-center justify-center'">
             {{ pendientes().length }}
           </span>
         </button>
 
         @if (stockHabilitado()) {
         <button type="button" (click)="tab.set('stock')" [attr.aria-current]="tab() === 'stock' ? 'page' : null"
-          [class]="tab() === 'stock' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          [class]="tab() === 'stock' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-ink font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
           <span class="flex items-center gap-2.5 min-w-0">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-9 5-9-5V8l9-5 9 5v8Z"></path><path d="m3.3 7 8.7 5 8.7-5M12 22V12"></path></svg>
             <span class="truncate">Mi Stock</span>
           </span>
-          <span [class]="tab() === 'stock' ? 'min-w-5 h-5 px-1.5 rounded-full bg-[#171412]/15 text-[#171412] text-[10px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-white/10 text-stone-200 text-[10px] font-mono font-bold flex items-center justify-center'">
+          <span [class]="tab() === 'stock' ? 'min-w-5 h-5 px-1.5 rounded-full bg-surface-container/15 text-ink text-[10px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-white/10 text-stone-200 text-[10px] font-mono font-bold flex items-center justify-center'">
             {{ stockActivos() }}
           </span>
         </button>
         }
 
         <button type="button" (click)="tab.set('historial')" [attr.aria-current]="tab() === 'historial' ? 'page' : null"
-          [class]="tab() === 'historial' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          [class]="tab() === 'historial' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-ink font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
           <span class="flex items-center gap-2.5 min-w-0">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
             <span class="truncate">Seguimiento</span>
           </span>
-          <span [class]="tab() === 'historial' ? 'min-w-5 h-5 px-1.5 rounded-full bg-[#171412]/15 text-[#171412] text-[11px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-white/10 text-stone-200 text-[11px] font-mono font-bold flex items-center justify-center'">
+          <span [class]="tab() === 'historial' ? 'min-w-5 h-5 px-1.5 rounded-full bg-surface-container/15 text-ink text-[11px] font-mono font-extrabold flex items-center justify-center' : 'min-w-5 h-5 px-1.5 rounded-full bg-white/10 text-stone-200 text-[11px] font-mono font-bold flex items-center justify-center'">
             {{ misCotizaciones().length }}
           </span>
         </button>
 
         <button type="button" (click)="tab.set('liquidaciones')" [attr.aria-current]="tab() === 'liquidaciones' ? 'page' : null"
-          [class]="tab() === 'liquidaciones' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-[#171412] font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
+          [class]="tab() === 'liquidaciones' ? 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl bg-amber-400 text-ink font-extrabold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between min-h-11 px-3.5 py-2 rounded-xl text-stone-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer'">
           <span class="flex items-center gap-2.5 min-w-0">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>
             <span class="truncate">Caja y Liquidaciones</span>
@@ -212,7 +212,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
     <!-- PERFIL DEL VENDEDOR -->
     <div class="space-y-1.5">
       <div class="flex items-center gap-3 px-2 pt-2 border-t border-white/[0.08]">
-        <div class="w-8 h-8 rounded-full bg-amber-400 text-[#171412] font-bold text-xs flex items-center justify-center shrink-0">{{ inicialesTienda() }}</div>
+        <div class="w-8 h-8 rounded-full bg-amber-400 text-ink font-bold text-xs flex items-center justify-center shrink-0">{{ inicialesTienda() }}</div>
         <div class="min-w-0 flex-1">
           <div class="text-xs font-bold text-white truncate">{{ nombreVendedor() }}</div>
           <div class="text-[11px] text-stone-400 truncate">{{ direccionMostrador() }}</div>
@@ -249,22 +249,22 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
           <!-- Identidad del mostrador separada de sus acciones para evitar una cabecera apretada. -->
           <div class="sm:hidden">
-            <p class="text-xs font-bold uppercase tracking-wider text-[#171412]/75 truncate">
+            <p class="text-xs font-bold uppercase tracking-wider text-ink/75 truncate">
               Mostrador @if (ciudadTienda()) { · {{ ciudadTienda() }} }
             </p>
           </div>
 
           <!-- Nombre completo del comercio (sin truncar en móvil) -->
           <div class="min-w-0 flex-1">
-            <p class="hidden sm:block text-[11px] font-bold uppercase tracking-wider text-[#171412]/70">
+            <p class="hidden sm:block text-[11px] font-bold uppercase tracking-wider text-ink/70">
               Mostrador en vivo @if (ciudadTienda()) { · {{ ciudadTienda() }} }
             </p>
-            <h1 class="text-[21px] sm:text-3xl font-extrabold tracking-[-0.04em] sm:tracking-tight text-[#171412] leading-tight sm:truncate">{{ nombreTienda() }}</h1>
+            <h1 class="text-[21px] sm:text-3xl font-extrabold tracking-[-0.04em] sm:tracking-tight text-ink leading-tight sm:truncate">{{ nombreTienda() }}</h1>
           </div>
 
           <!-- ALERTA EN VIVO DEL CADETE: solo con tramos reales en ruta -->
           @if (cadeteEnCamino().length) {
-            <div class="shrink-0 max-w-full px-4 py-2.5 rounded-2xl bg-[#171412] border border-emerald-400/45 text-white shadow-lg flex items-center gap-3.5">
+            <div class="shrink-0 max-w-full px-4 py-2.5 rounded-2xl bg-surface-container border border-emerald-400/45 text-white shadow-lg flex items-center gap-3.5">
               <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
               </div>
@@ -284,7 +284,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
           <!-- Próximo retiro en desktop -->
           <div class="hidden sm:flex items-center gap-2 shrink-0">
             <button type="button" (click)="tab.set('retiros')"
-              class="shrink-0 min-h-[44px] px-4 py-2 rounded-2xl bg-[#171412] hover:bg-[#241F1C] shadow-sm flex items-center gap-3 cursor-pointer transition">
+              class="shrink-0 min-h-[44px] px-4 py-2 rounded-2xl bg-surface-container hover:bg-surface-container-highest shadow-sm flex items-center gap-3 cursor-pointer transition">
               <span class="text-left">
                 <span class="block text-[11px] font-bold uppercase tracking-wider text-stone-400">Próximo retiro</span>
                 <span class="block text-[28px] font-black leading-none text-amber-300 font-mono">{{ horaProximoRetiro() }}</span>
@@ -293,19 +293,19 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
             </button>
           </div>
         </div>
-        <p class="hidden sm:block text-xs text-[#171412]/80 font-medium">En 2 pasos: el precio y la foto real. Siempre en mostrador.</p>
+        <p class="hidden sm:block text-xs text-ink/80 font-medium">En 2 pasos: el precio y la foto real. Siempre en mostrador.</p>
       </header>
 
       <section class="hidden lg:grid lg:grid-cols-[minmax(220px,0.85fr)_minmax(430px,1.4fr)] gap-5 items-end" aria-label="Resumen del mostrador">
         <div class="min-w-0 pb-1">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#151311]/15 border border-[#151311]/15 text-xs font-bold uppercase tracking-[0.08em] text-[#151311]">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low/15 border border-surface-container-low/15 text-xs font-bold uppercase tracking-[0.08em] text-ink">
             <span class="w-1.5 h-1.5 rounded-full" [class]="online() ? 'bg-emerald-700' : 'bg-amber-700'"></span>
             Mostrador en vivo @if (ciudadTienda()) { · {{ ciudadTienda() }} }
           </div>
-          <h1 class="text-3xl xl:text-4xl font-extrabold tracking-tight text-[#151311] leading-[1.08] mt-2">{{ nombreTienda() }}</h1>
-          <p class="text-sm xl:text-base font-medium text-[#151311]/85 mt-2">En 2 pasos: el precio y la foto real. Siempre en mostrador.</p>
+          <h1 class="text-3xl xl:text-4xl font-extrabold tracking-tight text-ink leading-[1.08] mt-2">{{ nombreTienda() }}</h1>
+          <p class="text-sm xl:text-base font-medium text-ink/85 mt-2">En 2 pasos: el precio y la foto real. Siempre en mostrador.</p>
           @if (cadeteEnCamino().length) {
-            <div class="mt-3 px-3 py-2 rounded-xl bg-[#151311] border border-emerald-400/45 text-white flex items-center gap-2.5">
+            <div class="mt-3 px-3 py-2 rounded-xl bg-surface-container-low border border-emerald-400/45 text-white flex items-center gap-2.5">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
               <div class="min-w-0">
                 <div class="text-[11px] font-extrabold text-emerald-300">Cadete en camino · {{ cadeteEnCamino()[0].fase }}</div>
@@ -318,7 +318,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
         <div class="space-y-2.5 min-w-0">
           <div class="flex justify-end">
             <button type="button" (click)="tab.set('retiros')"
-              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#151311] text-stone-100 hover:bg-[#1D1916] text-[11px] font-semibold shadow-sm cursor-pointer transition">
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-stone-100 hover:bg-surface-container-high text-[11px] font-semibold shadow-sm cursor-pointer transition">
               <span class="w-2 h-2 rounded-full bg-amber-400"></span>
               <span>PRÓXIMO RETIRO</span>
               <span class="font-mono font-bold text-amber-300">{{ horaProximoRetiro() }}</span>
@@ -326,18 +326,18 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
             </button>
           </div>
           <div class="grid grid-cols-3 gap-2.5">
-            <div class="rounded-2xl bg-[#151311] border border-white/10 px-3.5 py-3 shadow-md">
+            <div class="rounded-2xl bg-surface-container-low border border-white/10 px-3.5 py-3 shadow-md">
               <div class="text-[10px] font-bold uppercase tracking-[0.08em] text-stone-400">Pendientes hoy</div>
               <div class="text-2xl font-extrabold text-white font-mono mt-0.5 tabular-nums">{{ pendientes().length }}</div>
               <div class="text-[11px] text-stone-300 mt-0.5">En espera</div>
             </div>
-            <div class="rounded-2xl bg-[#151311] border border-white/10 px-3.5 py-3 shadow-md">
+            <div class="rounded-2xl bg-surface-container-low border border-white/10 px-3.5 py-3 shadow-md">
               <div class="text-[10px] font-bold uppercase tracking-[0.08em] text-stone-400">Efectividad</div>
               <div class="text-2xl font-extrabold text-amber-300 font-mono mt-0.5 tabular-nums">{{ efectividad().pct }}%</div>
               <div class="text-[11px] text-stone-300 mt-0.5">{{ efectividad().ganadas }} de {{ efectividad().total }} cotizadas</div>
             </div>
             <button type="button" (click)="tab.set('liquidaciones')"
-              class="text-left rounded-2xl bg-[#151311] hover:bg-[#1D1916] border border-white/10 px-3.5 py-3 shadow-md cursor-pointer transition">
+              class="text-left rounded-2xl bg-surface-container-low hover:bg-surface-container-high border border-white/10 px-3.5 py-3 shadow-md cursor-pointer transition">
               <div class="text-[10px] font-bold uppercase tracking-[0.08em] text-stone-400">A cobrar (CBU)</div>
               <div class="text-xl xl:text-2xl font-extrabold text-emerald-300 font-mono mt-0.5 tabular-nums">$ {{ netoLiquidar().toLocaleString('es-AR') }}</div>
               <div class="text-[11px] text-stone-300 mt-0.5">Liquidación programada</div>
@@ -389,15 +389,15 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
         <div class="space-y-5">
 
           <!-- SUB-PESTAÑAS (solo móvil): separa lo nuevo de lo ya enviado y resetea el scroll -->
-          <div class="lg:hidden flex items-center gap-1 p-1 rounded-xl bg-[#171412]">
+          <div class="lg:hidden flex items-center gap-1 p-1 rounded-xl bg-surface-container">
             <button type="button" (click)="irANuevas()"
               [attr.aria-pressed]="subTabCotiza() === 'nuevas'"
-              [class]="subTabCotiza() === 'nuevas' ? 'flex-1 min-h-[44px] rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[44px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
+              [class]="subTabCotiza() === 'nuevas' ? 'flex-1 min-h-[44px] rounded-xl bg-amber-400 text-ink text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[44px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
               Nuevas ({{ pendientes().length }})
             </button>
             <button type="button" (click)="irAEspera()"
               [attr.aria-pressed]="subTabCotiza() === 'espera'"
-              [class]="subTabCotiza() === 'espera' ? 'flex-1 min-h-[44px] rounded-xl bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[44px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
+              [class]="subTabCotiza() === 'espera' ? 'flex-1 min-h-[44px] rounded-xl bg-amber-400 text-ink text-xs font-extrabold cursor-pointer transition' : 'flex-1 min-h-[44px] rounded-xl text-stone-200 text-xs font-bold cursor-pointer transition'">
               En espera ({{ misCotizaciones().length }})
             </button>
           </div>
@@ -409,37 +409,37 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
               (scroll)="chipsAlFinal.set(chipsRow.scrollWidth - chipsRow.clientWidth - chipsRow.scrollLeft < 4)">
               <button type="button" (click)="filtro.set('todas')"
                 [attr.aria-pressed]="filtro() === 'todas'"
-                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'todas' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'todas' ? 'bg-surface-container text-amber-300 font-bold shadow-sm' : 'bg-surface-container/80 hover:bg-surface-container text-white font-semibold')">
                 Todas ({{ pendientes().length }})
               </button>
               <button type="button" (click)="filtro.set('urgentes')"
                 [attr.aria-pressed]="filtro() === 'urgentes'"
-                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'urgentes' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-rose-300 font-semibold')">
+                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'urgentes' ? 'bg-surface-container text-amber-300 font-bold shadow-sm' : 'bg-surface-container/80 hover:bg-surface-container text-rose-300 font-semibold')">
                 Urgentes ({{ pendUrgentes() }})
               </button>
               <button type="button" (click)="filtro.set('con_foto')"
                 [attr.aria-pressed]="filtro() === 'con_foto'"
-                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_foto' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_foto' ? 'bg-surface-container text-amber-300 font-bold shadow-sm' : 'bg-surface-container/80 hover:bg-surface-container text-white font-semibold')">
                 <span class="sm:hidden">Con foto ({{ pendConFoto() }})</span><span class="hidden sm:inline">Con foto de muestra ({{ pendConFoto() }})</span>
               </button>
               <button type="button" (click)="filtro.set('con_oem')"
                 [attr.aria-pressed]="filtro() === 'con_oem'"
-                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_oem' ? 'bg-[#171412] text-amber-300 font-bold shadow-sm' : 'bg-[#171412]/80 hover:bg-[#171412] text-white font-semibold')">
+                [class]="'shrink-0 min-h-10 sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs cursor-pointer transition whitespace-nowrap ' + (filtro() === 'con_oem' ? 'bg-surface-container text-amber-300 font-bold shadow-sm' : 'bg-surface-container/80 hover:bg-surface-container text-white font-semibold')">
                 <span class="sm:hidden">Con OEM ({{ pendConOem() }})</span><span class="hidden sm:inline">Con código OEM ({{ pendConOem() }})</span>
               </button>
             </div>
 
             <div class="flex items-center justify-between gap-2 w-full lg:w-auto">
               <!-- Cola / Uno a la vez -->
-              <div class="inline-flex max-[359px]:hidden p-1 rounded-full bg-[#171412]/90 border border-white/10 text-xs" role="group" aria-label="Modo de la cola">
+              <div class="inline-flex max-[359px]:hidden p-1 rounded-full bg-surface-container/90 border border-white/10 text-xs" role="group" aria-label="Modo de la cola">
                 <button type="button" (click)="modoUnoAVez.set(false)"
                   [attr.aria-pressed]="!modoUnoAVez()"
-                  [class]="!modoUnoAVez() ? 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full bg-amber-400 text-[#171412] font-extrabold cursor-pointer transition' : 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full text-stone-300 hover:text-white font-bold cursor-pointer transition'">
+                  [class]="!modoUnoAVez() ? 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full bg-amber-400 text-ink font-extrabold cursor-pointer transition' : 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full text-stone-300 hover:text-white font-bold cursor-pointer transition'">
                   Cola
                 </button>
                 <button type="button" (click)="modoUnoAVez.set(true)"
                   [attr.aria-pressed]="modoUnoAVez()"
-                  [class]="modoUnoAVez() ? 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full bg-amber-400 text-[#171412] font-extrabold cursor-pointer transition' : 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full text-stone-300 hover:text-white font-bold cursor-pointer transition'">
+                  [class]="modoUnoAVez() ? 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full bg-amber-400 text-ink font-extrabold cursor-pointer transition' : 'min-h-10 sm:min-h-[44px] px-4 py-2 rounded-full text-stone-300 hover:text-white font-bold cursor-pointer transition'">
                   Uno a la vez
                 </button>
               </div>
@@ -506,7 +506,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                           </span>
                         </div>
                         @if (tecnicoTarjeta(s)) {
-                          <div class="text-xs text-[#E5E5E5]/85 truncate mt-1">{{ tecnicoTarjeta(s) }}</div>
+                          <div class="text-xs text-stone-200/85 truncate mt-1">{{ tecnicoTarjeta(s) }}</div>
                         }
                         <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
                           @if (oemDe(s)) {
@@ -664,7 +664,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                       <input [(ngModel)]="preguntaRapida" type="text" placeholder="Ej: ¿Lleva vástago fino o grueso? (sin teléfonos ni direcciones)"
                         class="flex-1 min-h-[44px] bg-transparent text-xs text-white placeholder-stone-400 focus:outline-none px-2" />
                       <button type="button" (click)="enviarPregunta()" [disabled]="!preguntaRapida.trim()"
-                        class="min-h-11 px-4 rounded-full bg-amber-400 disabled:opacity-40 text-[#171412] text-xs font-bold cursor-pointer">
+                        class="min-h-11 px-4 rounded-full bg-amber-400 disabled:opacity-40 text-ink text-xs font-bold cursor-pointer">
                         Enviar
                       </button>
                     </div>
@@ -722,7 +722,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                   </div>
 
                   <button type="button" (click)="siguientePaso()" [disabled]="!pasoListo()"
-                    class="lg:hidden w-full min-h-12 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed text-[#171412] text-sm font-extrabold cursor-pointer transition">
+                    class="lg:hidden w-full min-h-12 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed text-ink text-sm font-extrabold cursor-pointer transition">
                     {{ monto && monto > 0 ? 'Siguiente: foto →' : 'Falta el precio' }}
                   </button>
                 </div>
@@ -760,10 +760,10 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                           @if (fotoRemotaUrls().length > 0) {
                             @for (url of fotoRemotaUrls(); track url) {
                               <button type="button" (click)="abrirVisor([url], 0)"
-                        class="relative inline-block w-14 h-14 rounded-xl overflow-hidden border-2 border-[#171412] shrink-0 cursor-zoom-in"
+                        class="relative inline-block w-14 h-14 rounded-xl overflow-hidden border-2 border-surface-container shrink-0 cursor-zoom-in"
                                 [attr.aria-label]="'Agrandar la foto enviada desde el celular'">
                                 <img [src]="url" alt="Foto remota" class="w-full h-full object-cover" />
-                                <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border border-[#171412] flex items-center justify-center shadow-lg">
+                                <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border border-surface-container flex items-center justify-center shadow-lg">
                                   <svg class="w-2 h-2 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                                 </span>
                               </button>
@@ -828,7 +828,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                           <label class="text-[10px] font-bold uppercase text-stone-400">Vigencia (TTL)</label>
-                          <select [(ngModel)]="ttlHoras" class="w-full mt-1 h-11 px-2.5 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white focus:outline-none">
+                          <select [(ngModel)]="ttlHoras" class="w-full mt-1 h-11 px-2.5 rounded-xl bg-surface-container-high border border-white/15 text-xs text-white focus:outline-none">
                             <option [ngValue]="12">12 horas</option>
                             <option [ngValue]="24">24 horas</option>
                             <option [ngValue]="48">48 horas</option>
@@ -836,7 +836,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                         </div>
                         <div>
                           <label class="text-[10px] font-bold uppercase text-stone-400">Condición</label>
-                          <select [(ngModel)]="condicion" class="w-full mt-1 h-11 px-2.5 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white focus:outline-none">
+                          <select [(ngModel)]="condicion" class="w-full mt-1 h-11 px-2.5 rounded-xl bg-surface-container-high border border-white/15 text-xs text-white focus:outline-none">
                             <option value="nuevo">Nuevo</option>
                             <option value="reacondicionado">Recambio / Reparado</option>
                             <option value="usado">Usado</option>
@@ -844,7 +844,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                         </div>
                         <div>
                           <label class="text-[10px] font-bold uppercase text-stone-400">Tipo de bulto</label>
-                          <select [(ngModel)]="bulto" class="w-full mt-1 h-11 px-2.5 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white focus:outline-none">
+                          <select [(ngModel)]="bulto" class="w-full mt-1 h-11 px-2.5 rounded-xl bg-surface-container-high border border-white/15 text-xs text-white focus:outline-none">
                             <option value="standard">Estándar (arancel normal)</option>
                             <option value="oversized">Grande / Pesado</option>
                           </select>
@@ -853,12 +853,12 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                       @if (bulto === 'oversized') {
                         <div>
                           <label class="text-[10px] font-bold uppercase text-amber-300">Recargo por volumen/peso (ARS)</label>
-                          <input [(ngModel)]="recargoBulto" type="number" min="0" placeholder="4500" class="w-full mt-1 h-11 px-3 rounded-xl bg-[#1F1B18] border border-amber-400/40 text-xs text-white focus:outline-none" />
+                          <input [(ngModel)]="recargoBulto" type="number" min="0" placeholder="4500" class="w-full mt-1 h-11 px-3 rounded-xl bg-surface-container-high border border-amber-400/40 text-xs text-white focus:outline-none" />
                         </div>
                       }
                       <div>
                         <label class="text-[10px] font-bold uppercase text-stone-400">Nota para el cliente (sin teléfonos ni direcciones)</label>
-                        <input [(ngModel)]="notas" type="text" placeholder="Ej: En caja sellada, listo para tanda 10:30" class="w-full mt-1 h-11 px-3 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white placeholder-stone-500 focus:outline-none" />
+                        <input [(ngModel)]="notas" type="text" placeholder="Ej: En caja sellada, listo para tanda 10:30" class="w-full mt-1 h-11 px-3 rounded-xl bg-surface-container-high border border-white/15 text-xs text-white placeholder-stone-500 focus:outline-none" />
                       </div>
                     </div>
                   }
@@ -890,7 +890,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                         }
                         {{ etiquetaBotonCotiza() }}
                         @if (!recienEnviada() && stockConfirmado() && monto && (fotoArchivos().length > 0 || fotoRemotaUrls().length > 0)) {
-                          <span class="px-2 py-0.5 rounded-md bg-[#171412]/15 font-mono text-xs">Enter ↵</span>
+                          <span class="px-2 py-0.5 rounded-md bg-surface-container/15 font-mono text-xs">Enter ↵</span>
                         }
                       </span>
                     }
@@ -898,8 +898,8 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                   @if (enviando()) {
                     <p class="text-[11px] text-stone-400 text-center">
                       {{ faseEnvio() === 'foto'
-                        ? 'Subiendo la foto a la nube… la primera vez puede tardar hasta 30 s.'
-                        : 'Enviando la cotización al cliente…' }}
+                        ? ('Subiendo la foto… ' + segundosEnvio() + ' s · la primera vez puede tardar hasta 30 s.')
+                        : ('Enviando la cotización al cliente… ' + segundosEnvio() + ' s') }}
                     </p>
                   } @else if (recienEnviada()) {
                     <p class="text-[11px] text-emerald-300 text-center">Ya está en "Mis cotizaciones" · en 2 s volvés a la lista de pendientes.</p>
@@ -935,7 +935,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                 <h2 class="text-sm font-bold text-white">Retiros confirmados · Listos para embalar</h2>
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-mono text-[11px] font-bold">Pago confirmado</span>
                 <!-- La aclaración se dice UNA sola vez, con buen contraste para luz exterior -->
-                <p class="w-full text-[11px] text-[#E5E5E5] mt-0.5">Esperando pago: se prepara cuando se acredite el pago.</p>
+                <p class="w-full text-[11px] text-stone-200 mt-0.5">Esperando pago: se prepara cuando se acredite el pago.</p>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
                 <button type="button" (click)="tab.set('historial')"
@@ -944,15 +944,15 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                 </button>
                 <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px]">
                   <button type="button" (click)="filtroEstadoCotiza.set('todas')"
-                    [class]="filtroEstadoCotiza() === 'todas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                    [class]="filtroEstadoCotiza() === 'todas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-ink font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                     Todos ({{ misCotizaciones().length }})
                   </button>
                   <button type="button" (click)="filtroEstadoCotiza.set('ACCEPTED')"
-                    [class]="filtroEstadoCotiza() === 'ACCEPTED' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-emerald-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                    [class]="filtroEstadoCotiza() === 'ACCEPTED' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-emerald-400 text-ink font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                     Listos para retirar
                   </button>
                   <button type="button" (click)="filtroEstadoCotiza.set('SUBMITTED')"
-                    [class]="filtroEstadoCotiza() === 'SUBMITTED' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                    [class]="filtroEstadoCotiza() === 'SUBMITTED' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-ink font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                     Esperando pago
                   </button>
                 </div>
@@ -983,7 +983,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                         <span class="min-h-[44px] px-4 inline-flex items-center rounded-full bg-emerald-400/20 text-emerald-300 text-[11px] font-bold shrink-0">Listo ✓</span>
                       } @else {
                         <button type="button" (click)="confirmarPrep(c)"
-                          class="min-h-[44px] px-4 rounded-full bg-emerald-400 text-[#171412] text-[11px] font-extrabold shrink-0 cursor-pointer transition hover:bg-emerald-300">
+                          class="min-h-[44px] px-4 rounded-full bg-emerald-400 text-ink text-[11px] font-extrabold shrink-0 cursor-pointer transition hover:bg-emerald-300">
                           Marcar listo
                         </button>
                       }
@@ -1024,7 +1024,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                               <span class="px-3 py-1 inline-flex items-center rounded-full bg-emerald-400/20 text-emerald-300 text-[11px] font-bold">Listo ✓</span>
                             } @else {
                               <button type="button" (click)="confirmarPrep(c)"
-                                class="min-h-[44px] px-4 rounded-full bg-emerald-400 text-[#171412] text-[11px] font-extrabold cursor-pointer transition hover:bg-emerald-300">
+                                class="min-h-[44px] px-4 rounded-full bg-emerald-400 text-ink text-[11px] font-extrabold cursor-pointer transition hover:bg-emerald-300">
                                 Marcar listo
                               </button>
                             }
@@ -1050,11 +1050,11 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
         <section class="max-w-5xl mx-auto w-full space-y-5 sm:space-y-6" aria-labelledby="stock-heading">
           <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div class="min-w-0">
-              <p class="text-xs font-semibold text-[#171412]/75 truncate">{{ nombreTienda() }}</p>
-              <h1 id="stock-heading" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#171412] mt-1">Mi Stock</h1>
-              <p class="text-sm text-[#171412]/80 mt-1">Administrá los repuestos, precios y cantidades de tu mostrador.</p>
+              <p class="text-xs font-semibold text-ink/75 truncate">{{ nombreTienda() }}</p>
+              <h1 id="stock-heading" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink mt-1">Mi Stock</h1>
+              <p class="text-sm text-ink/80 mt-1">Administrá los repuestos, precios y cantidades de tu mostrador.</p>
             </div>
-            <div class="flex items-center justify-between sm:justify-end gap-3 px-4 py-3 rounded-2xl bg-[#151311] border border-white/10 text-stone-100">
+            <div class="flex items-center justify-between sm:justify-end gap-3 px-4 py-3 rounded-2xl bg-surface-container-low border border-white/10 text-stone-100">
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Repuestos activos</div>
                 <div class="text-xl font-extrabold font-mono text-white">{{ stockActivos() }} <span class="text-xs font-medium text-stone-400">de {{ stockItems().length }}</span></div>
@@ -1065,7 +1065,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
             </div>
           </header>
 
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[#171412] border border-white/10 text-stone-100">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container border border-white/10 text-stone-100">
             <div class="min-w-0">
               <div class="text-sm font-bold text-white">Guardar cotizaciones en Mi Stock</div>
               <p class="text-xs text-stone-400 mt-1">Al enviar una cotización de un solo repuesto, guarda su precio y foto en tu inventario.</p>
@@ -1082,7 +1082,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
             <div class="px-4 py-3 rounded-xl bg-rose-950/85 border border-rose-300/30 text-rose-100 text-sm" role="alert">{{ stockError() }}</div>
           }
           @if (stockAviso()) {
-            <div class="px-4 py-3 rounded-xl bg-[#171412] border border-amber-300/30 text-amber-100 text-sm" role="status">{{ stockAviso() }}</div>
+            <div class="px-4 py-3 rounded-xl bg-surface-container border border-amber-300/30 text-amber-100 text-sm" role="status">{{ stockAviso() }}</div>
           }
 
           <div class="flex flex-col sm:flex-row gap-2.5">
@@ -1090,26 +1090,26 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
               <span class="sr-only">Buscar en Mi Stock</span>
               <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
               <input type="search" [(ngModel)]="stockBusqueda" name="stockBusqueda" placeholder="Buscar repuesto, marca o código"
-                class="w-full min-h-11 pl-10 pr-3 rounded-xl bg-[#171412] border border-white/10 text-sm text-white placeholder:text-stone-500 focus:border-amber-300 focus:outline-none" />
+                class="w-full min-h-11 pl-10 pr-3 rounded-xl bg-surface-container border border-white/10 text-sm text-white placeholder:text-stone-500 focus:border-amber-300 focus:outline-none" />
             </label>
             <div class="flex gap-2">
               <button type="button" (click)="descargarStockCsv()"
-                class="flex-1 sm:flex-none min-h-11 px-3 rounded-xl bg-[#171412] border border-white/10 text-stone-200 text-xs font-bold hover:bg-white/10 cursor-pointer">
+                class="flex-1 sm:flex-none min-h-11 px-3 rounded-xl bg-surface-container border border-white/10 text-stone-200 text-xs font-bold hover:bg-white/10 cursor-pointer">
                 Exportar CSV
               </button>
-              <label class="flex-1 sm:flex-none min-h-11 px-3 rounded-xl bg-[#171412] border border-white/10 text-stone-200 text-xs font-bold hover:bg-white/10 inline-flex items-center justify-center cursor-pointer">
+              <label class="flex-1 sm:flex-none min-h-11 px-3 rounded-xl bg-surface-container border border-white/10 text-stone-200 text-xs font-bold hover:bg-white/10 inline-flex items-center justify-center cursor-pointer">
                 Importar CSV
                 <input type="file" accept=".csv,text/csv" class="sr-only" (change)="importarStockCsv($event)" />
               </label>
               <button type="button" (click)="abrirFormularioStock()"
-                class="flex-1 sm:flex-none min-h-11 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#171412] text-xs font-extrabold cursor-pointer whitespace-nowrap">
+                class="flex-1 sm:flex-none min-h-11 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-ink text-xs font-extrabold cursor-pointer whitespace-nowrap">
                 + Cargar repuesto
               </button>
             </div>
           </div>
 
           @if (stockFormularioAbierto()) {
-            <form (ngSubmit)="guardarArticuloStock()" class="p-4 sm:p-5 rounded-2xl bg-[#171412] border border-amber-300/25 space-y-4 text-stone-100">
+            <form (ngSubmit)="guardarArticuloStock()" class="p-4 sm:p-5 rounded-2xl bg-surface-container border border-amber-300/25 space-y-4 text-stone-100">
               <div class="flex items-center justify-between gap-3">
                 <h2 class="text-base font-extrabold text-white">{{ stockEditandoId() ? 'Editar repuesto' : 'Cargar repuesto' }}</h2>
                 <button type="button" (click)="cerrarFormularioStock()" class="w-9 h-9 rounded-full bg-white/[0.06] text-stone-300 hover:bg-white/[0.12] cursor-pointer" aria-label="Cerrar formulario">✕</button>
@@ -1142,7 +1142,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
               </div>
               <div class="flex flex-wrap gap-2">
                 <button type="submit" [disabled]="stockGuardando()"
-                  class="min-h-11 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-[#171412] text-sm font-extrabold cursor-pointer">
+                  class="min-h-11 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-ink text-sm font-extrabold cursor-pointer">
                   {{ stockGuardando() ? 'Guardando…' : (stockEditandoId() ? 'Guardar cambios' : 'Agregar a Mi Stock') }}
                 </button>
                 <button type="button" (click)="cerrarFormularioStock()" class="min-h-11 px-4 rounded-xl bg-white/[0.06] text-stone-300 text-sm font-semibold cursor-pointer">Cancelar</button>
@@ -1153,29 +1153,29 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
           <nav class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" aria-label="Filtrar inventario">
             @for (f of filtrosStock; track f.id) {
               <button type="button" (click)="stockFiltro.set(f.id)" [attr.aria-pressed]="stockFiltro() === f.id"
-                [class]="stockFiltro() === f.id ? 'shrink-0 min-h-10 px-3.5 rounded-full bg-[#171412] text-amber-300 text-xs font-bold cursor-pointer' : 'shrink-0 min-h-10 px-3.5 rounded-full bg-[#171412]/75 text-stone-300 text-xs font-semibold cursor-pointer hover:bg-[#171412]'">
+                [class]="stockFiltro() === f.id ? 'shrink-0 min-h-10 px-3.5 rounded-full bg-surface-container text-amber-300 text-xs font-bold cursor-pointer' : 'shrink-0 min-h-10 px-3.5 rounded-full bg-surface-container/75 text-stone-300 text-xs font-semibold cursor-pointer hover:bg-surface-container'">
                 {{ f.label }}
               </button>
             }
           </nav>
 
           @if (stockCargando()) {
-            <div class="p-8 rounded-2xl bg-[#171412] text-center text-sm text-stone-300" role="status">Cargando inventario…</div>
+            <div class="p-8 rounded-2xl bg-surface-container text-center text-sm text-stone-300" role="status">Cargando inventario…</div>
           } @else if (stockFiltrado().length === 0) {
-            <div class="p-8 rounded-2xl bg-[#171412] border border-white/10 text-center">
+            <div class="p-8 rounded-2xl bg-surface-container border border-white/10 text-center">
               <div class="mx-auto w-12 h-12 rounded-2xl bg-amber-300/10 text-amber-300 flex items-center justify-center" aria-hidden="true">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-9 5-9-5V8l9-5 9 5v8Z"></path><path d="m3.3 7 8.7 5 8.7-5M12 22V12"></path></svg>
               </div>
               <h2 class="text-base font-bold text-white mt-3">{{ stockItems().length ? 'No encontramos repuestos' : 'Tu stock todavía está vacío' }}</h2>
               <p class="text-sm text-stone-400 mt-1">{{ stockItems().length ? 'Probá otra búsqueda o filtro.' : 'Cargá el primer repuesto para organizar tu inventario.' }}</p>
               @if (!stockItems().length) {
-                <button type="button" (click)="abrirFormularioStock()" class="mt-4 min-h-11 px-4 rounded-xl bg-amber-400 text-[#171412] text-sm font-extrabold cursor-pointer">Cargar primer repuesto</button>
+                <button type="button" (click)="abrirFormularioStock()" class="mt-4 min-h-11 px-4 rounded-xl bg-amber-400 text-ink text-sm font-extrabold cursor-pointer">Cargar primer repuesto</button>
               }
             </div>
           } @else {
             <div class="grid grid-cols-1 lg:hidden gap-3">
               @for (item of stockFiltrado(); track item.id) {
-                <article class="p-4 rounded-2xl bg-[#171412] border border-white/10 text-stone-100 space-y-3">
+                <article class="p-4 rounded-2xl bg-surface-container border border-white/10 text-stone-100 space-y-3">
                   <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                       <h2 class="text-sm font-bold text-white leading-snug break-words">{{ item.part_name }}</h2>
@@ -1201,7 +1201,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
               }
             </div>
 
-            <div class="hidden lg:block overflow-x-auto rounded-2xl bg-[#171412] border border-white/10">
+            <div class="hidden lg:block overflow-x-auto rounded-2xl bg-surface-container border border-white/10">
               <table class="w-full text-left text-sm">
                 <thead class="text-[11px] uppercase tracking-wider text-stone-400 border-b border-white/10">
                   <tr><th class="px-4 py-3">Repuesto</th><th class="px-4 py-3">Marca / código</th><th class="px-4 py-3 text-right">Precio</th><th class="px-4 py-3 text-right">Stock</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3 text-right">Acciones</th></tr>
@@ -1272,7 +1272,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                   </div>
                   <div class="flex items-center gap-2 flex-wrap">
                     @if (!c.prep_confirmed_at && !c.stock_issue_reported_at) {
-                      <button type="button" (click)="confirmarPrep(c)" class="min-h-[44px] px-4 rounded-full bg-emerald-400 text-[#171412] text-xs font-extrabold cursor-pointer hover:bg-emerald-300 transition">Confirmar bulto</button>
+                      <button type="button" (click)="confirmarPrep(c)" class="min-h-[44px] px-4 rounded-full bg-emerald-400 text-ink text-xs font-extrabold cursor-pointer hover:bg-emerald-300 transition">Confirmar bulto</button>
                       <button type="button" (click)="informarQuiebre(c)" class="min-h-[44px] px-4 rounded-full bg-rose-500/20 text-rose-200 border border-rose-500/40 text-xs font-bold cursor-pointer hover:bg-rose-500/30 transition">Sin stock</button>
                     } @else if (c.stock_issue_reported_at) {
                       <span class="min-h-[44px] px-4 inline-flex items-center rounded-full bg-rose-400/15 text-rose-300 text-xs font-bold">Quiebre informado</span>
@@ -1280,7 +1280,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                       <span class="min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 text-emerald-300 text-xs font-bold">Listo · tanda {{ horaProximoRetiro() }} ✓</span>
                       @if (!estadoLogistico(c.id)?.includes('repartidor')) {
                         <button type="button" (click)="validarHandoffIndividual(c)" 
-                          class="min-h-[44px] px-4 rounded-full bg-amber-400 text-[#171412] text-xs font-extrabold cursor-pointer hover:bg-amber-300 transition">
+                          class="min-h-[44px] px-4 rounded-full bg-amber-400 text-ink text-xs font-extrabold cursor-pointer hover:bg-amber-300 transition">
                           Handoff Individual
                         </button>
                       }
@@ -1433,15 +1433,15 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
             </div>
             <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px]">
               <button type="button" (click)="filtroHistorial.set('todas')"
-                [class]="filtroHistorial() === 'todas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                [class]="filtroHistorial() === 'todas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-ink font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                 Todas ({{ misCotizaciones().length }})
               </button>
               <button type="button" (click)="filtroHistorial.set('concretadas')"
-                [class]="filtroHistorial() === 'concretadas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-emerald-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                [class]="filtroHistorial() === 'concretadas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-emerald-400 text-ink font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                 Concretadas ({{ cotizacionesAceptadas().length }})
               </button>
               <button type="button" (click)="filtroHistorial.set('no_concretadas')"
-                [class]="filtroHistorial() === 'no_concretadas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-[#171412] font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
+                [class]="filtroHistorial() === 'no_concretadas' ? 'inline-flex items-center min-h-[44px] px-2.5 rounded-full bg-amber-400 text-ink font-bold cursor-pointer' : 'inline-flex items-center min-h-[44px] px-2.5 rounded-full text-stone-300 hover:text-white font-semibold cursor-pointer'">
                 No concretadas ({{ cotizacionesNoConcretadas().length }})
               </button>
             </div>
@@ -1518,7 +1518,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
                     <input #codInput type="text" maxlength="4" [value]="t.id.slice(0, 4).toUpperCase()" aria-label="Código de retiro"
                       class="w-20 h-11 px-3 rounded-xl bg-white/[0.06] border border-white/15 text-center font-mono text-xs font-bold text-white focus:border-amber-400 focus:outline-none" />
                     <button type="button" (click)="validarRetiroTanda(t.id, codInput.value)"
-                      [class]="tandasValidadas()[t.id] ? 'min-h-[44px] px-4 py-2 rounded-full bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold shrink-0' : 'min-h-[44px] px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-[#171412] text-xs font-extrabold cursor-pointer transition shrink-0'">
+                      [class]="tandasValidadas()[t.id] ? 'min-h-[44px] px-4 py-2 rounded-full bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold shrink-0' : 'min-h-[44px] px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-ink text-xs font-extrabold cursor-pointer transition shrink-0'">
                       {{ tandasValidadas()[t.id] ? 'Retirado · Admin avisado ✓' : 'Validar código y avisar al admin' }}
                     </button>
                   </div>
@@ -1615,7 +1615,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
               <div class="md:col-span-3 flex flex-wrap items-center gap-2">
                 <button type="submit"
                   [disabled]="bankGuardando()"
-                  [class]="'min-h-[44px] px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#171412] text-[13px] font-extrabold cursor-pointer transition' + (bankGuardando() ? ' opacity-60 pointer-events-none' : '')">
+                  [class]="'min-h-[44px] px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-ink text-[13px] font-extrabold cursor-pointer transition' + (bankGuardando() ? ' opacity-60 pointer-events-none' : '')">
                   {{ bankGuardando() ? 'Guardando…' : 'Guardar datos' }}
                 </button>
 
@@ -1664,11 +1664,11 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
     @if (menuAvatarAbierto()) {
     <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-[env(safe-area-inset-top)] sm:p-4" role="dialog" aria-modal="true" aria-labelledby="avatar-menu-titulo">
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" (click)="cerrarMenuAvatar()"></div>
-      <div class="relative w-full sm:max-w-sm max-h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[#171412] border border-white/15 p-5 pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:pb-7 space-y-4 shadow-[0_-20px_50px_rgba(0,0,0,0.85)] text-stone-100">
+      <div class="relative w-full sm:max-w-sm max-h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-surface-container border border-white/15 p-5 pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:pb-7 space-y-4 shadow-[0_-20px_50px_rgba(0,0,0,0.85)] text-stone-100">
           <!-- Cabecera comercio -->
           <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-full bg-amber-400 text-[#171412] font-extrabold text-xs flex items-center justify-center shrink-0">
+              <div class="w-10 h-10 rounded-full bg-amber-400 text-ink font-extrabold text-xs flex items-center justify-center shrink-0">
                 {{ inicialesTienda() }}
               </div>
               <div class="min-w-0">
@@ -1801,7 +1801,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
     @if (mostrarModalError()) {
       <div class="fixed inset-0 z-50 flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="modal-error-titulo">
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" (click)="cerrarMensaje()"></div>
-        <div class="relative w-full max-w-sm rounded-3xl bg-[#171412] border border-rose-400/40 p-6 space-y-4 shadow-[0_25px_60px_-12px_rgba(0,0,0,0.85)]">
+        <div class="relative w-full max-w-sm rounded-3xl bg-surface-container border border-rose-400/40 p-6 space-y-4 shadow-[0_25px_60px_-12px_rgba(0,0,0,0.85)]">
           <div class="w-12 h-12 rounded-2xl bg-rose-400/15 border border-rose-400/40 flex items-center justify-center shrink-0">
             <svg aria-hidden="true" class="w-6 h-6 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
@@ -1812,7 +1812,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
             <p class="text-[15px] leading-relaxed text-stone-300">{{ textoModalError() }}</p>
           </div>
           <button type="button" id="btn-modal-error" (click)="cerrarMensaje()"
-            class="w-full min-h-12 rounded-2xl bg-rose-400 hover:bg-rose-300 text-[#171412] text-sm font-extrabold cursor-pointer transition">
+            class="w-full min-h-12 rounded-2xl bg-rose-400 hover:bg-rose-300 text-ink text-sm font-extrabold cursor-pointer transition">
             Entendido
           </button>
         </div>
@@ -1822,7 +1822,7 @@ type FiltroStock = 'todos' | 'basicos' | 'sin_foto' | 'pausados';
     <!-- MODAL VINCULACIÓN CELULAR -->
     @if (mostrarModalCamara()) {
       <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300">
-        <div class="w-full max-w-sm bg-[#171412] rounded-[2.5rem] border border-white/10 p-8 shadow-2xl flex flex-col items-center text-center space-y-6">
+        <div class="w-full max-w-sm bg-surface-container rounded-[2.5rem] border border-white/10 p-8 shadow-2xl flex flex-col items-center text-center space-y-6">
           <div class="w-16 h-16 rounded-2xl bg-[#F4EBD7] p-3 flex items-center justify-center mb-2 shadow-lg shadow-amber-400/20">
             <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain" />
           </div>
@@ -2000,6 +2000,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
   private pollCola?: ReturnType<typeof setInterval>;
   /** Temporizador del avance automático posterior al envío (2 s). */
   private avanceTimer?: ReturnType<typeof setTimeout>;
+  /** Cronómetro (1 s) de la espera de envío mientras `enviando` está en true. */
+  private envioTimer?: ReturnType<typeof setInterval>;
   /** La preselección de escritorio ocurre una sola vez, al arrancar. */
   private preseleccionInicialHecha = false;
   /** ¿Ya llegó (o falló) la lista de cotizaciones del local? Sin ella no se
@@ -2152,6 +2154,9 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
    *  'foto' = subiendo la imagen a la nube (puede tardar ~20-30 s en frío),
    *  'cotizacion' = enviando la cotización al cliente. */
   faseEnvio = signal<'foto' | 'cotizacion'>('foto');
+  /** Segundos transcurridos desde que se tocó «Enviar»: la espera de la subida
+   *  (OCR + nube) puede llegar a ~30 s y sin contador parece colgada. */
+  segundosEnvio = signal(0);
   mensaje = signal<string | null>(null);
   exito = signal(false);
   /** ¿La ventana emergente de error debe estar visible? Solo dentro del flujo
@@ -2664,6 +2669,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     if (this.tick) clearInterval(this.tick);
     if (this.pollCola) clearInterval(this.pollCola);
     if (this.avanceTimer) clearTimeout(this.avanceTimer);
+    this.pararCronometroEnvio();
     this.desuscribir?.();
     this.camera.disconnect();
     // Al salir del mostrador se corta la insistencia: el pedido sigue en la cola.
@@ -3393,8 +3399,8 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
    *  "ya enviado"), ámbar cuando está listo, verde cuando ya se envió. */
   claseBotonCotiza(): string {
     const base = 'w-full h-12 rounded-2xl text-sm font-extrabold cursor-pointer transition';
-    if (this.enviando()) return `${base} bg-amber-400/80 text-[#171412] cursor-wait`;
-    if (this.recienEnviada()) return `${base} bg-emerald-500 hover:bg-emerald-400 text-[#171412]`;
+    if (this.enviando()) return `${base} bg-amber-400/80 text-ink cursor-wait`;
+    if (this.recienEnviada()) return `${base} bg-emerald-500 hover:bg-emerald-400 text-ink`;
     if (!this.stockConfirmado()) {
       return `${base} bg-white/10 border border-white/10 text-stone-400 cursor-not-allowed`;
     }
@@ -3405,7 +3411,29 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     if (!this.monto || !tieneFoto) {
       return `${base} bg-white/10 border border-white/10 text-stone-400 cursor-not-allowed`;
     }
-    return `${base} bg-amber-400 hover:bg-amber-300 text-[#171412]`;
+    return `${base} bg-amber-400 hover:bg-amber-300 text-ink`;
+  }
+
+  /** Cronómetro visible mientras el botón está en «Subiendo foto…» /
+   *  «Enviando cotización…»: la subida real puede tardar hasta ~45 s (OCR +
+   *  nube) y sin contador la espera parece una pantalla congelada. */
+  private iniciarCronometroEnvio(): void {
+    this.pararCronometroEnvio();
+    this.segundosEnvio.set(0);
+    this.envioTimer = setInterval(() => this.segundosEnvio.update(s => s + 1), 1000);
+  }
+
+  private pararCronometroEnvio(): void {
+    if (this.envioTimer) {
+      clearInterval(this.envioTimer);
+      this.envioTimer = undefined;
+    }
+  }
+
+  /** Termina el envío (éxito o error) y apaga el cronómetro. */
+  private pararEnvio(): void {
+    this.enviando.set(false);
+    this.pararCronometroEnvio();
   }
 
   cotizar(): void {
@@ -3416,6 +3444,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
     if (!s || !this.monto || this.monto <= 0 || !tieneFoto || !this.stockConfirmado() || this.enviando()) return;
     this.recienEnviada.set(false);
     this.enviando.set(true);
+    this.iniciarCronometroEnvio();
     const enviarCotizacion = (url: string) => {
       this.faseEnvio.set('cotizacion');
       const notaStock = 'En mostrador (Hoy)';
@@ -3433,7 +3462,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
         oversizedSurcharge: this.bulto === 'oversized' ? Number(this.recargoBulto || 0) : 0,
       }).pipe(timeout({ first: 30_000 })).subscribe({
         next: () => {
-          this.enviando.set(false);
+          this.pararEnvio();
           this.mensaje.set('✓ Cotización enviada — el cliente la ve en vivo.');
           this.exito.set(true);
           if (this.autoGuardarStock() && s.items.length === 1) {
@@ -3484,7 +3513,7 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
           this.programarAvanceAutomatico(s.id);
         },
         error: err => {
-          this.enviando.set(false);
+          this.pararEnvio();
           this.mensaje.set(
             err?.name === 'TimeoutError'
               ? '⚠ El envío tardó más de 30 s. Volvé a intentar (las fotos ya quedaron subidas).'
@@ -3502,15 +3531,18 @@ export class PanelRepuesteroComponent implements OnInit, OnDestroy {
       this.faseEnvio.set('foto');
       const uploads = this.fotoArchivos().map(f => this.api.subirFoto(f));
       forkJoin(uploads).pipe(
-        timeout({ first: 60_000 }),
+        timeout({ first: 45_000 }),
+        // La primera conexión a la nube a veces se cuelga: un solo reintento
+        // automático evita que el vendedor quede mirando «Subiendo foto…».
+        retry({ count: 1, delay: 400 }),
         map(urls => [...urls, ...this.fotoRemotaUrls()].join(','))
       ).subscribe({
         next: url => enviarCotizacion(url),
         error: err => {
-          this.enviando.set(false);
+          this.pararEnvio();
           this.mensaje.set(
             err?.name === 'TimeoutError'
-              ? '⚠ La subida de las fotos tardó más de 60 s. Volvé a intentar.'
+              ? '⚠ La subida de las fotos superó el tiempo máximo. Revisá tu conexión y volvé a intentar.'
               : (err?.error?.detail ? `⚠ ${err.error.detail}` : '⚠ No se pudieron subir las fotos.'),
           );
           this.exito.set(false);

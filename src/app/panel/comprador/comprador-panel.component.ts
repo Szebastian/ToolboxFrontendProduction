@@ -79,18 +79,18 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
       min-height: 100vh;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
       -webkit-font-smoothing: antialiased;
-      color: #F5F5F7;
-      background-color: #1C1B18;
-      background-image: radial-gradient(ellipse 90% 80% at 50% 10%, #24221E 0%, #1C1B18 55%, #151412 100%);
+      color: var(--m3-on-surface);
+      background-color: var(--m3-surface-container-high);
+      background-image: radial-gradient(ellipse 90% 80% at 50% 10%, var(--m3-surface-container-highest) 0%, var(--m3-surface-container-high) 55%, var(--m3-surface-container) 100%);
       background-attachment: fixed;
     }
     .buyer-card {
-      background: linear-gradient(180deg, #171411 0%, #100E0C 100%);
+      background: linear-gradient(180deg, var(--m3-surface-container) 0%, var(--m3-surface-deep) 100%);
       border: 1px solid rgba(255, 255, 255, 0.10);
       box-shadow: 0 24px 55px -16px rgba(24, 14, 6, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .sidebar-panel {
-      background: linear-gradient(180deg, #110F0D 0%, #0A0908 100%);
+      background: linear-gradient(180deg, var(--m3-surface-deep) 0%, var(--m3-surface-dim) 100%);
       border-right: 1px solid rgba(255, 255, 255, 0.08);
     }
     .notif-popover {
@@ -103,14 +103,14 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
     .tabular-nums { font-variant-numeric: tabular-nums; }
   `],
   template: `
-  <div class="min-h-screen w-full flex text-[#F5F5F7]">
+  <div class="min-h-screen w-full flex text-on-surface">
 
     <!-- SIDEBAR FOCALIZADA (solo desktop >= md) -->
     <aside class="hidden md:flex w-60 xl:w-64 sticky top-0 h-screen min-h-screen overflow-y-auto shrink-0 sidebar-panel flex-col justify-between p-5 text-white z-30">
       <div class="space-y-7">
         <!-- BRAND -->
         <a href="#" (click)="irABuscar(); $event.preventDefault()" class="flex items-center gap-3 px-1 min-h-[44px] group transition-transform hover:scale-[1.02] active:scale-95">
-          <div class="w-9 h-9 rounded-xl bg-[#221D1A] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-surface-container-highest p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
             <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
           </div>
           <div>
@@ -122,31 +122,31 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         <!-- NAVEGACIÓN (pills del mockup) -->
         <nav class="space-y-1.5 text-sm font-medium">
           <button type="button" (click)="confirmandoEnvio.set(null); tab.set('cotizaciones')"
-            [class]="tab() === 'cotizaciones' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
+            [class]="tab() === 'cotizaciones' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-highlight text-ink font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span>Cotizaciones</span>
-            <span [class]="tab() === 'cotizaciones' ? 'px-2 py-0.5 rounded-full bg-[#171412]/15 text-[#171412] font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-white/10 text-stone-300 font-mono text-xs font-bold tabular-nums'">
+            <span [class]="tab() === 'cotizaciones' ? 'px-2 py-0.5 rounded-full bg-surface-container/15 text-ink font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-white/10 text-stone-300 font-mono text-xs font-bold tabular-nums'">
               {{ solicitudes().length }}
             </span>
           </button>
 
           <button type="button" (click)="irAPedidos()"
-            [class]="tab() === 'pedidos' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
+            [class]="tab() === 'pedidos' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-highlight text-ink font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span>Mis pedidos</span>
-            <span [class]="tab() === 'pedidos' ? 'px-2 py-0.5 rounded-full bg-[#171412]/15 text-[#171412] font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-[#F5C542]/15 text-[#F5C542] font-mono text-xs font-bold tabular-nums'">
+            <span [class]="tab() === 'pedidos' ? 'px-2 py-0.5 rounded-full bg-surface-container/15 text-ink font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-highlight/15 text-highlight font-mono text-xs font-bold tabular-nums'">
               {{ pedidosPendientes().length || pedidos().length }}
             </span>
           </button>
 
           <button type="button" (click)="confirmandoEnvio.set(null); irATransferencias()"
-            [class]="tab() === 'transferencias' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
+            [class]="tab() === 'transferencias' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-highlight text-ink font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span>Transferencias</span>
-            <span [class]="tab() === 'transferencias' ? 'px-2 py-0.5 rounded-full bg-[#171412]/15 text-[#171412] font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold tabular-nums'">
+            <span [class]="tab() === 'transferencias' ? 'px-2 py-0.5 rounded-full bg-surface-container/15 text-ink font-mono text-xs font-bold tabular-nums' : 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold tabular-nums'">
               {{ transferencias().length }}
             </span>
           </button>
 
           <button type="button" (click)="irAGaraje()"
-            [class]="tab() === 'garage' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
+            [class]="tab() === 'garage' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-highlight text-ink font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span class="flex items-center gap-2 min-w-0">
               <span>Mi garaje</span>
               @if (vehiculoActivo() && perfilSvc.alertas() > 0) {
@@ -155,11 +155,11 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   [attr.aria-label]="perfilSvc.alertas() + ' services para revisar'"></span>
               }
             </span>
-            <span [class]="tab() === 'garage' ? 'font-mono text-xs font-bold text-[#171412]' : 'font-mono text-xs font-bold text-stone-400'">{{ vehiculos().length }}</span>
+            <span [class]="tab() === 'garage' ? 'font-mono text-xs font-bold text-ink' : 'font-mono text-xs font-bold text-stone-400'">{{ vehiculos().length }}</span>
           </button>
 
           <button type="button" (click)="tab.set('permisos')"
-            [class]="tab() === 'permisos' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
+            [class]="tab() === 'permisos' ? 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full bg-highlight text-ink font-bold shadow-sm cursor-pointer' : 'w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer'">
             <span>Permisos taller</span>
           </button>
         </nav>
@@ -169,13 +169,13 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
           <div class="pt-5 mt-5 space-y-1.5 border-t border-white/[0.08]">
             <div class="px-2 text-[11px] font-bold uppercase tracking-widest text-stone-500">Tu garaje</div>
             <button type="button" (click)="filtrarPorVehiculo('all')"
-              [class]="filtroVehiculoId() === 'all' ? 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] text-xs font-bold cursor-pointer shadow-sm' : 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:bg-white/[0.06] hover:text-white text-xs font-medium cursor-pointer transition'">
+              [class]="filtroVehiculoId() === 'all' ? 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full bg-highlight text-ink text-xs font-bold cursor-pointer shadow-sm' : 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:bg-white/[0.06] hover:text-white text-xs font-medium cursor-pointer transition'">
               <span class="truncate">Todos los vehículos</span>
               <span class="font-mono text-[11px] font-bold shrink-0">{{ solicitudes().length }}</span>
             </button>
             @for (v of vehiculos(); track v.id) {
               <button type="button" (click)="filtrarPorVehiculo(v.id)"
-                [class]="filtroVehiculoId() === v.id ? 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#F5C542] text-[#171412] text-xs font-bold cursor-pointer shadow-sm' : 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:bg-white/[0.06] hover:text-white text-xs font-medium cursor-pointer transition'">
+                [class]="filtroVehiculoId() === v.id ? 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full bg-highlight text-ink text-xs font-bold cursor-pointer shadow-sm' : 'w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full text-stone-300 hover:bg-white/[0.06] hover:text-white text-xs font-medium cursor-pointer transition'">
                 <span class="truncate">{{ v.brand }} {{ v.model }}</span>
                 <span class="font-mono text-[11px] font-bold shrink-0">{{ conteoVehiculo(v.id) }}</span>
               </button>
@@ -187,7 +187,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
       <!-- PERFIL + SALIR -->
       <div class="pt-4 border-t border-white/10 space-y-3">
         <div class="flex items-center gap-2.5 px-1">
-          <div class="w-8 h-8 rounded-full bg-[#F5C542] text-[#171412] font-mono text-xs font-extrabold flex items-center justify-center shrink-0">{{ iniciales }}</div>
+          <div class="w-8 h-8 rounded-full bg-highlight text-ink font-mono text-xs font-extrabold flex items-center justify-center shrink-0">{{ iniciales }}</div>
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold text-white truncate">{{ nombreUsuario }}</div>
             <div class="text-[11px] text-stone-400 truncate">Trelew · Particular</div>
@@ -220,7 +220,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         <!-- TOPBAR MÓVIL COMPACTA (solo < md) -->
         <div class="md:hidden flex items-center justify-between gap-3 pb-2 border-b border-white/10">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-xl bg-[#171412] p-1 border border-white/15 flex items-center justify-center shrink-0">
+            <div class="w-8 h-8 rounded-xl bg-surface-container p-1 border border-white/15 flex items-center justify-center shrink-0">
               <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
             </div>
             <div class="min-w-0 max-[359px]:hidden">
@@ -239,7 +239,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                 class="relative w-11 h-11 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-white cursor-pointer">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
                 @if (notifNoLeidas() > 0) {
-                  <span class="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-400 text-[#171412] text-[9px] font-black leading-[16px] text-center ring-2 ring-[#171412]">
+                  <span class="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-400 text-ink text-[9px] font-black leading-[16px] text-center ring-2 ring-surface-container">
                     {{ notifNoLeidas() > 9 ? '9+' : notifNoLeidas() }}
                   </span>
                 }
@@ -248,7 +248,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                 <section class="notif-popover fixed left-3 right-3 top-[4.5rem] z-50 rounded-3xl overflow-hidden animate-fadeIn">
                   <div class="px-4 pt-4 pb-2.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
-                      <p class="text-[15px] font-semibold text-[#F5F5F7] tracking-tight">Notificaciones</p>
+                      <p class="text-[15px] font-semibold text-on-surface tracking-tight">Notificaciones</p>
                       @if (notifNoLeidas() > 0) {
                         <span class="text-[11px] font-medium text-stone-300 tabular-nums">{{ notifNoLeidas() }} nuevas</span>
                       }
@@ -273,7 +273,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                             {{ n.topic === 'payment.rejected' ? '⚠' : '✓' }}
                           </span>
                           <div class="min-w-0 flex-1 pt-0.5">
-                            <p class="text-[13px] font-medium text-[#F5F5F7] leading-snug">{{ mensajeNotificacion(n) }}</p>
+                            <p class="text-[13px] font-medium text-on-surface leading-snug">{{ mensajeNotificacion(n) }}</p>
                             <p class="text-[11px] font-mono text-stone-400 mt-1 uppercase tracking-wider">{{ n.created_at | date:'dd MMM · HH:mm' }}</p>
                           </div>
                         </div>
@@ -290,14 +290,14 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             <div class="relative">
               <button type="button" (click)="alternarMenuUsuario()" aria-label="Opciones de usuario"
                 aria-haspopup="menu" [attr.aria-expanded]="menuUsuarioAbierto()"
-                class="w-9 h-9 rounded-xl bg-amber-400 text-[#171412] font-extrabold text-xs flex items-center justify-center shadow-md cursor-pointer"
+                class="w-9 h-9 rounded-xl bg-amber-400 text-ink font-extrabold text-xs flex items-center justify-center shadow-md cursor-pointer"
                 [title]="nombreUsuario">
                 {{ iniciales }}
               </button>
               @if (menuUsuarioAbierto()) {
                 <div class="fixed inset-0 z-40" (click)="cerrarMenuUsuario()" aria-hidden="true"></div>
                 <section role="menu" [attr.aria-label]="'Opciones de ' + nombreUsuario"
-                  class="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-white/10 bg-[#211F1B] p-2 shadow-2xl">
+                  class="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-white/10 bg-surface-container-highest p-2 shadow-2xl">
                   <div class="px-3 py-2">
                     <p class="truncate text-sm font-bold text-white">{{ nombreUsuario }}</p>
                     <p class="text-xs text-stone-400">Cuenta comprador</p>
@@ -319,10 +319,10 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         <header class="space-y-3 animate-fadeIn">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-[11px] font-bold tracking-wider uppercase text-[#F5C542]">
+              <p class="text-[11px] font-bold tracking-wider uppercase text-highlight">
                 Hola, {{ primerNombre }}{{ vehiculoActivo() ? ' · ' + vehiculoActivo()!.brand + ' ' + vehiculoActivo()!.model : '' }}
               </p>
-              <h1 class="text-2xl md:text-[26px] font-extrabold text-[#F5F5F7] tracking-tight leading-tight mt-1">{{ tituloTab() }}</h1>
+              <h1 class="text-2xl md:text-[26px] font-extrabold text-on-surface tracking-tight leading-tight mt-1">{{ tituloTab() }}</h1>
             </div>
             <p class="hidden lg:block text-xs font-medium text-stone-400 max-w-xs text-right">{{ subtituloTab() }}</p>
           </div>
@@ -331,10 +331,10 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
           <div class="flex flex-wrap md:flex-nowrap items-center gap-2.5">
             <!-- Selector maestro de vehículo (datos reales del garaje) -->
             <div class="relative shrink-0 order-1 md:order-none">
-              <svg class="w-3.5 h-3.5 text-[#F5C542] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l1.5-4.5A2 2 0 018.4 7h7.2a2 2 0 011.9 1.5L19 13m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5m-14 0h14M7.5 16h.01M16.5 16h.01"></path></svg>
+              <svg class="w-3.5 h-3.5 text-highlight absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l1.5-4.5A2 2 0 018.4 7h7.2a2 2 0 011.9 1.5L19 13m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5m-14 0h14M7.5 16h.01M16.5 16h.01"></path></svg>
               <select [ngModel]="filtroVehiculoId()" (ngModelChange)="filtroVehiculoId.set($event)"
                 aria-label="Cambiar vehículo del garaje"
-                class="h-[46px] pl-10 pr-9 rounded-full bg-[#171412] border border-white/20 text-white text-xs font-bold shadow-md hover:bg-[#231F1B] hover:border-[#F5C542]/40 transition cursor-pointer focus:outline-none focus:border-[#F5C542]/60 appearance-none">
+                class="h-[46px] pl-10 pr-9 rounded-full bg-surface-container border border-white/20 text-white text-xs font-bold shadow-md hover:bg-surface-container-highest hover:border-highlight/40 transition cursor-pointer focus:outline-none focus:border-highlight/60 appearance-none">
                 <option value="all">Todos los vehículos</option>
                 @for (v of vehiculos(); track v.id) {
                   <option [value]="v.id">{{ v.brand }} {{ v.model }} · {{ v.license_plate }}</option>
@@ -345,13 +345,13 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 
             <!-- Buscador protagonista -->
             <form (submit)="buscarRepuesto(busquedaRepuesto.value); $event.preventDefault()"
-              class="order-3 md:order-none w-full md:flex-1 min-w-0 h-[48px] flex items-center gap-2 pl-4 pr-0 rounded-full overflow-hidden bg-[#14120F] border-[1.5px] border-[#E5B842]/55 focus-within:border-[#F5C542] shadow-lg transition">
-              <svg class="w-4 h-4 text-[#F5C542] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2m1.7-4.8a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg>
+              class="order-3 md:order-none w-full md:flex-1 min-w-0 h-[48px] flex items-center gap-2 pl-4 pr-0 rounded-full overflow-hidden bg-surface-container-low border-[1.5px] border-highlightDim/55 focus-within:border-highlight shadow-lg transition">
+              <svg class="w-4 h-4 text-highlight shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2m1.7-4.8a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg>
               <input #busquedaRepuesto type="text" placeholder="¿Qué repuesto necesitás para tu {{ vehiculoActivo()?.model || 'vehículo' }}?"
                 aria-label="Buscar y pedir un repuesto nuevo"
                 class="w-full min-w-0 h-full bg-transparent text-[13px] font-medium text-white placeholder-stone-400 focus:outline-none" />
               <button type="submit"
-                class="h-[45px] px-5 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition shrink-0 cursor-pointer">
+                class="h-[45px] px-5 rounded-full bg-highlight hover:bg-highlightDim text-ink text-xs font-extrabold transition shrink-0 cursor-pointer">
                 Pedir
               </button>
             </form>
@@ -363,10 +363,10 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
               }
               <button type="button" (click)="alternarNotificaciones()" aria-label="Notificaciones"
                 [attr.aria-expanded]="notifAbierta()"
-                class="relative flex items-center gap-1.5 h-[46px] px-3.5 rounded-full bg-[#161617]/95 backdrop-blur-xl border border-white/15 text-[#F5F5F7] text-xs font-semibold shadow-lg hover:bg-[#242426] transition cursor-pointer">
-                <svg class="w-4 h-4 text-[#F5C542]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                class="relative flex items-center gap-1.5 h-[46px] px-3.5 rounded-full bg-surfaceNeutral/95 backdrop-blur-xl border border-white/15 text-on-surface text-xs font-semibold shadow-lg hover:bg-[#242426] transition cursor-pointer">
+                <svg class="w-4 h-4 text-highlight" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
                 @if (notifNoLeidas() > 0) {
-                  <span class="px-1.5 py-0.5 rounded-full bg-[#F5C542] text-[#110E0C] font-mono text-[11px] font-bold leading-none tabular-nums">
+                  <span class="px-1.5 py-0.5 rounded-full bg-highlight text-[#110E0C] font-mono text-[11px] font-bold leading-none tabular-nums">
                     {{ notifNoLeidas() > 9 ? '9+' : notifNoLeidas() }}
                   </span>
                 }
@@ -376,7 +376,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                 <section class="notif-popover absolute right-0 top-full mt-3 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-3xl overflow-hidden animate-fadeIn">
                   <div class="px-4 pt-4 pb-2.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
-                      <p class="text-[15px] font-semibold text-[#F5F5F7] tracking-tight">Notificaciones</p>
+                      <p class="text-[15px] font-semibold text-on-surface tracking-tight">Notificaciones</p>
                       @if (notifNoLeidas() > 0) {
                         <span class="text-[11px] font-medium text-stone-300 tabular-nums">{{ notifNoLeidas() }} nuevas</span>
                       }
@@ -401,7 +401,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                             {{ n.topic === 'payment.rejected' ? '⚠' : '✓' }}
                           </span>
                           <div class="min-w-0 flex-1 pt-0.5">
-                            <p class="text-[13px] font-medium text-[#F5F5F7] leading-snug">{{ mensajeNotificacion(n) }}</p>
+                            <p class="text-[13px] font-medium text-on-surface leading-snug">{{ mensajeNotificacion(n) }}</p>
                             <p class="text-[11px] font-mono text-stone-400 mt-1 uppercase tracking-wider">{{ n.created_at | date:'dd MMM · HH:mm' }}</p>
                           </div>
                         </div>
@@ -420,7 +420,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 
         <!-- TOAST DE NOTIFICACIÓN (llega cuando el admin acredita el pago) -->
         @if (notifToast(); as n) {
-          <div role="status" class="fixed top-3 right-3 left-3 sm:left-auto z-[110] sm:w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl bg-[#171412] border border-amber-400/50 shadow-2xl p-4 flex gap-3 items-start">
+          <div role="status" class="fixed top-3 right-3 left-3 sm:left-auto z-[110] sm:w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl bg-surface-container border border-amber-400/50 shadow-2xl p-4 flex gap-3 items-start">
             <span class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-black"
               [class.bg-emerald-500/20]="n.topic !== 'payment.rejected'" [class.text-emerald-300]="n.topic !== 'payment.rejected'"
               [class.bg-rose-500/20]="n.topic === 'payment.rejected'" [class.text-rose-300]="n.topic === 'payment.rejected'">
@@ -441,7 +441,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         }
 
         @if (mensaje()) {
-          <div class="px-4 py-2.5 rounded-2xl bg-[#171412] text-xs font-mono text-emerald-300 border border-emerald-400/30 flex items-center justify-between gap-3">
+          <div class="px-4 py-2.5 rounded-2xl bg-surface-container text-xs font-mono text-emerald-300 border border-emerald-400/30 flex items-center justify-between gap-3">
             <span>{{ mensaje() }}</span>
             <button type="button" (click)="mensaje.set(null)" class="text-stone-400 hover:text-white cursor-pointer">✕</button>
           </div>
@@ -477,7 +477,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   </button>
 
                   <div class="flex items-center justify-center gap-3 px-4 py-2 min-h-[44px] rounded-xl bg-amber-400/15 border border-amber-400/50">
-                    <span class="w-8 h-8 rounded-full bg-amber-400 text-[#171412] flex items-center justify-center text-xs font-mono font-extrabold shrink-0">2</span>
+                    <span class="w-8 h-8 rounded-full bg-amber-400 text-ink flex items-center justify-center text-xs font-mono font-extrabold shrink-0">2</span>
                     <div class="min-w-0">
                       <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300 font-extrabold">Paso 2 · Estás acá</div>
                       <div class="text-xs font-extrabold text-white truncate">Confirmar envío</div>
@@ -506,7 +506,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                       <span class="text-xs font-bold uppercase tracking-wider text-stone-400">1. ¿Dónde entregamos el repuesto?</span>
                       <div class="flex items-center gap-2">
                         <select [value]="ciudadPago()" (change)="cambiarCiudad($any($event.target).value)"
-                          class="px-2.5 py-1 rounded-full bg-[#0E0C0A] border border-white/15 text-[11px] font-semibold text-stone-200 focus:outline-none">
+                          class="px-2.5 py-1 rounded-full bg-surfaceDeep border border-white/15 text-[11px] font-semibold text-stone-200 focus:outline-none">
                           <option value="Trelew">Trelew</option>
                           <option value="Puerto Madryn">Puerto Madryn</option>
                           <option value="Rawson">Rawson</option>
@@ -519,7 +519,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 
                     <div class="space-y-2.5">
                       <button type="button" (click)="seleccionarLugarEnvio('taller')"
-                        [class]="'w-full text-left p-4 rounded-2xl border transition cursor-pointer ' + (lugarEnvio() === 'taller' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-[#0E0C0A] border-white/[0.08] hover:border-white/20')">
+                        [class]="'w-full text-left p-4 rounded-2xl border transition cursor-pointer ' + (lugarEnvio() === 'taller' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-surfaceDeep border-white/[0.08] hover:border-white/20')">
                         <div class="flex items-center justify-between gap-4">
                           <div class="flex items-center gap-3.5">
                             <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
@@ -539,7 +539,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                       </button>
 
                       <button type="button" (click)="seleccionarLugarEnvio('gps')"
-                        [class]="'w-full text-left p-4 rounded-2xl border transition cursor-pointer ' + (lugarEnvio() === 'gps' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-[#0E0C0A] border-white/[0.08] hover:border-white/20')">
+                        [class]="'w-full text-left p-4 rounded-2xl border transition cursor-pointer ' + (lugarEnvio() === 'gps' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-surfaceDeep border-white/[0.08] hover:border-white/20')">
                         <div class="flex items-center justify-between gap-4">
                           <div class="flex items-center gap-3.5">
                             <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
@@ -561,7 +561,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                       </button>
 
                       <button type="button" (click)="seleccionarLugarEnvio('otro')"
-                        [class]="'w-full text-left p-4 rounded-2xl border transition cursor-pointer ' + (lugarEnvio() === 'otro' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-[#0E0C0A] border-white/[0.08] hover:border-white/20')">
+                        [class]="'w-full text-left p-4 rounded-2xl border transition cursor-pointer ' + (lugarEnvio() === 'otro' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-surfaceDeep border-white/[0.08] hover:border-white/20')">
                         <div class="flex items-center justify-between gap-4">
                           <div class="flex items-center gap-3.5">
                             <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
@@ -584,12 +584,12 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                         <div class="pt-1">
                           <input type="text" [ngModel]="direccionOtro()" (ngModelChange)="direccionOtro.set($event)"
                             placeholder="Ej: Av. Fontana 428, portón negro, preguntar por Lucas..."
-                            class="w-full px-4 py-3 rounded-xl bg-[#0E0C0A] border border-amber-400/40 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
+                            class="w-full px-4 py-3 rounded-xl bg-surfaceDeep border border-amber-400/40 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
                         </div>
                       }
                     </div>
 
-                    <div class="p-3.5 rounded-2xl bg-[#0E0C0A] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="p-3.5 rounded-2xl bg-surfaceDeep border border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div class="flex items-center gap-2 text-stone-300">
                         <span class="w-2 h-2 rounded-full bg-amber-400"></span>
                         <span>Cálculo por distancia y nafta (<span class="font-mono font-bold text-white">{{ distanciaLugarEnvio() }}</span>@if (arancelActual()) { + tramo {{ ciudadPago() }} })</span>
@@ -608,14 +608,14 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <button type="button" (click)="tandaElegida.set('Hoy · Media mañana (10:30)')"
-                        [class]="'text-left p-3.5 rounded-2xl border transition cursor-pointer ' + (tandaElegida() === 'Hoy · Media mañana (10:30)' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-[#0E0C0A]/60 border-white/[0.06] opacity-75 hover:opacity-100')">
+                        [class]="'text-left p-3.5 rounded-2xl border transition cursor-pointer ' + (tandaElegida() === 'Hoy · Media mañana (10:30)' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-surfaceDeep/60 border-white/[0.06] opacity-75 hover:opacity-100')">
                         <div class="text-xs font-extrabold text-stone-200">Hoy · Media mañana</div>
                         <div class="font-mono text-[11px] text-stone-300 font-bold mt-0.5">10:30 hs</div>
                         <div class="text-[10px] text-stone-400 mt-1">Solo compras hasta 09:30 hs</div>
                       </button>
 
                       <button type="button" (click)="tandaElegida.set('Hoy · Media tarde (16:30)')"
-                        [class]="'text-left p-3.5 rounded-2xl border transition cursor-pointer ' + (tandaElegida() === 'Hoy · Media tarde (16:30)' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-[#0E0C0A] border-white/[0.08] hover:border-white/20')">
+                        [class]="'text-left p-3.5 rounded-2xl border transition cursor-pointer ' + (tandaElegida() === 'Hoy · Media tarde (16:30)' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-surfaceDeep border-white/[0.08] hover:border-white/20')">
                         <div class="text-xs font-extrabold text-white">Hoy · Media tarde</div>
                         <div class="font-mono text-[11px] text-amber-300 font-bold mt-0.5">16:30 hs</div>
                         <div class="text-[10px] text-emerald-300 mt-1">
@@ -624,7 +624,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                       </button>
 
                       <button type="button" (click)="tandaElegida.set('Próximo día · 10:30 hs')"
-                        [class]="'text-left p-3.5 rounded-2xl border transition cursor-pointer ' + (tandaElegida() === 'Próximo día · 10:30 hs' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-[#0E0C0A] border-white/[0.08] hover:border-white/20')">
+                        [class]="'text-left p-3.5 rounded-2xl border transition cursor-pointer ' + (tandaElegida() === 'Próximo día · 10:30 hs' ? 'bg-amber-400/10 border-amber-400/70' : 'bg-surfaceDeep border-white/[0.08] hover:border-white/20')">
                         <div class="text-xs font-extrabold text-white">Próximo día</div>
                         <div class="font-mono text-[11px] text-stone-300 font-bold mt-0.5">Mañana 10:30 hs</div>
                         <div class="text-[10px] text-stone-400 mt-1">O si comprás luego de 15:45</div>
@@ -637,12 +637,12 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                 <aside class="lg:col-span-5 buyer-card rounded-[1.75rem] p-6 space-y-5 sticky top-6 text-stone-100">
                   <div class="text-xs font-bold uppercase tracking-wider text-stone-400">Resumen de tu compra</div>
 
-                  <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
+                  <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-surfaceDeep border border-white/[0.08]">
                     <div class="flex -space-x-3 overflow-hidden shrink-0">
                       @if (env.oferta.item_photo_url) {
                             @let urls = fotosDeCotizacion(env.oferta.item_photo_url);
                             @for (foto of urls; track foto; let idx = $index) {
-                              <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" (click)="abrirVisor(urls, idx)" class="w-16 h-16 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md cursor-zoom-in" />
+                              <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" (click)="abrirVisor(urls, idx)" class="w-16 h-16 rounded-xl object-cover border-2 border-surfaceDeep shadow-md cursor-zoom-in" />
                             }
                           } @else {
                             @let fotosS = fotosDeSolicitud(env.solicitud);
@@ -683,7 +683,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   </div>
 
                   <button type="button" (click)="confirmarEnvioYContinuar()" [disabled]="aceptandoId() === env.oferta.id"
-                    class="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-[#171412] font-extrabold text-sm shadow-xl shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer">
+                    class="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-ink font-extrabold text-sm shadow-xl shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer">
                     <span>{{ aceptandoId() === env.oferta.id ? 'Generando pedido…' : 'Continuar a transferir · $ ' + totalConfirmarEnvio().toLocaleString('es-AR') }}</span>
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                   </button>
@@ -727,7 +727,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                       <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300 font-extrabold">Paso 3 de 3 · Estás acá</div>
                       <div class="text-xs font-extrabold text-white truncate">Pago y despacho</div>
                     </div>
-                    <span class="w-8 h-8 rounded-full bg-amber-400 text-[#171412] flex items-center justify-center text-xs font-mono font-extrabold shrink-0 shadow-[0_0_16px_rgba(251,191,36,0.45)]">3</span>
+                    <span class="w-8 h-8 rounded-full bg-amber-400 text-ink flex items-center justify-center text-xs font-mono font-extrabold shrink-0 shadow-[0_0_16px_rgba(251,191,36,0.45)]">3</span>
                   </div>
                 </div>
 
@@ -745,7 +745,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   </div>
 
                   <div class="space-y-4">
-                    <div class="p-4 rounded-2xl bg-[#0E0C0A] border border-white/[0.08] space-y-3">
+                    <div class="p-4 rounded-2xl bg-surfaceDeep border border-white/[0.08] space-y-3">
                       <div class="flex items-center justify-between gap-3 flex-wrap">
                         <div>
                           <div class="text-[10px] font-mono uppercase tracking-wider text-stone-400">
@@ -779,7 +779,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                     <div (click)="proofCheckout.click()"
                       [class]="archivo()
                         ? 'p-5 rounded-2xl border-2 border-emerald-400/60 bg-emerald-500/10 transition cursor-pointer flex items-center justify-between gap-4'
-                        : 'p-5 rounded-2xl border-2 border-dashed border-white/15 hover:border-amber-400/60 bg-[#0E0C0A] transition cursor-pointer flex items-center justify-between gap-4'">
+                        : 'p-5 rounded-2xl border-2 border-dashed border-white/15 hover:border-amber-400/60 bg-surfaceDeep transition cursor-pointer flex items-center justify-between gap-4'">
                       <div class="flex items-center gap-3.5 min-w-0">
                         <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border"
                           [class]="archivo() ? 'bg-emerald-400/20 border-emerald-400/40 text-emerald-300' : 'bg-amber-400/15 border-amber-400/35 text-amber-300'">
@@ -804,7 +804,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                       <label class="text-[10px] font-mono uppercase tracking-wider text-stone-400">N° de operación / referencia (opcional)</label>
                       <input [value]="referencia()" (input)="referencia.set($any($event.target).value)"
                         placeholder="Ej: COELSA / MP 849201"
-                        class="mt-1.5 w-full px-4 py-2.5 rounded-xl bg-[#0E0C0A] border border-white/15 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
+                        class="mt-1.5 w-full px-4 py-2.5 rounded-xl bg-surfaceDeep border border-white/15 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
                     </div>
 
                     @if (errorPago()) {
@@ -822,12 +822,12 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                     </button>
                   </div>
 
-                  <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
+                  <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-surfaceDeep border border-white/[0.08]">
                   <div class="flex -space-x-3 overflow-hidden shrink-0">
                     @if (env.oferta.item_photo_url) {
                       @let urls = fotosDeCotizacion(env.oferta.item_photo_url);
                       @for (foto of urls; track foto; let idx = $index) {
-                        <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" (click)="abrirVisor(urls, idx)" class="w-16 h-16 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md cursor-zoom-in" />
+                        <img [src]="foto" [alt]="tituloSolicitud(env.solicitud)" (click)="abrirVisor(urls, idx)" class="w-16 h-16 rounded-xl object-cover border-2 border-surfaceDeep shadow-md cursor-zoom-in" />
                       }
                     } @else {
                         @let fotosS = fotosDeSolicitud(env.solicitud);
@@ -864,7 +864,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   </div>
 
                   <button type="button" (click)="confirmarPagoCheckout()" [disabled]="subiendo() || !archivo()"
-                    class="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-[#171412] font-extrabold text-sm shadow-xl shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer">
+                    class="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-ink font-extrabold text-sm shadow-xl shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer">
                     <span>{{ subiendo() ? 'Enviando comprobante…' : 'Confirmar pago y despachar moto' }}</span>
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                   </button>
@@ -884,14 +884,14 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   (ngModelChange)="busquedaPedido.set($event)"
                   placeholder="Buscar entre tus pedidos…"
                   aria-label="Buscar entre tus cotizaciones"
-                  class="w-full h-[46px] pl-10 pr-10 rounded-full bg-[#14120F] border border-white/[0.12] text-[13px] font-medium text-white placeholder-stone-500 focus:outline-none focus:border-[#F5C542]/60" />
+                  class="w-full h-[46px] pl-10 pr-10 rounded-full bg-surface-container-low border border-white/[0.12] text-[13px] font-medium text-white placeholder-stone-500 focus:outline-none focus:border-highlight/60" />
                 @if (busquedaPedido()) {
                   <button type="button" (click)="busquedaPedido.set('')" aria-label="Limpiar búsqueda"
                     class="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full text-stone-400 hover:text-white cursor-pointer">✕</button>
                 }
               </div>
 
-              <div class="inline-flex p-1 rounded-full bg-[#14120F] border border-white/[0.12] shrink-0">
+              <div class="inline-flex p-1 rounded-full bg-surface-container-low border border-white/[0.12] shrink-0">
                 <button type="button" (click)="ordenRespuestas.set('recientes')"
                   [class]="ordenRespuestas() === 'recientes' ? 'px-3.5 min-h-[44px] rounded-full bg-white/[0.10] text-white text-xs font-semibold cursor-pointer' : 'px-3.5 min-h-[44px] rounded-full text-stone-400 hover:text-white text-xs font-medium cursor-pointer transition'">
                   Recientes
@@ -914,7 +914,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
               <!-- COLUMNA IZQUIERDA: LISTA ÚNICA AGRUPADA -->
-              <section [class]="'appliance-card rounded-[1.5rem] overflow-hidden text-[#F5F5F7] lg:max-h-[74vh] lg:overflow-y-auto ' + (hayDetalle ? 'lg:col-span-6' : 'lg:col-span-12') + (detalleMovilAbierto() ? ' hidden lg:block' : ' block')">
+              <section [class]="'appliance-card rounded-[1.5rem] overflow-hidden text-on-surface lg:max-h-[74vh] lg:overflow-y-auto ' + (hayDetalle ? 'lg:col-span-6' : 'lg:col-span-12') + (detalleMovilAbierto() ? ' hidden lg:block' : ' block')">
                 @if (cargando()) {
                   <div class="px-5 py-10 text-xs font-mono text-stone-400">Cargando tus cotizaciones…</div>
                 } @else if (!solicitudesConRespuestaVisibles().length && !solicitudesEnEsperaVisibles().length && !solicitudesAceptadasVisibles().length) {
@@ -926,7 +926,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   <!-- GRUPO 1: LISTAS PARA ELEGIR -->
                   @if (solicitudesConRespuestaVisibles().length) {
                     <div class="flex items-center justify-between px-4 pt-4 pb-2">
-                      <h2 class="text-[11px] font-mono font-bold uppercase tracking-[0.16em] text-[#F5C542]">Listas para elegir</h2>
+                      <h2 class="text-[11px] font-mono font-bold uppercase tracking-[0.16em] text-highlight">Listas para elegir</h2>
                       <span class="text-[11px] font-mono text-stone-400 tabular-nums">{{ solicitudesConRespuestaVisibles().length }}</span>
                     </div>
                     @for (s of solicitudesConRespuestaVisibles(); track s.id) {
@@ -938,10 +938,10 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                       <button type="button" (click)="abrirRespuestasDe(s)"
                         [class]="'w-full text-left px-4 py-3.5 flex items-center gap-3 transition border-t border-white/[0.06] cursor-pointer ' + (sel ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]')">
                         <img [src]="fotoSolicitud(s)" [alt]="tituloSolicitud(s)" (click)="$event.stopPropagation(); abrirVisor(fotosS.length > 0 ? fotosS : [fotoSolicitud(s)], 0)"
-                          [class]="'w-11 h-11 rounded-xl object-cover border shrink-0 cursor-zoom-in ' + (sel ? 'border-[#F5C542]/50' : 'border-white/10')" />
+                          [class]="'w-11 h-11 rounded-xl object-cover border shrink-0 cursor-zoom-in ' + (sel ? 'border-highlight/50' : 'border-white/10')" />
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-[13px] font-semibold text-[#F5F5F7] truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
+                            <span class="text-[13px] font-semibold text-on-surface truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
                             @if (vehiculos().length > 1) {
                               <span class="px-2 py-0.5 rounded-full bg-white/[0.08] text-stone-300 text-[10px] font-medium shrink-0">{{ nombreVehiculo(s.vehicle_id) }}</span>
                             }
@@ -952,7 +952,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                         </div>
                         <div class="text-right shrink-0">
                           @if (ofertaMin) {
-                            <div class="font-mono text-[13px] font-bold text-[#F5C542] tabular-nums whitespace-nowrap">
+                            <div class="font-mono text-[13px] font-bold text-highlight tabular-nums whitespace-nowrap">
                               @if (cant > 1 && precioMax > ofertaMin.total_amount) {
                                 $ {{ ofertaMin.total_amount.toLocaleString('es-AR') }} – $ {{ precioMax.toLocaleString('es-AR') }}
                               } @else {
@@ -962,7 +962,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                             <div class="text-[11px] text-stone-400 truncate max-w-[9rem]">{{ marcaLimpia(ofertaMin.part_brand) || 'Repuesto compatible' }}</div>
                           }
                         </div>
-                        <svg class="w-4 h-4 shrink-0" [class]="sel ? 'text-[#F5C542]' : 'text-stone-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        <svg class="w-4 h-4 shrink-0" [class]="sel ? 'text-highlight' : 'text-stone-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                       </button>
                     }
                   }
@@ -982,7 +982,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                               class="w-11 h-11 rounded-xl object-cover border border-white/10 shrink-0 cursor-zoom-in" />
                             <div class="min-w-0">
                               <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-[13px] font-semibold text-[#F5F5F7] truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
+                                <span class="text-[13px] font-semibold text-on-surface truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
                                 @if (vehiculos().length > 1) {
                                   <span class="px-2 py-0.5 rounded-full bg-white/[0.08] text-stone-300 text-[10px] font-medium shrink-0">{{ nombreVehiculo(s.vehicle_id) }}</span>
                                 }
@@ -994,7 +994,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                           </div>
                           <div class="flex items-center gap-2 shrink-0">
                             @if (s.status === 'PENDING_OWNER_APPROVAL') {
-                              <button type="button" (click)="decidirListaMecanico(s, true)" class="min-h-[44px] px-3.5 rounded-full bg-emerald-400 text-[#171412] text-xs font-bold cursor-pointer">Aprobar lista</button>
+                              <button type="button" (click)="decidirListaMecanico(s, true)" class="min-h-[44px] px-3.5 rounded-full bg-emerald-400 text-ink text-xs font-bold cursor-pointer">Aprobar lista</button>
                               <button type="button" (click)="decidirListaMecanico(s, false)" class="min-h-[44px] px-3.5 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs font-semibold cursor-pointer">Rechazar</button>
                             } @else {
                               <span class="px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-stone-400 text-[11px] font-medium whitespace-nowrap">En espera</span>
@@ -1012,7 +1012,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                                 } @else {
                                   <div class="flex gap-1.5">
                                     <input #respIn placeholder="Responder en panel…" aria-label="Responder consulta del mostrador" class="px-2.5 py-2 rounded-lg bg-black/50 border border-white/15 text-xs text-white outline-none" />
-                                    <button type="button" (click)="responderConsulta(s.id, ac.id, respIn.value); respIn.value = ''" class="min-h-[44px] px-3 rounded-lg bg-amber-400 text-[#171412] text-xs font-bold cursor-pointer">Enviar</button>
+                                    <button type="button" (click)="responderConsulta(s.id, ac.id, respIn.value); respIn.value = ''" class="min-h-[44px] px-3 rounded-lg bg-amber-400 text-ink text-xs font-bold cursor-pointer">Enviar</button>
                                   </div>
                                 }
                               </div>
@@ -1040,7 +1040,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                           [class]="'w-11 h-11 rounded-xl object-cover border shrink-0 cursor-zoom-in ' + (sel ? 'border-emerald-400/50' : 'border-white/10')" />
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-[13px] font-semibold text-[#F5F5F7] truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
+                            <span class="text-[13px] font-semibold text-on-surface truncate" [title]="tituloSolicitud(s)">{{ tituloSolicitud(s) }}</span>
                             <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-[10px] font-semibold shrink-0">Aceptada</span>
                           </div>
                           <div class="text-[11px] text-stone-400 mt-0.5 truncate">
@@ -1062,9 +1062,9 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 
                 <!-- COLUMNA DERECHA (6 COLS): DETALLE Y COMPARACIÓN DIRECTA -->
                 @if (hayDetalle) {
-                <section [class]="'lg:col-span-6 appliance-card rounded-[1.5rem] overflow-hidden lg:sticky lg:top-5 text-[#F5F5F7] ' + (detalleMovilAbierto() ? 'block' : 'hidden lg:block')">
+                <section [class]="'lg:col-span-6 appliance-card rounded-[1.5rem] overflow-hidden lg:sticky lg:top-5 text-on-surface ' + (detalleMovilAbierto() ? 'block' : 'hidden lg:block')">
                   <button type="button" (click)="detalleMovilAbierto.set(false)"
-                    class="lg:hidden w-full px-5 py-3.5 min-h-[44px] border-b border-white/[0.08] bg-white/[0.04] text-left text-xs font-semibold text-[#F5C542] flex items-center gap-1.5 cursor-pointer">
+                    class="lg:hidden w-full px-5 py-3.5 min-h-[44px] border-b border-white/[0.08] bg-white/[0.04] text-left text-xs font-semibold text-highlight flex items-center gap-1.5 cursor-pointer">
                     <span>← Volver a la lista</span>
                   </button>
                   @if (solicitudDetalle(); as det) {
@@ -1107,12 +1107,12 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                         </div>
 
                         <!-- Imagen principal de la opción seleccionada -->
-                        <div class="flex items-center gap-4 p-4 rounded-2xl bg-[#0E0C0A] border border-white/[0.08]">
+                        <div class="flex items-center gap-4 p-4 rounded-2xl bg-surfaceDeep border border-white/[0.08]">
                           @if (activa.item_photo_url) {
                             <div class="flex -space-x-4 overflow-hidden shrink-0">
                               @let urls = fotosDeCotizacion(activa.item_photo_url);
                               @for (foto of urls; track foto; let idx = $index) {
-                                <img [src]="foto" [alt]="'Foto del repuesto: ' + (marcaLimpia(activa.part_brand) || 'repuesto')" (click)="abrirVisor(urls, idx)" class="w-24 h-24 rounded-xl object-cover border-2 border-[#0E0C0A] shadow-md cursor-zoom-in" />
+                                <img [src]="foto" [alt]="'Foto del repuesto: ' + (marcaLimpia(activa.part_brand) || 'repuesto')" (click)="abrirVisor(urls, idx)" class="w-24 h-24 rounded-xl object-cover border-2 border-surfaceDeep shadow-md cursor-zoom-in" />
                               }
                             </div>
                           } @else {
@@ -1141,7 +1141,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                           @for (c of ofertas; track c.id; let idx = $index) {
                             @let selOferta = activa.id === c.id;
                             <button type="button" (click)="cotizacionElegidaId.set(c.id)"
-                              [class]="'w-full text-left p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-4 ' + (selOferta ? 'bg-amber-400/10 border-amber-400/60' : 'bg-[#0E0C0A] border-white/[0.08] hover:border-white/20')">
+                              [class]="'w-full text-left p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-4 ' + (selOferta ? 'bg-amber-400/10 border-amber-400/60' : 'bg-surfaceDeep border-white/[0.08] hover:border-white/20')">
                               <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                   <span class="text-sm font-bold text-white">{{ marcaLimpia(c.part_brand) || 'Repuesto compatible' }}</span>
@@ -1161,7 +1161,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                                 <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0"
                                   [class]="selOferta ? 'border-amber-400 bg-amber-400' : 'border-stone-600'">
                                   @if (selOferta) {
-                                    <span class="w-2 h-2 rounded-full bg-[#171412]"></span>
+                                    <span class="w-2 h-2 rounded-full bg-surface-container"></span>
                                   }
                                 </span>
                               </div>
@@ -1172,13 +1172,13 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                         <!-- UNA SOLA ACCIÓN PRINCIPAL -->
                         @if (activa.status === 'SUBMITTED') {
                           <button type="button" (click)="iniciarConfirmacionEnvio(det, activa)" [disabled]="aceptandoId() === activa.id"
-                            class="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-[#171412] font-extrabold text-sm shadow-xl shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer">
+                            class="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-ink font-extrabold text-sm shadow-xl shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer">
                             <span>Confirmar por $ {{ activa.total_amount.toLocaleString('es-AR') }} y elegir envío</span>
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                           </button>
                         } @else {
                           <button type="button" (click)="irATransferenciaDeCotizacion(activa)"
-                            class="w-full py-4 px-6 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-[#171412] font-extrabold text-sm shadow-xl transition flex items-center justify-center gap-2 cursor-pointer">
+                            class="w-full py-4 px-6 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-ink font-extrabold text-sm shadow-xl transition flex items-center justify-center gap-2 cursor-pointer">
                             <span>Continuar transferencia / cargar comprobante</span>
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                           </button>
@@ -1218,24 +1218,24 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
               </div>
 
               <div class="w-full sm:w-auto overflow-x-auto -mx-1 px-1">
-                <div class="inline-flex items-center p-1 rounded-full bg-[#171412] border border-white/10 gap-0.5 whitespace-nowrap" role="tablist" aria-label="Filtrar pedidos">
+                <div class="inline-flex items-center p-1 rounded-full bg-surface-container border border-white/10 gap-0.5 whitespace-nowrap" role="tablist" aria-label="Filtrar pedidos">
                   <button type="button" (click)="cambiarFiltroPedido('all')"
-                    [ngClass]="filtroPedido() === 'all' ? 'bg-[#F5C542] text-[#171412] font-bold' : 'text-stone-400 hover:text-white font-medium'"
+                    [ngClass]="filtroPedido() === 'all' ? 'bg-highlight text-ink font-bold' : 'text-stone-400 hover:text-white font-medium'"
                     class="min-h-[44px] px-3.5 py-2 rounded-full text-[13px] transition cursor-pointer">
                     Todos <span class="font-mono opacity-70 ml-0.5">{{ conteoPedido('all') }}</span>
                   </button>
                   <button type="button" (click)="cambiarFiltroPedido('active')"
-                    [ngClass]="filtroPedido() === 'active' ? 'bg-[#F5C542] text-[#171412] font-bold' : 'text-stone-400 hover:text-white font-medium'"
+                    [ngClass]="filtroPedido() === 'active' ? 'bg-highlight text-ink font-bold' : 'text-stone-400 hover:text-white font-medium'"
                     class="min-h-[44px] px-3.5 py-2 rounded-full text-[13px] transition cursor-pointer">
                     En curso <span class="font-mono opacity-70 ml-0.5">{{ conteoPedido('active') }}</span>
                   </button>
                   <button type="button" (click)="cambiarFiltroPedido('pending')"
-                    [ngClass]="filtroPedido() === 'pending' ? 'bg-[#F5C542] text-[#171412] font-bold' : 'text-stone-400 hover:text-white font-medium'"
+                    [ngClass]="filtroPedido() === 'pending' ? 'bg-highlight text-ink font-bold' : 'text-stone-400 hover:text-white font-medium'"
                     class="min-h-[44px] px-3.5 py-2 rounded-full text-[13px] transition cursor-pointer">
                     Por confirmar <span class="font-mono opacity-70 ml-0.5">{{ conteoPedido('pending') }}</span>
                   </button>
                   <button type="button" (click)="cambiarFiltroPedido('delivered')"
-                    [ngClass]="filtroPedido() === 'delivered' ? 'bg-[#F5C542] text-[#171412] font-bold' : 'text-stone-400 hover:text-white font-medium'"
+                    [ngClass]="filtroPedido() === 'delivered' ? 'bg-highlight text-ink font-bold' : 'text-stone-400 hover:text-white font-medium'"
                     class="min-h-[44px] px-3.5 py-2 rounded-full text-[13px] transition cursor-pointer">
                     Entregados <span class="font-mono opacity-70 ml-0.5">{{ conteoPedido('delivered') }}</span>
                   </button>
@@ -1259,7 +1259,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   </div>
                 </div>
                 <button type="button" (click)="cambiarFiltroPedido('pending')"
-                  class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-[13px] font-bold shrink-0 cursor-pointer transition">
+                  class="min-h-[44px] px-4 rounded-full bg-highlight hover:bg-highlightDim text-ink text-[13px] font-bold shrink-0 cursor-pointer transition">
                   Ver pendientes
                 </button>
               </section>
@@ -1483,7 +1483,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                             <label class="text-[13px] text-stone-300 font-semibold">Ciudad de entrega:</label>
                             <select [value]="ciudadPago()" (change)="cambiarCiudad($any($event.target).value)"
                               aria-label="Ciudad de entrega"
-                              class="min-h-[44px] px-3 rounded-xl bg-[#1F1B18] border border-white/15 text-[13px] text-white outline-none">
+                              class="min-h-[44px] px-3 rounded-xl bg-surface-container-high border border-white/15 text-[13px] text-white outline-none">
                               <option value="Trelew">Trelew</option>
                               <option value="Puerto Madryn">Puerto Madryn</option>
                               <option value="Comodoro Rivadavia">Comodoro Rivadavia</option>
@@ -1501,7 +1501,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                             <input type="file" accept="image/*" (change)="onArchivo($event)" aria-label="Comprobante de transferencia" class="min-h-[44px] text-[13px] text-stone-300" />
                             <input [value]="referencia()" (input)="referencia.set($any($event.target).value)" placeholder="N° operación / referencia" aria-label="Número de operación o referencia" class="min-h-[44px] px-3 rounded-xl bg-black/50 border border-white/15 text-[13px] text-white outline-none" />
                             <button type="button" (click)="enviarComprobante(p)" [disabled]="subiendo() || !archivo()"
-                              class="min-h-[44px] px-4 rounded-full bg-emerald-400 disabled:opacity-40 text-[#171412] text-[13px] font-extrabold cursor-pointer">
+                              class="min-h-[44px] px-4 rounded-full bg-emerald-400 disabled:opacity-40 text-ink text-[13px] font-extrabold cursor-pointer">
                               {{ subiendo() ? 'Subiendo…' : 'Enviar comprobante' }}
                             </button>
                           </div>
@@ -1542,24 +1542,24 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 
             <!-- FILTROS POR ESTADO + BUSCADOR -->
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="inline-flex flex-wrap p-1 rounded-full bg-[#171412] border border-white/15 shadow-md gap-1">
+              <div class="inline-flex flex-wrap p-1 rounded-full bg-surface-container border border-white/15 shadow-md gap-1">
                 <button type="button" (click)="filtroTransferencia.set('all')"
-                  [ngClass]="filtroTransferencia() === 'all' ? 'bg-[#F5C542] text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
+                  [ngClass]="filtroTransferencia() === 'all' ? 'bg-highlight text-ink font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
                   class="min-h-[44px] px-4 py-2 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer transition">
                   Todos ({{ transferenciasPorBusqueda().length }})
                 </button>
                 <button type="button" (click)="filtroTransferencia.set('accepted')"
-                  [ngClass]="filtroTransferencia() === 'accepted' ? 'bg-[#F5C542] text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
+                  [ngClass]="filtroTransferencia() === 'accepted' ? 'bg-highlight text-ink font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
                   class="min-h-[44px] px-4 py-2 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer transition">
                   <span class="w-2 h-2 rounded-full bg-sky-400"></span> Aceptados ({{ conteoTransferencia('accepted') }})
                 </button>
                 <button type="button" (click)="filtroTransferencia.set('checking')"
-                  [ngClass]="filtroTransferencia() === 'checking' ? 'bg-[#F5C542] text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
+                  [ngClass]="filtroTransferencia() === 'checking' ? 'bg-highlight text-ink font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
                   class="min-h-[44px] px-4 py-2 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer transition">
                   <span class="w-2 h-2 rounded-full bg-amber-400"></span> Sin aprobar ({{ conteoTransferencia('checking') }})
                 </button>
                 <button type="button" (click)="filtroTransferencia.set('verified')"
-                  [ngClass]="filtroTransferencia() === 'verified' ? 'bg-[#F5C542] text-[#171412] font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
+                  [ngClass]="filtroTransferencia() === 'verified' ? 'bg-highlight text-ink font-extrabold' : 'text-stone-300 hover:text-white font-bold'"
                   class="min-h-[44px] px-4 py-2 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer transition">
                   <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Aprobados ({{ conteoTransferencia('verified') }})
                 </button>
@@ -1570,7 +1570,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                 <input type="text" [value]="busquedaTransferencia()" (input)="busquedaTransferencia.set($any($event.target).value)"
                   placeholder="Filtrar repuesto..."
                   aria-label="Filtrar transferencias por repuesto o código"
-                  class="pl-10 pr-4 min-h-[44px] py-2 rounded-full bg-[#171412] border border-white/15 text-xs text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-400 w-56" />
+                  class="pl-10 pr-4 min-h-[44px] py-2 rounded-full bg-surface-container border border-white/15 text-xs text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-400 w-56" />
               </div>
             </div>
 
@@ -1652,13 +1652,13 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                     <!-- STEPPER CONECTADO (3 PASOS) -->
                     <div class="flex items-center justify-between gap-2 px-1">
                       <div class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold bg-sky-400 text-[#171412]">✓</span>
+                        <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold bg-sky-400 text-ink">✓</span>
                         <span class="text-sm font-bold text-white">Aceptado</span>
                       </div>
                       <div class="flex-1 h-0.5 mx-2" [ngClass]="estadoTransferencia(p) !== 'accepted' ? 'bg-amber-400/70' : 'bg-white/10'"></div>
                       <div class="flex items-center gap-2.5">
                         <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold"
-                          [ngClass]="estadoTransferencia(p) === 'verified' ? 'bg-emerald-400 text-[#171412]' : estadoTransferencia(p) === 'checking' ? 'bg-amber-400 text-[#171412]' : 'bg-white/10 text-stone-400'">
+                          [ngClass]="estadoTransferencia(p) === 'verified' ? 'bg-emerald-400 text-ink' : estadoTransferencia(p) === 'checking' ? 'bg-amber-400 text-ink' : 'bg-white/10 text-stone-400'">
                           {{ estadoTransferencia(p) === 'verified' ? '✓' : '2' }}
                         </span>
                         <span class="text-sm font-bold" [ngClass]="estadoTransferencia(p) !== 'accepted' ? 'text-white' : 'text-stone-400'">Transferido</span>
@@ -1666,7 +1666,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                       <div class="flex-1 h-0.5 mx-2" [ngClass]="estadoTransferencia(p) === 'verified' ? 'bg-emerald-400/70' : 'bg-white/10'"></div>
                       <div class="flex items-center gap-2.5">
                         <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold"
-                          [ngClass]="estadoTransferencia(p) === 'verified' ? 'bg-emerald-400 text-[#171412]' : 'bg-white/10 text-stone-400'">
+                          [ngClass]="estadoTransferencia(p) === 'verified' ? 'bg-emerald-400 text-ink' : 'bg-white/10 text-stone-400'">
                           {{ estadoTransferencia(p) === 'verified' ? '✓' : '3' }}
                         </span>
                         <span class="text-sm font-bold" [ngClass]="estadoTransferencia(p) === 'verified' ? 'text-white' : 'text-stone-400'">Aprobado</span>
@@ -1701,14 +1701,14 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                     <!-- UNA SOLA ACCIÓN PRINCIPAL -->
                     @if (estadoTransferencia(p) === 'checking' && p.latest_proof_status !== 'rejected' && p.latest_proof_url) {
                       <a [href]="p.latest_proof_url" target="_blank" rel="noopener"
-                        class="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                        class="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-highlight hover:bg-highlightDim text-ink font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
                         <span>Ver comprobante de transferencia</span>
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                       </a>
                     } @else {
                       <button type="button" (click)="accionTransferencia(p)"
-                        [ngClass]="estadoTransferencia(p) === 'checking' ? 'bg-[#F5C542] hover:bg-[#E5B842]' : 'bg-amber-400 hover:bg-amber-300'"
-                        class="w-full min-h-[56px] py-4 px-6 rounded-2xl text-[#171412] font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                        [ngClass]="estadoTransferencia(p) === 'checking' ? 'bg-highlight hover:bg-highlightDim' : 'bg-amber-400 hover:bg-amber-300'"
+                        class="w-full min-h-[56px] py-4 px-6 rounded-2xl text-ink font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
                         <span>{{ etiquetaAccionTransferencia(p) }}</span>
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                       </button>
@@ -1777,7 +1777,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 
                       <div class="flex flex-wrap items-center gap-2">
                         <button type="button" (click)="abrirKmModal()"
-                          class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition cursor-pointer">
+                          class="min-h-[44px] px-4 rounded-full bg-highlight hover:bg-highlightDim text-ink text-xs font-extrabold transition cursor-pointer">
                           {{ perfilSvc.perfil().km != null ? 'Actualizar km' : 'Cargar kilometraje' }}
                         </button>
                         <button type="button" (click)="abrirWizard()"
@@ -1788,7 +1788,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                     </div>
                   </div>
 
-                  <div class="relative w-full lg:w-[300px] h-40 sm:h-44 rounded-2xl overflow-hidden shrink-0 border border-white/10 bg-[#14120F]">
+                  <div class="relative w-full lg:w-[300px] h-40 sm:h-44 rounded-2xl overflow-hidden shrink-0 border border-white/10 bg-surface-container-low">
                     @if (fotoVehiculo(auto); as foto) {
                       <img [src]="foto" [alt]="auto.brand + ' ' + auto.model" class="w-full h-full object-cover opacity-90" />
                     } @else {
@@ -1796,7 +1796,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                         <svg class="w-14 h-14" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
                       </div>
                     }
-                    <div class="absolute inset-0 bg-gradient-to-t from-[#100E0C] via-transparent to-transparent"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-surfaceDeep via-transparent to-transparent"></div>
                     <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
                       <span class="text-[11px] font-mono text-stone-300 uppercase tracking-wider truncate">{{ auto.brand }} {{ auto.model }}</span>
                       <span class="text-[11px] font-mono text-stone-400">{{ auto.year }}</span>
@@ -1833,7 +1833,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                 </div>
                 <p class="text-[13px] text-stone-400 leading-relaxed max-w-md">Revisá la conexión y volvé a intentar. Tus datos preventivos siguen guardados en este navegador.</p>
                 <button type="button" (click)="recargarGaraje()"
-                  class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition cursor-pointer">
+                  class="min-h-[44px] px-4 rounded-full bg-highlight hover:bg-highlightDim text-ink text-xs font-extrabold transition cursor-pointer">
                   Reintentar
                 </button>
               </section>
@@ -1848,7 +1848,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   Cuando registres tu auto vas a poder cargar el kilometraje, ver cuándo toca cada service y pedir el kit a los mostradores.
                 </p>
                 <button type="button" (click)="irABuscar()"
-                  class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition cursor-pointer">
+                  class="min-h-[44px] px-4 rounded-full bg-highlight hover:bg-highlightDim text-ink text-xs font-extrabold transition cursor-pointer">
                   Buscar un repuesto
                 </button>
               </section>
@@ -1866,7 +1866,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   <span class="font-mono text-[11px] font-bold text-amber-300 tabular-nums">{{ perfilSvc.completitud() }}%</span>
                 </div>
                 <div class="h-1.5 rounded-full bg-white/10 overflow-hidden" role="progressbar" [attr.aria-valuenow]="perfilSvc.completitud()" aria-valuemin="0" aria-valuemax="100" aria-label="Perfil preventivo completado">
-                  <div class="h-full bg-[#F5C542] transition-all" [style.width.%]="perfilSvc.completitud()"></div>
+                  <div class="h-full bg-highlight transition-all" [style.width.%]="perfilSvc.completitud()"></div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   @for (f of perfilSvc.etiquetaFaltante(); track f) {
@@ -1874,7 +1874,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                   }
                 </div>
                 <button type="button" (click)="abrirWizard()"
-                  class="min-h-[44px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-xs font-extrabold transition cursor-pointer">
+                  class="min-h-[44px] px-4 rounded-full bg-highlight hover:bg-highlightDim text-ink text-xs font-extrabold transition cursor-pointer">
                   Completar ahora
                 </button>
               </section>
@@ -1891,7 +1891,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                 @for (s of perfilSvc.sistemas(); track s.id) {
                   <article class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-4 hover:bg-white/[0.015] transition">
                     <div class="flex items-center gap-3.5 min-w-0 lg:w-[38%]">
-                      <div class="w-11 h-11 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#F5C542] shrink-0">
+                      <div class="w-11 h-11 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-highlight shrink-0">
                         @switch (s.id) {
                           @case ('aceite') {
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3.6c3.2 3.4 6 6.4 6 9.9a6 6 0 11-12 0c0-3.5 2.8-6.5 6-9.9z"/></svg>
@@ -2038,18 +2038,18 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
               </div>
               @if (vehiculos().length && mecanicos().length) {
                 <div class="flex flex-wrap items-center gap-3">
-                  <select #vehSel aria-label="Vehículo a autorizar" class="min-h-[44px] px-3 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white outline-none">
+                  <select #vehSel aria-label="Vehículo a autorizar" class="min-h-[44px] px-3 rounded-xl bg-surface-container-high border border-white/15 text-xs text-white outline-none">
                     @for (v of vehiculos(); track v.id) {
                       <option [value]="v.id">{{ v.license_plate }} · {{ v.brand }} {{ v.model }}</option>
                     }
                   </select>
-                  <select #mecSel aria-label="Mecánico a autorizar" class="min-h-[44px] px-3 rounded-xl bg-[#1F1B18] border border-white/15 text-xs text-white outline-none">
+                  <select #mecSel aria-label="Mecánico a autorizar" class="min-h-[44px] px-3 rounded-xl bg-surface-container-high border border-white/15 text-xs text-white outline-none">
                     @for (m of mecanicos(); track m.id) {
                       <option [value]="m.id">{{ m.full_name }}{{ m.business_name ? ' (' + m.business_name + ')' : '' }}</option>
                     }
                   </select>
                   <button type="button" (click)="habilitarMecanico(vehSel.value, mecSel.value)"
-                    class="min-h-[44px] px-5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#171412] text-xs font-extrabold cursor-pointer transition">
+                    class="min-h-[44px] px-5 rounded-full bg-amber-400 hover:bg-amber-300 text-ink text-xs font-extrabold cursor-pointer transition">
                     Habilitar 72 hs
                   </button>
                 </div>
@@ -2078,19 +2078,19 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
       <!-- SEGUIMIENTO EN VIVO: MAPA REAL DEL PEDIDO ACREDITADO              -->
       <!-- ════════════════════════════════════════════════════════════════ -->
       @if (seguimiento(); as seg) {
-        <div class="fixed inset-0 z-[90] overflow-y-auto" style="background:radial-gradient(ellipse 90% 80% at 50% 10%, #24221E 0%, #1C1B18 55%, #151412 100%)">
+        <div class="fixed inset-0 z-[90] overflow-y-auto" style="background:radial-gradient(ellipse 90% 80% at 50% 10%, var(--m3-surface-container-highest) 0%, var(--m3-surface-container-high) 55%, var(--m3-surface-container) 100%)">
           <div class="min-h-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
 
             <!-- Barra superior: volver + identificación -->
             <div class="flex flex-wrap items-center justify-between gap-3">
               <button type="button" (click)="cerrarSeguimiento()"
-                class="min-h-[44px] px-5 py-3 rounded-full bg-[#171412] hover:bg-[#241F1C] text-white text-xs font-extrabold flex items-center gap-2 cursor-pointer transition border border-white/15 shadow-lg">
+                class="min-h-[44px] px-5 py-3 rounded-full bg-surface-container hover:bg-surface-container-highest text-white text-xs font-extrabold flex items-center gap-2 cursor-pointer transition border border-white/15 shadow-lg">
                 <span aria-hidden="true">←</span>
                 <span>Volver a Transferencias</span>
               </button>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-3.5 py-2 rounded-full bg-[#171412] text-emerald-300 text-[11px] font-mono font-bold border border-emerald-400/40 shadow">✓ Pago acreditado</span>
-                <span class="px-3.5 py-2 rounded-full bg-[#171412] text-amber-300 text-[11px] font-mono font-bold border border-amber-400/40 shadow">#TB-{{ seg.id.slice(0, 4).toUpperCase() }}</span>
+                <span class="px-3.5 py-2 rounded-full bg-surface-container text-emerald-300 text-[11px] font-mono font-bold border border-emerald-400/40 shadow">✓ Pago acreditado</span>
+                <span class="px-3.5 py-2 rounded-full bg-surface-container text-amber-300 text-[11px] font-mono font-bold border border-amber-400/40 shadow">#TB-{{ seg.id.slice(0, 4).toUpperCase() }}</span>
               </div>
             </div>
 
@@ -2153,7 +2153,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
                     @for (t of tramosSeg(); track t.id; let i = $index) {
                       <div class="p-3.5 rounded-2xl bg-black/40 border border-white/10 flex items-start gap-3">
                         <div class="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-[11px] font-black font-mono"
-                          [class]="etiquetaTramo(t, i + 1).hecho ? 'bg-emerald-400 text-[#171412]' : etiquetaTramo(t, i + 1).enCurso ? 'bg-amber-400 text-[#171412]' : 'bg-white/10 text-stone-300'">
+                          [class]="etiquetaTramo(t, i + 1).hecho ? 'bg-emerald-400 text-ink' : etiquetaTramo(t, i + 1).enCurso ? 'bg-amber-400 text-ink' : 'bg-white/10 text-stone-300'">
                           {{ etiquetaTramo(t, i + 1).hecho ? '✓' : i + 1 }}
                         </div>
                         <div class="min-w-0 flex-1">
@@ -2210,24 +2210,24 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
       <!-- CONFIRMACIÓN: COMPROBANTE ENVIADO (datos reales del pedido)       -->
       <!-- ════════════════════════════════════════════════════════════════ -->
       @if (checkoutConfirmado(); as co) {
-        <div class="fixed inset-0 z-[95] overflow-y-auto" style="background:radial-gradient(ellipse 90% 80% at 50% 10%, #24221E 0%, #1C1B18 55%, #151412 100%)">
+        <div class="fixed inset-0 z-[95] overflow-y-auto" style="background:radial-gradient(ellipse 90% 80% at 50% 10%, var(--m3-surface-container-highest) 0%, var(--m3-surface-container-high) 55%, var(--m3-surface-container) 100%)">
 
           <!-- Header minimalista -->
           <header class="w-full px-4 sm:px-8 pt-6 pb-3">
             <div class="max-w-[860px] mx-auto flex items-center justify-between gap-3">
               <button type="button" (click)="volverComprobanteCheckout()"
-                class="min-h-[44px] px-4 py-3 rounded-full bg-[#171412] hover:bg-black text-stone-200 hover:text-white border border-white/15 text-xs font-bold transition flex items-center gap-1.5 shadow-md cursor-pointer">
+                class="min-h-[44px] px-4 py-3 rounded-full bg-surface-container hover:bg-black text-stone-200 hover:text-white border border-white/15 text-xs font-bold transition flex items-center gap-1.5 shadow-md cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
                 <span>Pago</span>
               </button>
               <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-[#171412] p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-surface-container p-1 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
                   <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain rounded-lg" />
                 </div>
                 <span class="text-sm font-extrabold text-white tracking-tight">Hoy Repuestos</span>
               </div>
               @if (vehiculoActivo(); as auto) {
-                <div class="hidden sm:flex px-3.5 py-2 rounded-full bg-[#171412] border border-white/15 text-[11px] font-mono font-bold text-stone-200 shadow-md">
+                <div class="hidden sm:flex px-3.5 py-2 rounded-full bg-surface-container border border-white/15 text-[11px] font-mono font-bold text-stone-200 shadow-md">
                   {{ auto.brand }} {{ auto.model }}
                 </div>
               }
@@ -2326,7 +2326,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
               <!-- Acciones -->
               <div class="pt-2 flex flex-col sm:flex-row items-center gap-3.5">
                 <button type="button" (click)="verEstadoCheckout()"
-                  class="w-full sm:flex-1 min-h-[48px] py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#171412] font-extrabold text-base shadow-xl shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer">
+                  class="w-full sm:flex-1 min-h-[48px] py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-ink font-extrabold text-base shadow-xl shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer">
                   <span>Ver estado en Transferencias</span>
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                 </button>
@@ -2351,14 +2351,14 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
 
   <!-- DOCK INFERIOR MÓVIL (mismos datos reales que Desktop, solo < md) -->
   <div class="md:hidden fixed inset-x-0 bottom-0 z-40 px-2.5 pb-2" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
-    <nav class="max-w-md mx-auto rounded-full bg-[#121110]/95 backdrop-blur-xl border border-white/15 shadow-2xl px-1.5 pt-1.5 pb-1 flex items-center justify-between gap-0.5 text-white" aria-label="Navegación comprador">
+    <nav class="max-w-md mx-auto rounded-full bg-surface/95 backdrop-blur-xl border border-white/15 shadow-2xl px-1.5 pt-1.5 pb-1 flex items-center justify-between gap-0.5 text-white" aria-label="Navegación comprador">
       <button type="button" (click)="confirmandoEnvio.set(null); detalleMovilAbierto.set(false); tab.set('cotizaciones')"
         class="flex-1 min-w-0 py-1.5 min-h-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 cursor-pointer transition"
         [class]="tab() === 'cotizaciones' ? 'text-amber-400 font-bold bg-white/[0.08]' : 'text-stone-300'">
         <span class="relative inline-flex mt-0.5">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"></path></svg>
           @if (solicitudesPorElegir().length) {
-            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-amber-400 text-[#171412] text-[8.5px] font-black leading-[14px] text-center ring-1 ring-[#121110]">{{ solicitudesPorElegir().length }}</span>
+            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-amber-400 text-ink text-[8.5px] font-black leading-[14px] text-center ring-1 ring-surface">{{ solicitudesPorElegir().length }}</span>
           }
         </span>
         <span class="text-[9.5px] leading-none whitespace-nowrap">Cotizar</span>
@@ -2372,7 +2372,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
       </button>
 
       <button type="button" (click)="irABuscar()"
-        class="px-3.5 py-1.5 min-h-[44px] rounded-full bg-amber-400 text-[#171412] font-extrabold flex flex-col items-center justify-center gap-0.5 shadow-lg cursor-pointer active:scale-95 transition shrink-0">
+        class="px-3.5 py-1.5 min-h-[44px] rounded-full bg-amber-400 text-ink font-extrabold flex flex-col items-center justify-center gap-0.5 shadow-lg cursor-pointer active:scale-95 transition shrink-0">
         <span class="text-sm leading-none font-black">+</span>
         <span class="text-[9.5px] leading-none whitespace-nowrap">Solicitar</span>
       </button>
@@ -2383,7 +2383,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         <span class="relative inline-flex mt-0.5">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
           @if (conteoTransferencia('accepted') + conteoTransferencia('checking') > 0) {
-            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-emerald-400 text-[#171412] text-[8.5px] font-black leading-[14px] text-center ring-1 ring-[#121110]">{{ conteoTransferencia('accepted') + conteoTransferencia('checking') }}</span>
+            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-emerald-400 text-ink text-[8.5px] font-black leading-[14px] text-center ring-1 ring-surface">{{ conteoTransferencia('accepted') + conteoTransferencia('checking') }}</span>
           }
         </span>
         <span class="text-[9.5px] leading-none whitespace-nowrap">Pagos</span>
@@ -2395,7 +2395,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         <span class="relative inline-flex mt-0.5">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"></path></svg>
           @if (pedidosPendientes().length) {
-            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-amber-400 text-[#171412] text-[8.5px] font-black leading-[14px] text-center ring-1 ring-[#121110]">{{ pedidosPendientes().length }}</span>
+            <span class="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-amber-400 text-ink text-[8.5px] font-black leading-[14px] text-center ring-1 ring-surface">{{ pedidosPendientes().length }}</span>
           }
         </span>
         <span class="text-[9.5px] leading-none whitespace-nowrap">Pedidos</span>
@@ -2462,7 +2462,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         (click)="$event.stopPropagation()">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <div class="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#F5C542]">Odómetro</div>
+            <div class="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-highlight">Odómetro</div>
             <h3 id="km-modal-title" class="text-lg font-extrabold text-white mt-0.5">Actualizar kilometraje</h3>
           </div>
           <button type="button" (click)="kmModalAbierto.set(false)" aria-label="Cerrar"
@@ -2471,10 +2471,10 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         <div class="space-y-2">
           <label for="km-actual" class="block text-xs font-medium text-stone-300">Escribí el número que ves en el tablero:</label>
           <input id="km-actual" type="number" inputmode="numeric" min="0" [value]="kmInput()" (input)="kmInput.set($any($event.target).value)"
-            class="w-full min-h-[52px] px-4 rounded-2xl bg-[#0B0A09] border border-white/20 focus:border-[#F5C542] font-mono text-xl font-extrabold text-white text-center outline-none" />
+            class="w-full min-h-[52px] px-4 rounded-2xl bg-surface-dim border border-white/20 focus:border-highlight font-mono text-xl font-extrabold text-white text-center outline-none" />
         </div>
         <button type="button" (click)="guardarKm()" [disabled]="kmInput() === ''"
-          class="w-full min-h-[52px] rounded-full bg-[#F5C542] hover:bg-[#E5B842] disabled:opacity-40 text-[#171412] text-sm font-extrabold transition cursor-pointer">
+          class="w-full min-h-[52px] rounded-full bg-highlight hover:bg-highlightDim disabled:opacity-40 text-ink text-sm font-extrabold transition cursor-pointer">
           Guardar kilometraje
         </button>
       </section>
@@ -2488,12 +2488,12 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
       <section class="w-full max-w-md appliance-card rounded-[1.5rem] p-5 sm:p-6 space-y-5 my-auto" role="dialog" aria-modal="true" aria-labelledby="wizard-title"
         (click)="$event.stopPropagation()">
         <div class="flex items-center justify-between gap-3">
-          <span class="text-[11px] font-mono font-bold tracking-[0.12em] uppercase text-[#F5C542]">Pregunta {{ wizardPaso() }} de 3</span>
+          <span class="text-[11px] font-mono font-bold tracking-[0.12em] uppercase text-highlight">Pregunta {{ wizardPaso() }} de 3</span>
           <button type="button" (click)="cerrarWizard()" aria-label="Cerrar"
             class="w-11 h-11 -mr-1 flex items-center justify-center rounded-full bg-white/[0.06] text-stone-300 hover:text-white cursor-pointer">✕</button>
         </div>
         <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-          <div class="h-full bg-[#F5C542] transition-all duration-200" [style.width.%]="wizardPaso() * 33.3"></div>
+          <div class="h-full bg-highlight transition-all duration-200" [style.width.%]="wizardPaso() * 33.3"></div>
         </div>
 
         @if (wizardPaso() === 1) {
@@ -2502,7 +2502,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             <div class="grid grid-cols-2 gap-2.5">
               @for (r of rangosKm; track r.etiqueta) {
                 <button type="button" (click)="perfilSvc.setKm(r.km)"
-                  [class]="rangoSeleccionado(r.km) ? 'min-h-[48px] p-3 rounded-2xl bg-[#F5C542]/15 border border-[#F5C542] text-sm font-mono font-bold text-[#F5C542] cursor-pointer' : 'min-h-[48px] p-3 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-[#F5C542]/60 text-sm font-mono font-bold text-white cursor-pointer transition'">
+                  [class]="rangoSeleccionado(r.km) ? 'min-h-[48px] p-3 rounded-2xl bg-highlight/15 border border-highlight text-sm font-mono font-bold text-highlight cursor-pointer' : 'min-h-[48px] p-3 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-highlight/60 text-sm font-mono font-bold text-white cursor-pointer transition'">
                   {{ r.etiqueta }}
                 </button>
               }
@@ -2511,7 +2511,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
               <label for="wizard-km" class="block text-xs font-medium text-stone-300">O escribí el número exacto:</label>
               <input id="wizard-km" type="number" inputmode="numeric" min="0" [value]="perfilSvc.draft().km"
                 (input)="perfilSvc.setKm($any($event.target).value)"
-                class="w-full min-h-[52px] px-4 rounded-2xl bg-[#0B0A09] border border-white/20 focus:border-[#F5C542] font-mono text-xl font-extrabold text-white text-center outline-none" />
+                class="w-full min-h-[52px] px-4 rounded-2xl bg-surface-dim border border-white/20 focus:border-highlight font-mono text-xl font-extrabold text-white text-center outline-none" />
             </div>
           </div>
         }
@@ -2522,7 +2522,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             <div class="space-y-2">
               @for (p of periodosService; track p.valor) {
                 <button type="button" (click)="perfilSvc.setPeriodo(p.valor)"
-                  [class]="perfilSvc.draft().periodo === p.valor ? 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-[#F5C542]/15 border border-[#F5C542] text-sm font-semibold text-[#F5C542] cursor-pointer' : 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-[#F5C542]/60 text-sm font-semibold text-white cursor-pointer transition'">
+                  [class]="perfilSvc.draft().periodo === p.valor ? 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-highlight/15 border border-highlight text-sm font-semibold text-highlight cursor-pointer' : 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-highlight/60 text-sm font-semibold text-white cursor-pointer transition'">
                   {{ p.etiqueta }}
                 </button>
               }
@@ -2531,7 +2531,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
               <label for="wizard-service" class="block text-xs font-medium text-stone-300">Si lo sabés, a qué kilometraje:</label>
               <input id="wizard-service" type="number" inputmode="numeric" min="0" placeholder="Opcional" [value]="perfilSvc.draft().service"
                 (input)="perfilSvc.setService($any($event.target).value)"
-                class="w-full min-h-[52px] px-4 rounded-2xl bg-[#0B0A09] border border-white/20 focus:border-[#F5C542] font-mono text-lg font-bold text-white text-center outline-none placeholder:text-stone-600" />
+                class="w-full min-h-[52px] px-4 rounded-2xl bg-surface-dim border border-white/20 focus:border-highlight font-mono text-lg font-bold text-white text-center outline-none placeholder:text-stone-600" />
             </div>
           </div>
         }
@@ -2542,7 +2542,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             <div class="space-y-2">
               @for (u of usosVehiculo; track u.valor) {
                 <button type="button" (click)="perfilSvc.setUso(u.valor)"
-                  [class]="perfilSvc.draft().uso === u.valor ? 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-[#F5C542]/15 border border-[#F5C542] text-sm font-semibold text-[#F5C542] cursor-pointer' : 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-[#F5C542]/60 text-sm font-semibold text-white cursor-pointer transition'">
+                  [class]="perfilSvc.draft().uso === u.valor ? 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-highlight/15 border border-highlight text-sm font-semibold text-highlight cursor-pointer' : 'w-full min-h-[48px] text-left px-4 rounded-2xl bg-white/[0.06] border border-white/15 hover:border-highlight/60 text-sm font-semibold text-white cursor-pointer transition'">
                   {{ u.etiqueta }}
                 </button>
               }
@@ -2562,7 +2562,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             </button>
           }
           <button type="button" (click)="wizardSiguiente()"
-            class="flex-1 min-h-[48px] px-4 rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-sm font-extrabold transition cursor-pointer">
+            class="flex-1 min-h-[48px] px-4 rounded-full bg-highlight hover:bg-highlightDim text-ink text-sm font-extrabold transition cursor-pointer">
             {{ wizardPaso() === 3 ? 'Guardar perfil' : 'Siguiente' }}
           </button>
         </div>
@@ -2590,7 +2590,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         <div class="space-y-2">
           <label for="cambio-km" class="block text-xs font-medium text-stone-300">¿A qué kilometraje lo cambiaste?</label>
           <input id="cambio-km" type="number" inputmode="numeric" min="0" [value]="cambioKm()" (input)="cambioKm.set($any($event.target).value)"
-            class="w-full min-h-[52px] px-4 rounded-2xl bg-[#0B0A09] border border-white/20 focus:border-emerald-400 font-mono text-xl font-extrabold text-white text-center outline-none" />
+            class="w-full min-h-[52px] px-4 rounded-2xl bg-surface-dim border border-white/20 focus:border-emerald-400 font-mono text-xl font-extrabold text-white text-center outline-none" />
         </div>
         <button type="button" (click)="confirmarCambio()" [disabled]="cambioKm() === ''"
           class="w-full min-h-[52px] rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-[#0B1712] text-sm font-extrabold transition cursor-pointer">
@@ -2608,7 +2608,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
         (click)="$event.stopPropagation()">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <div class="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#F5C542]">Pedido a mostradores · {{ vehiculoActivo()?.brand }} {{ vehiculoActivo()?.model }}</div>
+            <div class="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-highlight">Pedido a mostradores · {{ vehiculoActivo()?.brand }} {{ vehiculoActivo()?.model }}</div>
             <h3 id="kit-title" class="text-lg font-extrabold text-white mt-0.5">{{ kit.titulo }}</h3>
           </div>
           <button type="button" (click)="cerrarKit()" aria-label="Cerrar"
@@ -2622,7 +2622,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
             <button type="button" (click)="irACotizacionesDesdeKit()"
-              class="flex-1 min-h-[48px] rounded-full bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] text-sm font-extrabold transition cursor-pointer">
+              class="flex-1 min-h-[48px] rounded-full bg-highlight hover:bg-highlightDim text-ink text-sm font-extrabold transition cursor-pointer">
               Ver cotizaciones →
             </button>
             <button type="button" (click)="cerrarKit()"
@@ -2631,7 +2631,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             </button>
           </div>
         } @else {
-          <div class="rounded-2xl bg-[#0B0A09] border border-white/10 p-4 space-y-2">
+          <div class="rounded-2xl bg-surface-dim border border-white/10 p-4 space-y-2">
             @for (item of kit.items; track item) {
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="text-stone-200">• {{ item }}</span>
@@ -2644,7 +2644,7 @@ const KITS_MANTENIMIENTO: Record<SistemaMantenimiento, { titulo: string; items: 
             <p class="text-xs font-medium text-rose-300" role="alert">{{ kitError() }}</p>
           }
           <button type="button" (click)="enviarKit()" [disabled]="enviandoKit()"
-            class="w-full min-h-[52px] rounded-full bg-[#F5C542] hover:bg-[#E5B842] disabled:opacity-50 text-[#171412] text-sm font-extrabold transition cursor-pointer">
+            class="w-full min-h-[52px] rounded-full bg-highlight hover:bg-highlightDim disabled:opacity-50 text-ink text-sm font-extrabold transition cursor-pointer">
             {{ enviandoKit() ? 'Enviando…' : 'Enviar pedido a mostradores de Trelew →' }}
           </button>
         }
@@ -2962,7 +2962,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     const tipo = this.tipoPedido(p);
     if (tipo === 'active') return 'bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-semibold hover:bg-emerald-500/25';
     if (tipo === 'pending' && this.estadoTransferencia(p) !== 'checking') {
-      return 'bg-[#F5C542] hover:bg-[#E5B842] text-[#171412] font-bold';
+      return 'bg-highlight hover:bg-highlightDim text-ink font-bold';
     }
     return 'bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-stone-200 font-semibold';
   }
@@ -3413,7 +3413,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     if (!document.getElementById('leaflet-tema-tbx')) {
       const est = document.createElement('style');
       est.id = 'leaflet-tema-tbx';
-      est.textContent = '.leaflet-tooltip.tbx-tip{background:rgba(23,20,18,.92);border:1px solid rgba(255,255,255,.18);color:#E7E5E4;font-family:JetBrains Mono,monospace;font-size:10px;padding:3px 9px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.45)}.leaflet-tooltip.tbx-tip::before{display:none}.leaflet-touch .leaflet-bar a,.leaflet-bar a,.leaflet-bar a:hover{width:44px !important;height:44px !important;line-height:44px !important;font-size:17px}.leaflet-bar{border-radius:14px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.35)}.leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.85)}';
+      est.textContent = '.leaflet-tooltip.tbx-tip{background:rgba(23,20,18,.92);border:1px solid rgba(255,255,255,.18);color:var(--text-light);font-family:JetBrains Mono,monospace;font-size:10px;padding:3px 9px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.45)}.leaflet-tooltip.tbx-tip::before{display:none}.leaflet-touch .leaflet-bar a,.leaflet-bar a,.leaflet-bar a:hover{width:44px !important;height:44px !important;line-height:44px !important;font-size:17px}.leaflet-bar{border-radius:14px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.35)}.leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.85)}';
       document.head.appendChild(est);
     }
     // Sin link de branding: solo queda el crédito de OpenStreetMap.
@@ -3426,7 +3426,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     // Origen (hub de Trelew)
     const iconoOrigen = L.divIcon({
       className: '',
-      html: '<div style="width:34px;height:34px;border-radius:9999px;background:#171412;border:2px solid #C88E62;color:#F5D9BE;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;font-family:JetBrains Mono,monospace;box-shadow:0 6px 18px rgba(0,0,0,.45)">OR</div>',
+      html: '<div style="width:34px;height:34px;border-radius:9999px;background:var(--m3-surface-container);border:2px solid #C88E62;color:#F5D9BE;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;font-family:JetBrains Mono,monospace;box-shadow:0 6px 18px rgba(0,0,0,.45)">OR</div>',
       iconSize: [34, 34], iconAnchor: [17, 17],
     });
     L.marker(ruta[0], { icon: iconoOrigen }).addTo(mapa)
@@ -3435,7 +3435,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
     // Destino
     const iconoDest = L.divIcon({
       className: '',
-      html: '<div style="width:36px;height:36px;border-radius:9999px;background:#171412;border:2px solid #34D399;color:#34D399;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.45)">📍</div>',
+      html: '<div style="width:36px;height:36px;border-radius:9999px;background:var(--m3-surface-container);border:2px solid var(--m3-success);color:var(--m3-secondary);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.45)">📍</div>',
       iconSize: [36, 36], iconAnchor: [18, 18],
     });
     L.marker(ruta[ruta.length - 1], { icon: iconoDest }).addTo(mapa)
@@ -4518,7 +4518,7 @@ export class CompradorPanelComponent implements OnInit, OnDestroy {
   /** El mockup destaca en ámbar sólo los kits de sistemas que necesitan atención. */
   claseBotonKit(s: SistemaEstado): string {
     return s.estado === 'vencido' || s.estado === 'proximo'
-      ? 'bg-[#F5C542] hover:bg-[#E5B842] text-[#171412]'
+      ? 'bg-highlight hover:bg-highlightDim text-ink'
       : 'bg-white/[0.08] hover:bg-white/[0.14] text-stone-200';
   }
 

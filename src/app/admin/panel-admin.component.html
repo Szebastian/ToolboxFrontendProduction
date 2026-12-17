@@ -1,4 +1,4 @@
-<button (click)="volver()" style="position:fixed;bottom:14px;left:14px;z-index:40;margin:0;background:rgba(14,15,18,.65);color:#D6D3D1;border:1px solid rgba(255,255,255,.14);padding:7px 14px;border-radius:999px;font-weight:600;font-size:12px;font-family:'JetBrains Mono',monospace;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;transition:all .2s ease">← Volver</button>
+<button (click)="volver()" style="position:fixed;bottom:14px;left:14px;z-index:40;margin:0;background:rgba(14,15,18,.65);color:var(--text-secondary);border:1px solid rgba(255,255,255,.14);padding:7px 14px;border-radius:999px;font-weight:600;font-size:12px;font-family:'JetBrains Mono',monospace;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;transition:all .2s ease">← Volver</button>
 
 <div class="w-full max-w-[1400px] 2xl:max-w-[1800px] mx-auto admin-glass rounded-[32px] overflow-hidden flex flex-col z-20 flex-1 min-h-0">
 
@@ -7,7 +7,7 @@
 
     <!-- Marca & Privilegios -->
     <div class="flex items-center gap-3 shrink-0">
-      <div class="w-9 h-9 rounded-2xl bg-[#171412] p-1.5 border border-white/15 shadow-lg flex items-center justify-center">
+      <div class="w-9 h-9 rounded-2xl bg-surface-container p-1.5 border border-white/15 shadow-lg flex items-center justify-center">
         <img src="/hoy-mark.png" alt="Hoy Repuestos" class="w-full h-full object-contain" />
       </div>
       <div>
@@ -433,7 +433,7 @@
                 <!-- Leyenda de densidad (esquina inferior derecha del mapa) -->
                 <div class="absolute bottom-4 right-4 z-[500] px-3.5 py-2.5 rounded-xl bg-stone-950/85 backdrop-blur-md border border-white/15 shadow-xl pointer-events-none">
                   <div class="font-mono text-[9px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">Demanda de repuestos</div>
-                  <div class="w-40 h-2.5 rounded-full" style="background:linear-gradient(90deg, #0E7490 0%, #22D3EE 26%, #FACC15 44%, #F59E0B 62%, #EF4444 81%, #F43F5E 100%)"></div>
+                  <div class="w-40 h-2.5 rounded-full" style="background:linear-gradient(90deg, #0E7490 0%, #22D3EE 26%, #FACC15 44%, var(--m3-primary) 62%, #EF4444 81%, #F43F5E 100%)"></div>
                   <div class="flex justify-between font-mono text-[9px] text-stone-300 mt-1">
                     <span>Baja</span>
                     <span>Media</span>

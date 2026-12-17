@@ -73,7 +73,7 @@ import { Component, Input } from '@angular/core';
       }
     </svg>
   `,
-  styles: [`:host { display: inline-flex; color: #FCD34D; }`],
+  styles: [`:host { display: inline-flex; color: var(--m3-emphasis); }`],
 })
 export class IconoSistemaComponent {
   @Input() nombre = 'generico';

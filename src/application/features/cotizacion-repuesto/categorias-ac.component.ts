@@ -34,10 +34,10 @@ const CATEGORIAS = [
   standalone: true,
   template: `
   <div>
-    <p class="text-xs font-semibold" style="color:#F5F5F7;margin:0 0 8px">Heat &amp; Air Conditioning — Passat 2006 (25)</p>
+    <p class="text-xs font-semibold" style="color:var(--m3-on-surface);margin:0 0 8px">Heat &amp; Air Conditioning — Passat 2006 (25)</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">
       @for (c of categorias; track c.slug) {
-        <button type="button" (click)="elegir(c.nombre)" style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:#F5F5F7;text-align:left">
+        <button type="button" (click)="elegir(c.nombre)" style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:var(--m3-on-surface);text-align:left">
           <span class="material-symbols-outlined" style="color:#30D158">{{ c.icono }}</span>
           <span style="font-size:12px;line-height:1.2">{{ c.nombre }}</span>
         </button>
